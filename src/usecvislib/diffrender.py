@@ -466,7 +466,7 @@ def merge_privilege_gradients(
     marks = DiffMarks()
     merged: dict[str, Any] = {"gradient": copy.deepcopy(new.get("gradient") or old.get("gradient") or {})}
     merged["gradient"].setdefault("name", "Privilege Gradient Graph")
-    # Group settings (A11) of the later version, else the earlier one's
+    # Group settings of the later version, else the earlier one's
     merged["groups"] = copy.deepcopy(new.get("groups") or old.get("groups") or {})
 
     zones, zone_statuses = _merge_elements("zones", old["zones"], new["zones"], ignore)

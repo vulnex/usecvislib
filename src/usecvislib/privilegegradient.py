@@ -653,7 +653,7 @@ class PrivilegeGradient(DriftStylingMixin, VisualizationBase):
 
                 # Add components in this zone; members of an expanded group go into
                 # its cluster, nested in the zone's, and so do a collapsed group's
-                # summary card and its kept members (A12)
+                # summary card and its kept members
                 nested: dict[str, list[tuple[str, str, dict]]] = {}
                 for comp_id, comp_data in view.components.items():
                     if comp_data.get("zone") == zone_id:
