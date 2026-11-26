@@ -120,6 +120,16 @@
       </ul>
     </section>
 
+    <!-- Engagements: the same identifier or name in other pictures [IV7.11] -->
+    <section v-if="alsoIn.length" class="list">
+      <h5>Also in <span class="count">{{ alsoIn.length }}</span></h5>
+      <ul class="refs">
+        <li v-for="item in alsoIn" :key="`${item.picture}/${item.id}`">
+          <button class="ref" :title="item.reason" @click="$emit('also-in', item)">{{ item.title }} · {{ item.label }}</button>
+        </li>
+      </ul>
+    </section>
+
     <!-- Cross-references: follow a connection or a member [IV6.4] -->
     <section v-for="block in refBlocks" :key="block.title" class="list">
       <h5>{{ block.title }} <span class="count">{{ block.items.length }}</span></h5>
@@ -150,9 +160,10 @@ const props = defineProps({
   folded: { type: Boolean, default: false },
   reach: { type: Object, default: () => ({ out: false, in: false }) }, // directions reach() can follow
   whatIf: { type: Object, default: null }, // {label, state} from whatIfAction() / whatIfState()
-  threats: { type: Array, default: () => [] } // threatsOf(): same order as the "Threats" list
+  threats: { type: Array, default: () => [] }, // threatsOf(): same order as the "Threats" list
+  alsoIn: { type: Array, default: () => [] } // [{picture, title, type, id, label, reason}] in other pictures
 })
-defineEmits(['close', 'neighbours', 'reach', 'what-if', 'mitigate', 'toggle-fold', 'navigate'])
+defineEmits(['close', 'neighbours', 'reach', 'what-if', 'mitigate', 'also-in', 'toggle-fold', 'navigate'])
 
 // The threat behind a "Threats" line, when the model lists one per line
 function threatAt(list, index) {

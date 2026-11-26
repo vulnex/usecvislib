@@ -1205,6 +1205,29 @@ function refUrl(atlas, cve, cwe, attack) {
 }
 
 /**
+ * Engagements [IV7.11]: where else an element appears, from the engagement's
+ * shared links ([{key, kind, value, refs: [{picture, type, id}]}]).
+ *
+ * @returns {{picture: string, type: string, id: string, reasons: string[]}[]} one entry per other element
+ */
+export function crossReferences(links, picture, r) {
+  if (!Array.isArray(links) || !r) return []
+  const out = new Map()
+  for (const link of links) {
+    if (!link || !Array.isArray(link.refs)) continue
+    if (!link.refs.some((x) => x.picture === picture && x.id === r.id && x.type === r.type)) continue
+    for (const x of link.refs) {
+      if (x.picture === picture) continue
+      const key = `${x.picture}/${x.type}/${x.id}`
+      if (!out.has(key)) out.set(key, { picture: x.picture, type: x.type, id: x.id, reasons: [] })
+      const reason = link.kind === 'label' ? 'same name' : link.value
+      if (!out.get(key).reasons.includes(reason)) out.get(key).reasons.push(reason)
+    }
+  }
+  return [...out.values()]
+}
+
+/**
  * Split text into parts, linking CVE, CWE, MITRE ATT&CK and ATLAS identifiers.
  * The UI sets each part as text (an <a> for linked ones): nothing is parsed as HTML.
  *

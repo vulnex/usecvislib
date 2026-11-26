@@ -2094,6 +2094,26 @@ export async function interactiveDriftFromContent(oldContent, newContent, config
 }
 
 /**
+ * An engagement's pictures, interactive models and shared links [IV7.11]:
+ * POST /interactive/engagement with the manifest and the config files it names.
+ * @param {File} manifest
+ * @param {File[]} files
+ * @param {string} details - full or minimal
+ * @returns {Promise<{name, description, pictures: {id, module, title, svg, model}[], links: object[]}>}
+ */
+export async function interactiveEngagement(manifest, files, details = 'full') {
+  const formData = new FormData()
+  formData.append('manifest', manifest)
+  for (const file of files) formData.append('files', file)
+  const response = await api.post('/interactive/engagement', formData, {
+    params: { details },
+    timeout: 310000, // the API allows an engagement its batch limit (300 s)
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
+  return response.data
+}
+
+/**
  * The drift picture's interactive HTML page (/diff/render?format=html, SVG engine).
  * @returns {Promise<Blob>}
  */

@@ -104,6 +104,7 @@ import ConvertPanel from './components/ConvertPanel.vue'
 import BatchPanel from './components/BatchPanel.vue'
 import ExportPanel from './components/ExportPanel.vue'
 import ComparePanel from './components/ComparePanel.vue'
+import EngagementPanel from './components/EngagementPanel.vue'
 import CVSSCalculatorPanel from './components/CVSSCalculatorPanel.vue'
 import CustomDiagramPanel from './components/CustomDiagramPanel.vue'
 import MermaidDiagramPanel from './components/MermaidDiagramPanel.vue'
@@ -174,7 +175,8 @@ const toolTabs = [
   { id: 'convert', name: 'Format Converter', icon: '🔄' },
   { id: 'batch', name: 'Batch Processing', icon: '📦' },
   { id: 'export', name: 'Data Export', icon: '📤' },
-  { id: 'compare', name: 'File Compare', icon: '🔀' }
+  { id: 'compare', name: 'File Compare', icon: '🔀' },
+  { id: 'engagement', name: 'Engagement', icon: '🧭' }
 ]
 
 // Tools dropdown state
@@ -221,6 +223,7 @@ const componentMap = {
   'batch': BatchPanel,
   'export': ExportPanel,
   'compare': ComparePanel,
+  'engagement': EngagementPanel,
   'docs': DocumentationPanel,
   'settings': SettingsPanel
 }
