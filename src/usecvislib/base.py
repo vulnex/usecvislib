@@ -60,6 +60,9 @@ class VisualizationBase(ABC, Generic[T]):
     # Detail level of the interactive model in html output ("full" | "minimal");
     # set per instance (API) or as the class default (CLI --details).
     interactive_details: str = "full"
+    # Report options for html output (svgengine.report.ReportOptions): title,
+    # logo, classification banner, footer, findings, redacted fields
+    report_options: Any = None
 
     # Override in subclasses
     STYLE_FILE: str = ""

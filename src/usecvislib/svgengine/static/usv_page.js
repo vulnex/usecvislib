@@ -81,7 +81,7 @@ function duration(minutes) {
  * @param {object} parts - {stage, viewport, bar, details, tip, model}
  * @returns {object} the core controller (for tests)
  */
-export function mountPage({ stage, viewport, bar, details, tip, model }) {
+export function mountPage({ stage, viewport, bar, details, tip, model, findings = null }) {
   const svg = stage.querySelector('svg')
   const ctl = attach(svg, model)
   const isTree = svg.getAttribute('data-usv-module') === 'attacktrees'
@@ -520,6 +520,20 @@ export function mountPage({ stage, viewport, bar, details, tip, model }) {
   function follow(target) {
     ctl.select(target)
     if (target.type === 'node') panTo(target.id)
+  }
+
+  // Report findings: a row naming an element selects it and brings the picture into view [IV7.12]
+  if (findings) {
+    const open = (event) => {
+      const row = event.target.closest('tr[data-ref-id]')
+      if (!row || !findings.contains(row)) return
+      if (event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ') return
+      event.preventDefault()
+      follow({ type: row.getAttribute('data-ref-type') || 'node', id: row.getAttribute('data-ref-id') })
+      if (typeof viewport.scrollIntoView === 'function') viewport.scrollIntoView({ block: 'nearest' })
+    }
+    findings.addEventListener('click', open)
+    findings.addEventListener('keydown', open)
   }
 
   // Deep link to the selection and the what-if scenario (some browsers refuse on file://)

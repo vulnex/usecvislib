@@ -125,7 +125,8 @@ def paint(viz, outputfile: str) -> str:
         from . import html_export
 
         details = getattr(viz, "interactive_details", None) or "full"
-        out_path.write_text(html_export.build(viz, svg_text, details), encoding="utf-8")
+        report = getattr(viz, "report_options", None)  # a report.ReportOptions makes the page a report
+        out_path.write_text(html_export.build(viz, svg_text, details, report=report), encoding="utf-8")
     else:
         try:
             import cairosvg

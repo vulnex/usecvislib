@@ -252,3 +252,23 @@ describe('what-if links and paths [IV7.8]', () => {
     expect(parts.bar.querySelector('.scenario').hidden).toBe(false)
   })
 })
+
+describe('report findings [IV7.12]', () => {
+  it('a findings row selects its element, by click or Enter', () => {
+    mount()
+    const section = document.createElement('section')
+    section.id = 'findings'
+    section.innerHTML = '<table><tbody><tr data-ref-type="node" data-ref-id="B" tabindex="0"><td>Payload</td></tr><tr><td>no ref</td></tr></tbody></table>'
+    document.body.append(section)
+    ctl.destroy()
+    ctl = mountPage({ ...parts, findings: section })
+    section.querySelector('td').click()
+    expect(ctl.selected).toEqual({ type: 'node', id: 'B' })
+    ctl.select(null)
+    section.querySelector('tr').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    expect(ctl.selected).toEqual({ type: 'node', id: 'B' })
+    ctl.select(null)
+    section.querySelectorAll('td')[1].click()
+    expect(ctl.selected).toBeNull()
+  })
+})
