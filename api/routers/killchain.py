@@ -28,11 +28,14 @@ from ..helpers import (
     file_response,
     handle_errors,
     in_worker,
+    interactive_response,
     run_sync_with_timeout,
     save_upload_file,
     validate_config_file_extension,
 )
 from ..schemas import (
+    DetailLevel,
+    InteractiveResponse,
     KillChainStats,
     KillChainStyle,
     OutputFormat,
@@ -146,3 +149,39 @@ def validate_kill_chain(
         kc = KillChain(input_path, "unused")
         errors = kc.validate()
         return {"valid": len(errors) == 0, "errors": errors}
+
+
+@router.post(
+    "/interactive/kill-chain",
+    response_model=InteractiveResponse,
+    response_model_exclude_none=True,
+    summary="Kill chain picture and its interactive model",
+)
+@limiter.limit(RATE_LIMIT_VISUALIZE)
+async def interactive_kill_chain(
+    request: Request,
+    file: UploadFile = File(..., description="Kill chain definition (TOML, JSON or YAML)"),
+    style: KillChainStyle = Query(
+        default=KillChainStyle.DEFAULT, description="SVG engine style preset (sv_*); default sv_default"
+    ),
+    details: DetailLevel = Query(
+        default=DetailLevel.FULL, description="full, or minimal: labels, kinds, severity and structure only"
+    ),
+):
+    """
+    Render the kill chain with the SVG engine and return the picture
+    with its interactive model: every drawn node, edge and group by the ids the
+    SVG carries, with details, filter facets and overlay views. One render, so
+    the model always matches the picture.
+    """
+    temps = TempFiles()
+    with handle_errors(temps, _CLIENT_ERRORS):
+        validate_config_file_extension(file.filename)
+        input_path = temps.add(save_upload_file(file))
+        styleid = "" if style == KillChainStyle.DEFAULT else style.value
+        return await interactive_response(
+            lambda: KillChain(input_path, "unused", format="svg", styleid=styleid, render_engine="svg"),
+            details.value,
+            "kill chain interactive view",
+            temps,
+        )

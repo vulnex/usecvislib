@@ -141,6 +141,7 @@ def test_model_matches_picture(key, template, variant, tmp_path):
     minimal = viz.interactive_model(svg=svg, details="minimal")
 
     assert set(full["nodes"]) == drawn_nodes
+    assert full["title"], "the model carries the picture's title"
     edge_ids = {e["id"] for e in full["edges"]}
     assert all(e["from"] in drawn_nodes and e["to"] in drawn_nodes for e in full["edges"])
     assert all(m in drawn_nodes for g in full["groups"].values() for m in g["members"])

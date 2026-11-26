@@ -30,6 +30,7 @@ from ..helpers import (
     file_response,
     handle_errors,
     in_worker,
+    interactive_response,
     resolve_images_to_temp,
     run_sync_with_timeout,
     save_upload_file,
@@ -37,6 +38,8 @@ from ..helpers import (
 )
 from ..schemas import (
     AttackTreeStyle,
+    DetailLevel,
+    InteractiveResponse,
     OutputFormat,
     RenderEngine,
     TemplateMetadata,
@@ -183,3 +186,40 @@ def validate_attack_tree(
         errors = at.validate()
 
         return {"valid": len(errors) == 0, "errors": errors}
+
+
+@router.post(
+    "/interactive/attack-tree",
+    response_model=InteractiveResponse,
+    response_model_exclude_none=True,
+    summary="Attack tree picture and its interactive model",
+)
+@limiter.limit(RATE_LIMIT_VISUALIZE)
+async def interactive_attack_tree(
+    request: Request,
+    file: UploadFile = File(..., description="Attack tree definition (TOML, JSON or YAML)"),
+    style: AttackTreeStyle = Query(
+        default=AttackTreeStyle.DEFAULT, description="SVG engine style preset (sv_*); default sv_default"
+    ),
+    details: DetailLevel = Query(
+        default=DetailLevel.FULL, description="full, or minimal: labels, kinds, severity and structure only"
+    ),
+):
+    """
+    Render the attack tree with the SVG engine and return the picture
+    with its interactive model: every drawn node, edge and group by the ids the
+    SVG carries, with details, filter facets and overlay views. One render, so
+    the model always matches the picture.
+    """
+    temps = TempFiles()
+    with handle_errors(temps, _CLIENT_ERRORS):
+        validate_config_file_extension(file.filename)
+        input_path = temps.add(save_upload_file(file))
+        input_path = resolve_images_to_temp(input_path, temps, request_api_key(request))
+        styleid = "" if style == AttackTreeStyle.DEFAULT else style.value
+        return await interactive_response(
+            lambda: AttackTrees(input_path, "unused", format="svg", styleid=styleid, render_engine="svg"),
+            details.value,
+            "attack tree interactive view",
+            temps,
+        )

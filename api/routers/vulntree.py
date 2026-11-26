@@ -28,11 +28,14 @@ from ..helpers import (
     file_response,
     handle_errors,
     in_worker,
+    interactive_response,
     run_sync_with_timeout,
     save_upload_file,
     validate_config_file_extension,
 )
 from ..schemas import (
+    DetailLevel,
+    InteractiveResponse,
     OutputFormat,
     RenderEngine,
     TemplateMetadata,
@@ -153,3 +156,42 @@ def validate_vuln_tree(
         vt = VulnDependencyTree(input_path, "unused")
         errors = vt.validate()
         return {"valid": len(errors) == 0, "errors": errors}
+
+
+@router.post(
+    "/interactive/vuln-tree",
+    response_model=InteractiveResponse,
+    response_model_exclude_none=True,
+    summary="Vulnerability dependency tree picture and its interactive model",
+)
+@limiter.limit(RATE_LIMIT_VISUALIZE)
+async def interactive_vuln_tree(
+    request: Request,
+    file: UploadFile = File(..., description="Vulnerability dependency tree definition (TOML, JSON or YAML)"),
+    style: VulnTreeStyle = Query(
+        default=VulnTreeStyle.DEFAULT, description="SVG engine style preset (sv_*); default sv_default"
+    ),
+    mode: VulnTreeMode = Query(default=VulnTreeMode.TREE, description="Render mode"),
+    details: DetailLevel = Query(
+        default=DetailLevel.FULL, description="full, or minimal: labels, kinds, severity and structure only"
+    ),
+):
+    """
+    Render the vulnerability dependency tree with the SVG engine and return the picture
+    with its interactive model: every drawn node, edge and group by the ids the
+    SVG carries, with details, filter facets and overlay views. One render, so
+    the model always matches the picture.
+    """
+    temps = TempFiles()
+    with handle_errors(temps, _CLIENT_ERRORS):
+        validate_config_file_extension(file.filename)
+        input_path = temps.add(save_upload_file(file))
+        styleid = "" if style == VulnTreeStyle.DEFAULT else style.value
+        return await interactive_response(
+            lambda: VulnDependencyTree(
+                input_path, "unused", format="svg", styleid=styleid, render_engine="svg", mode=mode.value
+            ),
+            details.value,
+            "vulnerability dependency tree interactive view",
+            temps,
+        )

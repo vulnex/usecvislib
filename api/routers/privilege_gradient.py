@@ -32,13 +32,16 @@ from ..helpers import (
     file_response,
     handle_errors,
     in_worker,
+    interactive_response,
     resolve_images_to_temp,
     run_sync_with_timeout,
     save_upload_file,
     validate_config_file_extension,
 )
 from ..schemas import (
+    DetailLevel,
     GradientStats,
+    InteractiveResponse,
     InversionsResponse,
     OutputFormat,
     PrivilegeGradientStyle,
@@ -250,3 +253,78 @@ def validate_privilege_gradient(
         errors = pg.validate()
 
         return {"valid": len(errors) == 0, "errors": errors}
+
+
+@router.post(
+    "/interactive/privilege-gradient",
+    response_model=InteractiveResponse,
+    response_model_exclude_none=True,
+    summary="Privilege gradient picture and its interactive model",
+)
+@limiter.limit(RATE_LIMIT_VISUALIZE)
+async def interactive_privilege_gradient(
+    request: Request,
+    file: UploadFile = File(..., description="Privilege gradient definition (TOML, JSON or YAML)"),
+    style: PrivilegeGradientStyle = Query(
+        default=PrivilegeGradientStyle.DEFAULT, description="SVG engine style preset (sv_*); default sv_default"
+    ),
+    group_by: Optional[str] = Query(
+        default=None,
+        max_length=64,
+        description="Group components within their zone by this component field (e.g. role); group ids are "
+        "<zone>/<value>. Overrides gradient.group_by in the file.",
+    ),
+    collapse: Optional[str] = Query(
+        default=None,
+        max_length=1000,
+        description="Draw groups as one summary component: none, all, auto (largest first until max_nodes), "
+        "or comma-separated group ids. Overrides gradient.collapse in the file.",
+    ),
+    max_nodes: Optional[int] = Query(
+        default=None, ge=1, le=10000, description="Component target for collapse=auto (default 300)"
+    ),
+    keep: Optional[str] = Query(
+        default=None,
+        max_length=32,
+        description="inversions: components taking part in an inversion stay drawn next to their collapsed "
+        "group's card. Overrides gradient.keep in the file.",
+    ),
+    keep_ids: Optional[str] = Query(
+        default=None,
+        max_length=4000,
+        description="Comma-separated component ids that stay drawn in collapsed groups. "
+        "Overrides gradient.keep_ids in the file.",
+    ),
+    details: DetailLevel = Query(
+        default=DetailLevel.FULL, description="full, or minimal: labels, kinds, severity and structure only"
+    ),
+):
+    """
+    Render the privilege gradient with the SVG engine and return the picture
+    with its interactive model: every drawn node, edge and group by the ids the
+    SVG carries, with details, filter facets and overlay views. One render, so
+    the model always matches the picture.
+    """
+    temps = TempFiles()
+    with handle_errors(temps, _CLIENT_ERRORS):
+        validate_config_file_extension(file.filename)
+        input_path = temps.add(save_upload_file(file))
+        input_path = resolve_images_to_temp(input_path, temps, request_api_key(request))
+        styleid = "" if style == PrivilegeGradientStyle.DEFAULT else style.value
+        return await interactive_response(
+            lambda: PrivilegeGradient(
+                input_path,
+                "unused",
+                format="svg",
+                styleid=styleid,
+                render_engine="svg",
+                group_by=group_by,
+                collapse=collapse_option(collapse),
+                max_nodes=max_nodes,
+                keep=keep,
+                keep_ids=keep_ids,
+            ),
+            details.value,
+            "privilege gradient interactive view",
+            temps,
+        )

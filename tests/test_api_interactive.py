@@ -1,0 +1,191 @@
+#
+# VULNEX -Universal Security Visualization Library-
+#
+# File: test_api_interactive.py
+# Author: Simon Roses Femerling
+# Created: 2026-11-26
+# Last Modified: 2026-11-26
+# Version: 0.7.0
+# License: Apache-2.0
+# Copyright (c) 2026 VULNEX. All rights reserved.
+# https://www.vulnex.com
+#
+
+"""POST /interactive/<module>: an SVG-engine picture and its interactive model [IV0.22-IV0.25].
+
+Also covers /analyze/attack-paths taking drawn (sanitized) ids.
+"""
+
+import os
+import re
+import shutil
+import sys
+from pathlib import Path
+from unittest.mock import patch
+
+import pytest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "api"))
+os.environ["USECVISLIB_AUTH_ENABLED"] = "false"
+
+from fastapi.testclient import TestClient
+
+from api.config import MAX_CONFIG_FILE_SIZE, limiter
+from api.main import app
+
+client = TestClient(app)
+TEMPLATES = Path(__file__).resolve().parent.parent / "templates"
+requires_dot = pytest.mark.skipif(shutil.which("dot") is None, reason="graph modules lay out with Graphviz 'dot'")
+
+# route, template, needs dot (Graphviz layout oracle)
+ROUTES = [
+    ("attack-tree", "attack-trees/insider_threat.tml", False),
+    ("threat-model", "threat-models/web_app.toml", True),
+    ("attack-graph", "attack-graphs/corporate_network.tml", True),
+    ("privilege-gradient", "privilege-gradient/corporate_network.tml", True),
+    ("component-diagram", "architecture/component-diagram-example.json", True),
+    ("dependency-graph", "architecture/dependency-graph-example.json", True),
+    ("kill-chain", "kill-chains/apt_intrusion.tml", False),
+    ("timeline", "timelines/ransomware_incident.tml", False),
+    ("vuln-tree", "vuln-trees/npm_supply_chain.tml", False),
+    ("maestro", "maestro/multi-agent-support.toml", True),
+]
+
+
+@pytest.fixture(autouse=True)
+def reset_rate_limits():
+    limiter.reset()
+    yield
+    limiter.reset()
+
+
+def _post(route: str, template: str, **params):
+    path = TEMPLATES / template
+    files = {"file": (path.name, path.read_bytes(), "application/octet-stream")}
+    return client.post(f"/interactive/{route}", files=files, params=params)
+
+
+def _drawn_node_ids(svg: str) -> set[str]:
+    ids = set()
+    for group in re.findall(r"<g [^>]*>", svg):
+        if re.search(r'class="[^"]*\busv-node\b', group):
+            ids.add(re.search(r'data-node-id="([^"]*)"', group).group(1))
+    return ids
+
+
+@pytest.mark.parametrize(
+    "route,template", [pytest.param(r, t, marks=[requires_dot] if dot else []) for r, t, dot in ROUTES]
+)
+def test_picture_and_model(route, template):
+    response = _post(route, template)
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["svg"].startswith("<?xml") and 'data-usv-engine="svg"' in body["svg"]
+    model = body["model"]
+    assert model["version"] == 1 and model["title"]
+    assert set(model["nodes"]) == _drawn_node_ids(body["svg"])  # one render: model == picture
+    assert any("fields" in n or "lists" in n or "description" in n for n in model["nodes"].values())
+
+
+def test_minimal_details():
+    full = _post("attack-tree", "attack-trees/insider_threat.tml").json()["model"]
+    minimal = _post("attack-tree", "attack-trees/insider_threat.tml", details="minimal").json()["model"]
+    assert set(minimal["nodes"]) == set(full["nodes"])
+    assert "metadata" not in minimal
+    assert not any({"description", "fields", "lists", "tags"} & set(n) for n in minimal["nodes"].values())
+
+
+def test_svg_style_preset():
+    body = _post("kill-chain", "kill-chains/apt_intrusion.tml", style="sv_dark").json()
+    assert 'data-usv-theme="sv_dark"' in body["svg"]
+
+
+def test_graphviz_style_is_a_client_error():
+    response = _post("kill-chain", "kill-chains/apt_intrusion.tml", style="kc_light")
+    assert response.status_code == 400
+    assert "sv_*" in response.json()["detail"]
+
+
+def test_mode_reaches_the_module():
+    tree = _post("vuln-tree", "vuln-trees/npm_supply_chain.tml").json()["model"]
+    pruned = _post("vuln-tree", "vuln-trees/npm_supply_chain.tml", mode="vulnerable_only").json()["model"]
+    assert 0 < len(pruned["nodes"]) < len(tree["nodes"])
+
+
+@requires_dot
+def test_grouping_reaches_the_module():
+    model = _post("attack-graph", "attack-graphs/corporate_network.tml", group_by="zone").json()["model"]
+    assert model["groups"] and any(g["members"] for g in model["groups"].values())
+
+
+def test_unknown_detail_level_is_rejected():
+    assert _post("attack-tree", "attack-trees/insider_threat.tml", details="everything").status_code == 422
+
+
+def test_bad_extension_and_bad_content():
+    bad_ext = client.post("/interactive/attack-tree", files={"file": ("tree.exe", b"x", "application/octet-stream")})
+    assert bad_ext.status_code == 400
+    bad_toml = client.post(
+        "/interactive/attack-tree", files={"file": ("tree.toml", b"[[[", "application/octet-stream")}
+    )
+    assert bad_toml.status_code == 400
+
+
+def test_upload_size_limit():
+    big = b"#" * (MAX_CONFIG_FILE_SIZE + 1)
+    response = client.post("/interactive/attack-tree", files={"file": ("tree.toml", big, "application/octet-stream")})
+    assert response.status_code == 413
+
+
+def test_requires_api_key_when_auth_is_on():
+    with patch.dict(
+        os.environ,
+        {"USECVISLIB_AUTH_ENABLED": "true", "USECVISLIB_API_KEY": "test-api-key-12345", "USECVISLIB_API_KEYS": ""},
+    ):
+        import importlib
+
+        import api.auth
+        import api.main
+
+        importlib.reload(api.auth)
+        importlib.reload(api.main)
+        secured = TestClient(api.main.app)
+        path = TEMPLATES / "attack-trees/insider_threat.tml"
+        files = {"file": (path.name, path.read_bytes(), "application/octet-stream")}
+        assert secured.post("/interactive/attack-tree", files=files).status_code == 401
+        ok = secured.post("/interactive/attack-tree", files=files, headers={"X-API-Key": "test-api-key-12345"})
+        assert ok.status_code == 200
+    importlib.reload(api.auth)
+    importlib.reload(api.main)
+
+
+ATTACK_GRAPH_WITH_DOTTED_IDS = b"""
+[graph]
+name = "dotted ids"
+[[hosts]]
+id = "internet"
+label = "Internet"
+[[hosts]]
+id = "web.01"
+label = "Web"
+[[privileges]]
+id = "db.root"
+label = "DB root"
+host = "web.01"
+[[network_edges]]
+from = "internet"
+to = "web.01"
+[[network_edges]]
+from = "web.01"
+to = "db.root"
+"""
+
+
+@pytest.mark.parametrize("source,target", [("internet", "db.root"), ("internet", "db_root")])
+def test_attack_paths_accepts_drawn_ids(source, target):
+    files = {"file": ("ag.toml", ATTACK_GRAPH_WITH_DOTTED_IDS, "application/octet-stream")}
+    response = client.post("/analyze/attack-paths", files=files, params={"source": source, "target": target})
+    assert response.status_code == 200, response.text
+    (path,) = response.json()["paths"]
+    assert path["path"] == ["internet", "web.01", "db.root"]  # ids as written in the file
+    assert path["node_ids"] == ["internet", "web_01", "db_root"]  # ids as drawn / in the interactive model

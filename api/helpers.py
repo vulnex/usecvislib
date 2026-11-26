@@ -33,6 +33,7 @@ from .config import (
     PROGRESS_ENTRY_TTL,
     PROGRESS_MAX_ENTRIES,
     REQUEST_TIMEOUT_ANALYZE,
+    REQUEST_TIMEOUT_VISUALIZE,
     SUPPORTED_CONFIG_EXTENSIONS,
     TEMP_DIR,
     UPLOAD_CHUNK_SIZE,
@@ -707,6 +708,43 @@ def file_response(
         raise HTTPException(status_code=500, detail=missing_detail)
     temps.defer(background_tasks)
     return FileResponse(path=path, media_type=get_content_type(format), filename=filename)
+
+
+def _interactive_payload(build: Callable[[], Any], details: str) -> dict[str, Any]:
+    from usecvislib.svgengine import EngineNotSupportedError, StyleEngineMismatchError, render_svg_text
+
+    try:
+        viz = build()
+        viz.load()
+        svg = render_svg_text(viz)  # painted once: the model is read from this very picture
+        return {"svg": svg, "model": viz.interactive_model(svg=svg, details=details)}
+    except StyleEngineMismatchError as e:
+        raise HTTPException(
+            status_code=400, detail=f"{e}. Interactive views use the SVG engine: pick an sv_* style or the default."
+        ) from e
+    except EngineNotSupportedError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+
+
+async def interactive_response(
+    build: Callable[[], Any], details: str, operation: str, temps: TempFiles
+) -> dict[str, Any]:
+    """Paint an SVG-engine picture and build its interactive model, under the visualize timeout.
+
+    Args:
+        build: Creates the visualization (``render_engine="svg"``, ``format="svg"``).
+            It runs in the worker, so a style that isn't an SVG-engine preset
+            becomes a 400 instead of escaping as a 500.
+        details: "full" or "minimal".
+        operation: Name for timeout messages.
+        temps: The request's temp files (removed if the render is abandoned).
+
+    Returns:
+        ``{"svg": ..., "model": ...}`` (``InteractiveResponse``)
+    """
+    return await run_sync_with_timeout(
+        _interactive_payload, REQUEST_TIMEOUT_VISUALIZE, operation, build, details, on_abandon=temps.cleanup
+    )
 
 
 def resolve_images_to_temp(input_path: str, temps: TempFiles, api_key: Optional[str] = None) -> str:
