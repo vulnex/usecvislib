@@ -2073,6 +2073,43 @@ export async function compareFiles(oldFile, newFile, ignorePaths = [], generateR
  * @param {boolean} generateReport - Generate markdown report
  * @returns {Promise<{has_changes: boolean, summary: object, changes: Array, report?: string}>}
  */
+/**
+ * Drift picture (SVG engine) of two versions with its interactive model [IV7.2].
+ * @param {string} oldContent - Earlier version
+ * @param {string} newContent - Later version
+ * @param {string} configFormat - Configuration format of both
+ * @param {object} params - mode (attack_graph / privilege_gradient), show_unchanged, style, details, ...
+ * @returns {Promise<{svg: string, model: object, summary: object, inversions: object|null}>}
+ */
+export async function interactiveDriftFromContent(oldContent, newContent, configFormat = 'toml', params = {}) {
+  const formData = new FormData()
+  formData.append('old_file', createFileFromContent(oldContent, 'old_config', configFormat))
+  formData.append('new_file', createFileFromContent(newContent, 'new_config', configFormat))
+  const query = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== null && v !== undefined && v !== ''))
+  const response = await api.post('/interactive/drift', formData, {
+    params: query,
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
+  return response.data
+}
+
+/**
+ * The drift picture's interactive HTML page (/diff/render?format=html, SVG engine).
+ * @returns {Promise<Blob>}
+ */
+export async function exportDriftHtmlFromContent(oldContent, newContent, configFormat = 'toml', params = {}, details = 'full') {
+  const formData = new FormData()
+  formData.append('old_file', createFileFromContent(oldContent, 'old_config', configFormat))
+  formData.append('new_file', createFileFromContent(newContent, 'new_config', configFormat))
+  const query = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== null && v !== undefined && v !== ''))
+  const response = await api.post('/diff/render', formData, {
+    params: { ...query, format: 'html', render_engine: 'svg', details },
+    responseType: 'blob',
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
+  return response.data
+}
+
 export async function compareContents(oldContent, newContent, configFormat = 'toml', ignorePaths = [], generateReport = false) {
   const oldFile = createFileFromContent(oldContent, 'old_config', configFormat)
   const newFile = createFileFromContent(newContent, 'new_config', configFormat)
