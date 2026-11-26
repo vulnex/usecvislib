@@ -12,6 +12,7 @@ import glob
 import json
 import logging
 import os
+import shutil
 import threading
 import time
 from collections.abc import Callable, Coroutine, Iterator
@@ -625,6 +626,7 @@ class TempFiles:
     def __init__(self) -> None:
         self._paths: list[str] = []
         self._prefixes: list[str] = []
+        self._dirs: list[str] = []
         self.deferred = False
 
     def add(self, path: str) -> str:
@@ -635,9 +637,16 @@ class TempFiles:
         self._prefixes.append(prefix)
         return prefix
 
+    def add_dir(self, path: str) -> str:
+        """A temp directory, removed with everything in it."""
+        self._dirs.append(path)
+        return path
+
     def cleanup(self) -> None:
         matches = [p for prefix in self._prefixes for p in glob.glob(glob.escape(prefix) + "*")]
         cleanup_files(*self._paths, *matches)
+        for path in self._dirs:
+            shutil.rmtree(path, ignore_errors=True)
 
     def defer(self, background_tasks: BackgroundTasks) -> None:
         """Remove the files after the response is sent instead of now."""
