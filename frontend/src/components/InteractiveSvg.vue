@@ -17,12 +17,13 @@
   already guarantees no active content) before injecting it into the DOM,
   adds zoom/pan, and drives the shared interaction core
   (../interactive/usv_interactive.js) with the picture's interactive model:
-  hover tooltips and a details panel for nodes, edges and groups [IV1.7].
+  hover tooltips and a details panel for nodes, edges and groups [IV1.7];
+  search, filters, neighbour focus and attack paths [IV2.4, IV2.5].
   Without a model (older API) it still selects through the SVG contract.
   Raster formats and Graphviz-engine SVG keep using ZoomableImage.
 -->
 <template>
-  <div class="interactive-svg-wrapper" tabindex="0" @keydown.esc="clearSelection">
+  <div class="interactive-svg-wrapper" tabindex="0" @keydown.esc="clearSelection" @keydown="onKey">
     <div class="zoom-controls">
       <button class="zoom-btn" @click="zoomOut" :disabled="zoom <= minZoom" title="Zoom Out">
         <span>−</span>
@@ -37,6 +38,26 @@
       <span v-if="!model" class="view-only" title="This API returned no interactive model">view only</span>
       <span v-else-if="!details" class="hint">Click a node or connection for details</span>
     </div>
+    <GraphToolbar
+      v-if="viewState"
+      ref="toolbar"
+      :model="model"
+      :state="viewState"
+      :cursor="cursor"
+      @search="onSearch"
+      @filter="onFilter"
+      @cycle="onCycle"
+      @neighbours="(depth) => focusNeighbours(depth)"
+      @path="onPath"
+      @reset="onReset"
+    />
+    <PathPicker
+      v-if="model && (model.views?.attack_paths || pathProvider)"
+      ref="pathPicker"
+      :model="model"
+      :path-provider="pathProvider"
+      @path="onPath"
+    />
     <div class="interactive-body">
       <div
         class="svg-viewport"
@@ -52,7 +73,12 @@
         <div class="svg-stage" ref="stage" :style="stageStyle" v-html="sanitizedSvg"></div>
         <NodeTooltip v-if="tooltip" :details="tooltip.details" :x="tooltip.x" :y="tooltip.y" />
       </div>
-      <NodeDetailsPanel v-if="details" :details="details" @close="clearSelection" />
+      <NodeDetailsPanel
+        v-if="details"
+        :details="details"
+        @close="clearSelection"
+        @neighbours="(depth) => focusNeighbours(depth)"
+      />
     </div>
   </div>
 </template>
@@ -62,12 +88,15 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import DOMPurify from 'dompurify'
 import { attach } from '../interactive/usv_interactive.js'
 import '../interactive/usv_interactive.css'
+import GraphToolbar from './interactive/GraphToolbar.vue'
 import NodeDetailsPanel from './interactive/NodeDetailsPanel.vue'
 import NodeTooltip from './interactive/NodeTooltip.vue'
+import PathPicker from './interactive/PathPicker.vue'
 
 const props = defineProps({
   svgText: { type: String, required: true },
-  model: { type: Object, default: null } // interactive model from /interactive/<module>
+  model: { type: Object, default: null }, // interactive model from /interactive/<module>
+  pathProvider: { type: Function, default: null } // (source, target) => Promise<node-id paths> (attack graphs)
 })
 
 const emit = defineEmits(['node-click', 'select'])
@@ -88,6 +117,10 @@ const stage = ref(null)
 // Interaction state, fed by the core's events
 const details = ref(null)
 const tooltip = ref(null)
+const viewState = ref(null)
+const cursor = ref(-1)
+const toolbar = ref(null)
+const pathPicker = ref(null)
 let controller = null
 let dragMoved = false
 
@@ -169,6 +202,63 @@ function detach() {
   controller = null
   details.value = null
   tooltip.value = null
+  viewState.value = null
+  cursor.value = -1
+}
+
+// Centre a node in the viewport (Enter on a search match, a new path)
+function panTo(id) {
+  const el = controller && controller.element({ type: 'node', id })
+  if (!el || !viewport.value) return
+  const box = el.getBoundingClientRect()
+  const view = viewport.value.getBoundingClientRect()
+  panX.value += view.left + view.width / 2 - (box.left + box.width / 2)
+  panY.value += view.top + view.height / 2 - (box.top + box.height / 2)
+}
+
+function onSearch(text) {
+  cursor.value = -1
+  controller.search(text)
+}
+
+function onFilter(name, values) {
+  cursor.value = -1
+  controller.filter(name, values)
+}
+
+function onCycle(step) {
+  const matches = viewState.value && viewState.value.matches
+  if (!matches || !matches.length) return
+  cursor.value = (cursor.value + step + matches.length) % matches.length
+  const id = matches[cursor.value]
+  controller.select({ type: 'node', id })
+  panTo(id)
+}
+
+function focusNeighbours(depth) {
+  if (!controller) return
+  const selected = controller.selected
+  controller.neighbours(depth && selected && selected.type === 'node' ? selected.id : null, { depth: depth || 1 })
+}
+
+function onPath(ids) {
+  if (!controller) return
+  controller.showPath(ids)
+  if (ids && ids.length) panTo(ids[0])
+}
+
+function onReset() {
+  cursor.value = -1
+  controller.reset()
+  if (pathPicker.value) pathPicker.value.clear()
+}
+
+// "/" jumps to the search box, as in most search UIs
+function onKey(event) {
+  if (event.key === '/' && !/^(INPUT|SELECT|TEXTAREA)$/.test(event.target.tagName) && toolbar.value) {
+    event.preventDefault()
+    toolbar.value.focusSearch()
+  }
 }
 
 async function connect() {
@@ -177,6 +267,10 @@ async function connect() {
   const svg = stage.value && stage.value.querySelector('svg')
   if (!svg || svg.getAttribute('data-usv-engine') !== 'svg') return
   controller = attach(svg, props.model)
+  viewState.value = controller.state()
+  controller.on('view', (state) => {
+    viewState.value = state
+  })
   controller.on('select', (selected) => {
     details.value = selected ? controller.describe(selected) : null
     // Without a model, still show what the SVG contract names

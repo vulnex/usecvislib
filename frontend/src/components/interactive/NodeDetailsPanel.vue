@@ -34,6 +34,11 @@
       <span v-if="details.members !== null" class="chip chip-muted">{{ details.members }} members</span>
     </div>
 
+    <div v-if="details.type === 'node' && canFocus" class="actions">
+      <button class="action-btn" @click="$emit('neighbours', 1)">Neighbours</button>
+      <button class="action-btn" @click="$emit('neighbours', 2)">2 hops</button>
+    </div>
+
     <p v-if="showEnds" class="edge-ends">{{ details.from }} → {{ details.to }}</p>
     <p v-if="details.description" class="description">{{ details.description }}</p>
 
@@ -70,9 +75,10 @@ import { computed } from 'vue'
 import { safeHref } from '../../interactive/usv_interactive.js'
 
 const props = defineProps({
-  details: { type: Object, required: true } // describe() result
+  details: { type: Object, required: true }, // describe() result
+  canFocus: { type: Boolean, default: true }
 })
-defineEmits(['close'])
+defineEmits(['close', 'neighbours'])
 
 const typeLabel = computed(() => ({ node: 'Node', edge: 'Connection', group: 'Group' })[props.details.type] || '')
 
@@ -167,6 +173,22 @@ const hasDetails = computed(
 .sev-low {
   background: #ca8a04;
   color: #111827;
+}
+
+.actions {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0.4rem 0;
+}
+
+.action-btn {
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  cursor: pointer;
+  font-size: 0.75rem;
 }
 
 .edge-ends,

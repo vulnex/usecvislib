@@ -132,6 +132,9 @@
              Graphviz/Matplotlib output and rasters stay in an <img>. -->
         <InteractiveSvg v-else-if="svgText" :svg-text="svgText" :model="svgModel" />
         <ZoomableImage v-else :src="imageUrl" alt="MAESTRO Threat Model" />
+        <p v-if="renderEngine !== 'svg' && imageUrl && format !== 'pdf'" class="interactive-hint">
+          Tip: choose Render Engine <strong>SVG</strong> and Format <strong>SVG</strong> for an interactive view (details on click, search, filters).
+        </p>
       </div>
 
       <!-- Stats -->

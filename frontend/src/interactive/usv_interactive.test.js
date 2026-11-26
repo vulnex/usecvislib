@@ -16,7 +16,7 @@
  */
 
 import { afterEach, beforeEach, describe as group, expect, it } from 'vitest'
-import { MODEL_VERSION, attach, describe, safeHref } from './usv_interactive.js'
+import { MODEL_VERSION, attach, describe, formatHash, parseHash, safeHref } from './usv_interactive.js'
 
 // The canvas paints groups, edges, nodes, badges, labels as direct children
 const SVG = `
@@ -207,5 +207,149 @@ group('safeHref', () => {
     expect(safeHref('javascript:alert(1)')).toBeNull()
     expect(safeHref('data:text/html,<b>x</b>')).toBeNull()
     expect(safeHref('/relative')).toBeNull()
+  })
+})
+
+// ------------------------------------------------------------------ views [IV2.1-IV2.3]
+
+const VIEW_SVG = `
+<svg xmlns="http://www.w3.org/2000/svg" class="usv-svg" data-usv-engine="svg" data-usv-module="attackgraphs">
+  <g class="usv-cluster" data-group-id="dmz" data-label="DMZ"><rect/></g>
+  <g class="usv-cluster" data-group-id="dmz_web" data-parent="dmz" data-label="Web tier"><rect/></g>
+  <g class="usv-cluster" data-group-id="lan" data-label="LAN"><rect/></g>
+  <g class="usv-edge" data-from="inet" data-to="web"><path d="M0 0"/></g>
+  <g class="usv-edge" data-from="web" data-to="app"><path d="M0 0"/></g>
+  <g class="usv-edge" data-from="app" data-to="db"><path d="M0 0"/></g>
+  <g class="usv-rail" data-edges="web>app app>db"><path d="M0 0"/></g>
+  <g class="usv-node" data-node-id="inet" data-label="Internet" data-kind="external"><rect/></g>
+  <g class="usv-node" data-node-id="web" data-label="Web Server" data-kind="host"><rect/></g>
+  <g class="usv-node" data-node-id="app" data-label="App Server" data-kind="host"><rect/></g>
+  <g class="usv-node" data-node-id="db" data-label="Database" data-kind="datastore"><rect/></g>
+</svg>`
+
+const VIEW_MODEL = {
+  version: MODEL_VERSION,
+  module: 'attackgraphs',
+  title: 'Net',
+  nodes: {
+    inet: { label: 'Internet', kind: 'external' },
+    web: { label: 'Web Server', kind: 'host', severity: 'high', group: 'dmz_web', facets: { zone: 'dmz', stride: ['S', 'T'] } },
+    app: { label: 'App Server', kind: 'host', severity: 'medium', group: 'lan', facets: { zone: 'lan' } },
+    db: { label: 'Database', kind: 'datastore', severity: 'high', group: 'lan', facets: { zone: 'lan', stride: ['I'] } }
+  },
+  edges: [
+    { id: 'inet>web#0', from: 'inet', to: 'web', kind: 'edge' },
+    { id: 'web>app#0', from: 'web', to: 'app', kind: 'edge' },
+    { id: 'app>db#0', from: 'app', to: 'db', kind: 'edge' }
+  ],
+  groups: {
+    dmz: { label: 'DMZ', kind: 'cluster', members: [] },
+    dmz_web: { label: 'Web tier', kind: 'cluster', members: ['web'], parent: 'dmz' },
+    lan: { label: 'LAN', kind: 'cluster', members: ['app', 'db'] }
+  },
+  facets: {},
+  views: {}
+}
+
+const dimmed = (root) => [...root.querySelectorAll('.usv-dim')].map((el) => el.getAttribute('data-node-id') || el.getAttribute('data-group-id') || `${el.getAttribute('data-from') || 'rail'}>${el.getAttribute('data-to') || el.getAttribute('data-edges')}`)
+const lit = (root) => [...root.querySelectorAll('.usv-node.usv-hl')].map((el) => el.getAttribute('data-node-id'))
+
+group('views', () => {
+  beforeEach(() => {
+    document.body.innerHTML = VIEW_SVG
+    svg = document.querySelector('svg')
+    ctl = attach(svg, VIEW_MODEL)
+  })
+
+  it('searches labels and ids, case-insensitively, and highlights the matches', () => {
+    expect(ctl.search('server')).toEqual(['web', 'app'])
+    expect(lit(svg)).toEqual(['web', 'app'])
+    expect(dimmed(svg)).toEqual(expect.arrayContaining(['inet', 'db', 'inet>web', 'app>db']))
+    expect(dimmed(svg)).not.toContain('web>app') // both ends shown
+    expect(ctl.search('DB')).toEqual(['db']) // by id
+    expect(ctl.search('')).toEqual([])
+    expect(svg.querySelector('.usv-dim')).toBeNull()
+  })
+
+  it('filters: OR within a dimension, AND across dimensions', () => {
+    expect(ctl.filter('kind', ['host', 'datastore'])).toEqual(['web', 'app', 'db'])
+    expect(ctl.filter('severity', ['high'])).toEqual(['web', 'db'])
+    expect(lit(svg)).toEqual([]) // filters dim, only search highlights
+    expect(ctl.filter('kind', [])).toEqual(['web', 'db']) // clearing one dimension keeps the other
+    expect(ctl.state().filters).toEqual({ severity: ['high'] })
+  })
+
+  it('filters by module facets, including multi-valued ones', () => {
+    expect(ctl.filter('zone', 'lan')).toEqual(['app', 'db'])
+    ctl.reset()
+    expect(ctl.filter('stride', ['T'])).toEqual(['web'])
+  })
+
+  it('filters by group, nested groups included, and dims groups left empty', () => {
+    expect(ctl.filter('group', ['dmz'])).toEqual(['web']) // web sits in dmz_web, inside dmz
+    expect(dimmed(svg)).toContain('lan')
+    expect(dimmed(svg)).not.toContain('dmz')
+    expect(dimmed(svg)).not.toContain('dmz_web')
+  })
+
+  it('focuses a node and its neighbours by depth', () => {
+    ctl.neighbours('web')
+    expect(lit(svg).sort()).toEqual(['app', 'inet', 'web'])
+    expect(dimmed(svg)).toContain('db')
+    expect(dimmed(svg)).toContain('app>db')
+    ctl.neighbours('web', { depth: 2 })
+    expect(lit(svg).sort()).toEqual(['app', 'db', 'inet', 'web'])
+    ctl.neighbours(null)
+    expect(svg.querySelector('.usv-dim')).toBeNull()
+  })
+
+  it('highlights a path and its edges (either direction)', () => {
+    ctl.showPath(['inet', 'web', 'app', 'unknown'])
+    expect(lit(svg)).toEqual(['inet', 'web', 'app'])
+    expect([...svg.querySelectorAll('.usv-edge.usv-hl')].map((e) => e.getAttribute('data-to'))).toEqual(['web', 'app'])
+    expect(dimmed(svg)).toContain('app>db')
+    ctl.showPath(['app', 'web']) // drawn web -> app
+    expect(svg.querySelector('.usv-edge[data-from="web"]').classList.contains('usv-hl')).toBe(true)
+  })
+
+  it('treats a shared rail as dimmed only when every edge it carries is', () => {
+    const rail = svg.querySelector('.usv-rail')
+    ctl.showPath(['web', 'app'])
+    expect(rail.classList.contains('usv-dim')).toBe(false) // carries web>app
+    expect(rail.classList.contains('usv-hl')).toBe(true)
+    ctl.showPath(['inet', 'web'])
+    expect(rail.classList.contains('usv-dim')).toBe(true)
+  })
+
+  it('a path wins over a focus, which wins over filters; reset clears all', () => {
+    const states = []
+    ctl.on('view', (s) => states.push(s))
+    ctl.filter('kind', ['host'])
+    ctl.showPath(['inet', 'web'])
+    expect(ctl.state().filters).toEqual({ kind: ['host'] }) // kept, not applied
+    expect(lit(svg)).toEqual(['inet', 'web'])
+    ctl.search('data') // a new search leaves the path
+    expect(ctl.state().path).toBeNull()
+    ctl.reset()
+    expect(ctl.state()).toEqual({ query: '', filters: {}, focus: null, depth: 1, path: null, matches: null })
+    expect(svg.querySelector('.usv-dim, .usv-hl')).toBeNull()
+    expect(states.length).toBe(4)
+  })
+
+  it('filters on the SVG contract alone when there is no model', () => {
+    ctl.destroy()
+    ctl = attach(svg, null)
+    expect(ctl.filter('kind', ['host'])).toEqual(['web', 'app'])
+    expect(ctl.filter('group', ['lan'])).toEqual([]) // membership needs the model
+  })
+})
+
+group('deep links', () => {
+  it('round-trips node and path', () => {
+    expect(parseHash('#node=web_01&path=a,b,c')).toEqual({ node: 'web_01', path: ['a', 'b', 'c'] })
+    expect(parseHash('')).toEqual({ node: null, path: null })
+    expect(formatHash({ node: 'x', path: ['a', 'b'] })).toBe('#node=x&path=a%2Cb')
+    expect(parseHash(formatHash({ node: 'x', path: ['a', 'b'] }))).toEqual({ node: 'x', path: ['a', 'b'] })
+    expect(formatHash({})).toBe('')
   })
 })

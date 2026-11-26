@@ -10,7 +10,7 @@
  * Copyright (c) 2026 VULNEX. All rights reserved.
  * https://www.vulnex.com
  *
- * Interaction core for SVG-engine pictures [IV1.1, IV1.2].
+ * Interaction core for SVG-engine pictures [IV1.1, IV1.2, IV2.1-IV2.3].
  *
  * One framework-free ES module shared by the web UI and the interactive
  * HTML export. Canonical copy: src/usecvislib/svgengine/static/ (package
@@ -82,7 +82,7 @@ export function attach(svg, model, options = {}) {
   for (const el of svg.querySelectorAll(GROUP_SELECTOR)) groups.set(el.getAttribute('data-group-id'), el)
   const edgeIdOf = new Map([...edges].map(([id, el]) => [el, id]))
 
-  const listeners = { select: new Set(), hover: new Set() }
+  const listeners = { select: new Set(), hover: new Set(), view: new Set() }
   let selected = null
   let hovered = null
 
@@ -176,6 +176,173 @@ export function attach(svg, model, options = {}) {
     emit('hover', null, null)
   }
 
+  // ---------------------------------------------------------------- views
+  // Search, filters, neighbour focus and paths dim what is out of view and
+  // highlight what is in it. One mode at a time: path, else neighbours, else
+  // search/filters.
+
+  const view = { query: '', filters: {}, focus: null, depth: 1, path: null }
+  const ends = new Map() // edge id -> [from, to]
+  const adjacency = new Map() // node id -> Set of [neighbour id, edge id]
+  const edgesByPair = new Map() // "from>to" -> edge ids
+  for (const [id, el] of edges) {
+    const from = el.getAttribute('data-from')
+    const to = el.getAttribute('data-to')
+    ends.set(id, [from, to])
+    const pair = `${from}>${to}`
+    edgesByPair.set(pair, [...(edgesByPair.get(pair) || []), id])
+    for (const [a, b] of [[from, to], [to, from]]) {
+      if (!adjacency.has(a)) adjacency.set(a, new Set())
+      adjacency.get(a).add([b, id])
+    }
+  }
+  // Shared attack-tree rails list the edges they carry ("a>b c>d")
+  const rails = [...svg.querySelectorAll('g.usv-rail[data-edges]')].map((el) => ({
+    el,
+    ids: el
+      .getAttribute('data-edges')
+      .split(/\s+/)
+      .flatMap((pair) => edgesByPair.get(pair) || [])
+  }))
+
+  function ancestors(groupId) {
+    const out = []
+    const seen = new Set()
+    let g = groupId
+    while (g && !seen.has(g) && usable && usable.groups[g]) {
+      seen.add(g)
+      out.push(g)
+      g = usable.groups[g].parent
+    }
+    return out
+  }
+
+  /** A node's values for one filter dimension (strings). */
+  function valuesOf(id, name) {
+    const entry = usable ? usable.nodes[id] : null
+    const el = nodes.get(id)
+    if (name === 'kind') return [(entry && entry.kind) || el.getAttribute('data-kind') || '']
+    if (name === 'severity') return [(entry && entry.severity) || el.getAttribute('data-severity') || '']
+    if (name === 'group') return entry && entry.group ? ancestors(entry.group) : []
+    const value = entry && entry.facets ? entry.facets[name] : undefined
+    return value == null ? [] : [].concat(value).map(String)
+  }
+
+  function labelOf(id) {
+    const entry = usable ? usable.nodes[id] : null
+    return (entry && entry.label) || nodes.get(id).getAttribute('data-label') || id
+  }
+
+  function filtering() {
+    return view.query !== '' || Object.keys(view.filters).length > 0
+  }
+
+  /** Node ids matching the search text and every filter, in drawing order. */
+  function matching() {
+    const q = view.query.toLowerCase()
+    const out = []
+    for (const id of nodes.keys()) {
+      if (q && !labelOf(id).toLowerCase().includes(q) && !id.toLowerCase().includes(q)) continue
+      let ok = true
+      for (const [name, wanted] of Object.entries(view.filters)) {
+        if (!valuesOf(id, name).some((v) => wanted.has(v))) {
+          ok = false
+          break
+        }
+      }
+      if (ok) out.push(id)
+    }
+    return out
+  }
+
+  function neighbourhood(start, depth) {
+    const shown = new Set([start])
+    const lit = new Set()
+    let frontier = [start]
+    for (let d = 0; d < depth; d++) {
+      const next = []
+      for (const id of frontier) {
+        for (const [other, edgeId] of adjacency.get(id) || []) {
+          lit.add(edgeId)
+          if (!shown.has(other)) {
+            shown.add(other)
+            next.push(other)
+          }
+        }
+      }
+      frontier = next
+    }
+    return [shown, lit]
+  }
+
+  function pathEdges(path) {
+    const lit = new Set()
+    for (let i = 0; i + 1 < path.length; i++) {
+      for (const pair of [`${path[i]}>${path[i + 1]}`, `${path[i + 1]}>${path[i]}`]) {
+        for (const id of edgesByPair.get(pair) || []) lit.add(id)
+      }
+    }
+    return lit
+  }
+
+  function state() {
+    return {
+      query: view.query,
+      filters: Object.fromEntries(Object.entries(view.filters).map(([k, v]) => [k, [...v]])),
+      focus: view.focus,
+      depth: view.depth,
+      path: view.path ? [...view.path] : null,
+      matches: filtering() ? matching() : null
+    }
+  }
+
+  function apply() {
+    let shown = null // nodes left undimmed (null: everything)
+    let lit = null // nodes highlighted
+    let litEdges = null // edges highlighted (null: follow their ends)
+    if (view.path) {
+      shown = new Set(view.path)
+      lit = shown
+      litEdges = pathEdges(view.path)
+    } else if (view.focus) {
+      ;[shown, litEdges] = neighbourhood(view.focus, view.depth)
+      lit = shown
+    } else if (filtering()) {
+      shown = new Set(matching())
+      lit = view.query ? shown : null
+    }
+    for (const [id, el] of nodes) {
+      el.classList.toggle('usv-dim', shown !== null && !shown.has(id))
+      el.classList.toggle('usv-hl', lit !== null && lit.has(id))
+    }
+    const edgeOn = new Map()
+    for (const [id, el] of edges) {
+      const [from, to] = ends.get(id)
+      const on = litEdges ? litEdges.has(id) : shown === null || (shown.has(from) && shown.has(to))
+      edgeOn.set(id, on)
+      el.classList.toggle('usv-dim', !on)
+      el.classList.toggle('usv-hl', !!litEdges && litEdges.has(id))
+    }
+    // A shared rail dims only when every edge it carries does, lights when any does
+    for (const rail of rails) {
+      rail.el.classList.toggle('usv-dim', rail.ids.length > 0 && rail.ids.every((id) => !edgeOn.get(id)))
+      rail.el.classList.toggle('usv-hl', !!litEdges && rail.ids.some((id) => litEdges.has(id)))
+    }
+    // A group dims when none of its (nested) members is shown
+    if (usable) {
+      const live = new Set()
+      if (shown !== null) {
+        for (const id of shown) {
+          const entry = usable.nodes[id]
+          if (entry && entry.group) for (const g of ancestors(entry.group)) live.add(g)
+        }
+      }
+      for (const [id, el] of groups) el.classList.toggle('usv-dim', shown !== null && !live.has(id))
+    }
+    svg.classList.toggle('usv-filtered', shown !== null)
+    emit('view', state())
+  }
+
   svg.addEventListener('click', onClick)
   svg.addEventListener('pointerover', onOver)
   svg.addEventListener('pointermove', onMove)
@@ -214,7 +381,55 @@ export function attach(svg, model, options = {}) {
       return describe(usable, r)
     },
 
-    /** Subscribe to 'select' (ref|null) or 'hover' (ref|null, {clientX, clientY}); returns unsubscribe. */
+    /** Search labels and ids (case-insensitive substring; '' clears). Returns the matching node ids. */
+    search(text) {
+      view.query = String(text || '').trim()
+      view.focus = null
+      view.path = null
+      apply()
+      return state().matches || []
+    },
+
+    /** Filter one dimension (kind, severity, group, or a model facet) to some values; empty/null clears it. */
+    filter(name, values) {
+      const wanted = new Set([].concat(values || []).map(String))
+      if (wanted.size) view.filters[name] = wanted
+      else delete view.filters[name]
+      view.focus = null
+      view.path = null
+      apply()
+      return state().matches || []
+    },
+
+    /** Focus a node and its neighbours up to `depth` hops (null clears). */
+    neighbours(id, { depth = 1 } = {}) {
+      view.focus = id && nodes.has(id) ? id : null
+      view.depth = Math.max(1, depth)
+      view.path = null
+      apply()
+    },
+
+    /** Highlight a path given as node ids (null clears). */
+    showPath(ids) {
+      const path = (ids || []).filter((id) => nodes.has(id))
+      view.path = path.length ? path : null
+      view.focus = null
+      apply()
+    },
+
+    /** Clear search, filters, neighbour focus and path (selection is kept). */
+    reset() {
+      view.query = ''
+      view.filters = {}
+      view.focus = null
+      view.path = null
+      apply()
+    },
+
+    /** Current search, filters, focus, path and matching node ids. */
+    state,
+
+    /** Subscribe to 'select' (ref|null), 'hover' (ref|null, {clientX, clientY}) or 'view' (state); returns unsubscribe. */
     on(name, fn) {
       listeners[name].add(fn)
       return () => listeners[name].delete(fn)
@@ -228,11 +443,11 @@ export function attach(svg, model, options = {}) {
       svg.removeEventListener('pointerleave', onLeave)
       mark(selected, 'usv-selected', false)
       mark(hovered, 'usv-hover', false)
-      svg.classList.remove('usv-interactive', 'usv-has-selection')
+      for (const el of svg.querySelectorAll('.usv-dim, .usv-hl')) el.classList.remove('usv-dim', 'usv-hl')
+      svg.classList.remove('usv-interactive', 'usv-has-selection', 'usv-filtered')
       for (const g of runtime) g.remove()
       runtime.length = 0
-      listeners.select.clear()
-      listeners.hover.clear()
+      for (const set of Object.values(listeners)) set.clear()
     }
   }
 }
@@ -281,4 +496,20 @@ export function safeHref(value) {
   } catch {
     return null
   }
+}
+
+/** Read a deep link: "#node=<id>" and/or "#path=<id>,<id>,..." (ids as drawn). */
+export function parseHash(hash) {
+  const params = new URLSearchParams(String(hash || '').replace(/^#/, ''))
+  const path = (params.get('path') || '').split(',').filter(Boolean)
+  return { node: params.get('node') || null, path: path.length ? path : null }
+}
+
+/** Write a deep link for a selected node and/or a path. */
+export function formatHash({ node = null, path = null } = {}) {
+  const params = new URLSearchParams()
+  if (node) params.set('node', node)
+  if (path && path.length) params.set('path', path.join(','))
+  const text = params.toString()
+  return text ? `#${text}` : ''
 }
