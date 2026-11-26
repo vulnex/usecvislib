@@ -16,7 +16,7 @@
  */
 
 import { afterEach, beforeEach, describe as group, expect, it } from 'vitest'
-import { MODEL_VERSION, attach, describe, formatHash, parseHash, safeHref } from './usv_interactive.js'
+import { MODEL_VERSION, attach, describe, formatHash, linkify, parseHash, safeHref } from './usv_interactive.js'
 
 // The canvas paints groups, edges, nodes, badges, labels as direct children
 const SVG = `
@@ -573,5 +573,35 @@ group('keyboard', () => {
     expect(svg.querySelector('[aria-label]')).toBeNull()
     expect(svg.querySelector('.usv-focus')).toBeNull()
     ctl = null
+  })
+})
+
+// ---------------------------------------------------- cross-references and links [IV6.4, IV6.5]
+
+group('cross-references', () => {
+  it('lists a node connections, its group, a group members and an edge ends', () => {
+    const web = describe(VIEW_MODEL, { type: 'node', id: 'web' })
+    expect(web.connections).toEqual({ to: [{ id: 'app', label: 'App Server' }], from: [{ id: 'inet', label: 'Internet' }] })
+    expect(web.groupId).toBe('dmz_web')
+    const lan = describe(VIEW_MODEL, { type: 'group', id: 'lan' })
+    expect(lan.memberList).toEqual([{ id: 'app', label: 'App Server' }, { id: 'db', label: 'Database' }])
+    const edge = describe(VIEW_MODEL, { type: 'edge', id: 'web>app#0' })
+    expect([edge.fromId, edge.toId]).toEqual(['web', 'app'])
+  })
+})
+
+group('linkify', () => {
+  it('links CVE, CWE, ATT&CK and ATLAS ids and leaves the rest as text', () => {
+    expect(linkify('CVE-2021-44228 (CWE-502)')).toEqual([
+      { text: 'CVE-2021-44228', href: 'https://nvd.nist.gov/vuln/detail/CVE-2021-44228' },
+      { text: ' (' },
+      { text: 'CWE-502', href: 'https://cwe.mitre.org/data/definitions/502.html' },
+      { text: ')' }
+    ])
+    expect(linkify('T1566.001')[0].href).toBe('https://attack.mitre.org/techniques/T1566/001/')
+    expect(linkify('AML.T0051')).toEqual([{ text: 'AML.T0051', href: 'https://atlas.mitre.org/techniques/AML.T0051' }])
+    expect(linkify('plain text')).toEqual([{ text: 'plain text' }])
+    expect(linkify('')).toEqual([{ text: '' }])
+    expect(linkify('build T1234x')).toEqual([{ text: 'build T1234x' }])
   })
 })

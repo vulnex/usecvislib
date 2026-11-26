@@ -17,7 +17,7 @@
  * text (textContent); only http(s) values become links.
  */
 
-import { attach, formatHash, parseHash, safeHref } from './usv_interactive.js'
+import { attach, formatHash, linkify, parseHash, safeHref } from './usv_interactive.js'
 
 const STRIDE_TITLES = {
   S: 'Spoofing',
@@ -47,6 +47,25 @@ function button(text, onClick, cls = 'btn') {
   b.type = 'button'
   b.addEventListener('click', onClick)
   return b
+}
+
+/** Text with CVE / CWE / ATT&CK / ATLAS ids linked (each part set as text). */
+function linked(tag, cls, text) {
+  const node = el(tag, cls)
+  const whole = safeHref(text)
+  const parts = whole ? [{ text, href: whole }] : linkify(text)
+  for (const part of parts) {
+    if (!part.href) {
+      node.append(document.createTextNode(part.text))
+      continue
+    }
+    const a = el('a', null, part.text)
+    a.href = part.href
+    a.target = '_blank'
+    a.rel = 'noopener noreferrer'
+    node.append(a)
+  }
+  return node
 }
 
 function duration(minutes) {
@@ -141,6 +160,15 @@ export function mountPage({ stage, viewport, bar, details, tip, model }) {
   const filtersBtn = button('Filters', () => {
     filterRows.hidden = !filterRows.hidden
   })
+  // View (overlays, metrics, folding) and Paths open their rows on demand [IV6.3]
+  const viewBtn = button('View ▾', () => {
+    overlayRows.hidden = !overlayRows.hidden
+    pathLine.hidden = true
+  })
+  const pathsBtn = button('Paths ▾', () => {
+    pathLine.hidden = !pathLine.hidden
+    overlayRows.hidden = true
+  })
   const modeChip = el('span', 'mode-chip')
   modeChip.hidden = true
   const clearBtn = button('Clear', () => {
@@ -150,7 +178,7 @@ export function mountPage({ stage, viewport, bar, details, tip, model }) {
     paths = []
     renderPath()
   })
-  row.append(zoomOut, zoomIn, zoomReset, search, count, filtersBtn, modeChip, clearBtn)
+  row.append(zoomOut, zoomIn, zoomReset, search, count, filtersBtn, viewBtn, pathsBtn, modeChip, clearBtn)
   bar.append(row)
 
   let cursor = -1
@@ -241,6 +269,8 @@ export function mountPage({ stage, viewport, bar, details, tip, model }) {
     line.append(button('Expand all', () => ctl.expandAll(), 'chip'))
     overlayRows.append(line)
   }
+  overlayRows.hidden = true
+  viewBtn.hidden = !overlayRows.childElementCount
   if (overlayRows.childElementCount) bar.append(overlayRows)
 
   // Attack paths: the pairs precomputed in the model (no server here)
@@ -269,6 +299,8 @@ export function mountPage({ stage, viewport, bar, details, tip, model }) {
     pathLine.append(el('span', 'line-title', 'Paths'), select, prev, pathInfo, next)
     bar.append(pathLine)
   }
+  pathLine.hidden = true
+  pathsBtn.hidden = !pairs.length
   function step(d) {
     pathIndex = Math.min(paths.length - 1, Math.max(0, pathIndex + d))
     renderPath()
@@ -316,9 +348,10 @@ export function mountPage({ stage, viewport, bar, details, tip, model }) {
     head.append(button('×', () => ctl.clear(), 'close'))
     details.append(head, el('h2', null, info.title))
     const chips = el('div', 'chips')
-    for (const text of [info.kind, info.severity, info.cvss !== null ? `CVSS ${info.cvss.toFixed(1)}` : null, info.group ? `in ${info.group}` : null]) {
+    for (const text of [info.kind, info.severity, info.cvss !== null ? `CVSS ${info.cvss.toFixed(1)}` : null]) {
       if (text) chips.append(el('span', 'tag', text))
     }
+    if (info.group) chips.append(button(`in ${info.group}`, () => follow({ type: 'group', id: info.groupId }), 'tag ref'))
     details.append(chips)
     if (info.type === 'node') {
       const actions = el('div', 'chips')
@@ -331,32 +364,52 @@ export function mountPage({ stage, viewport, bar, details, tip, model }) {
       }
       details.append(actions)
     }
-    if (info.type === 'edge' && info.title !== `${info.from} → ${info.to}`) details.append(el('p', 'muted', `${info.from} → ${info.to}`))
-    if (info.description) details.append(el('p', 'desc', info.description))
+    if (info.type === 'edge') {
+      const ends = el('p', 'muted')
+      ends.append(
+        button(info.from, () => follow({ type: 'node', id: info.fromId }), 'ref'),
+        document.createTextNode(' → '),
+        button(info.to, () => follow({ type: 'node', id: info.toId }), 'ref')
+      )
+      details.append(ends)
+    }
+    if (info.description) details.append(linked('p', 'desc', info.description))
     if (info.fields.length) {
       const dl = el('dl')
       for (const f of info.fields) {
-        const dd = el('dd')
-        const href = safeHref(f.value)
-        if (href) {
-          const a = el('a', null, f.value)
-          a.href = href
-          a.target = '_blank'
-          a.rel = 'noopener noreferrer'
-          dd.append(a)
-        } else dd.textContent = f.value
-        dl.append(el('dt', null, f.label), dd)
+        dl.append(el('dt', null, f.label), linked('dd', null, f.value))
       }
       details.append(dl)
     }
     for (const list of info.lists) {
       details.append(el('h3', null, `${list.label} (${list.items.length})`))
       const ul = el('ul')
-      for (const item of list.items) ul.append(el('li', null, item))
+      for (const item of list.items) ul.append(linked('li', null, item))
+      details.append(ul)
+    }
+    // Cross-references: follow a connection or a member [IV6.4]
+    for (const [title, items] of [
+      ['Connects to', info.connections.to],
+      ['Connected from', info.connections.from],
+      ['Members', info.memberList]
+    ]) {
+      if (!items.length) continue
+      details.append(el('h3', null, `${title} (${items.length})`))
+      const ul = el('ul', 'refs')
+      for (const item of items) {
+        const li = el('li')
+        li.append(button(item.label, () => follow({ type: 'node', id: item.id }), 'ref'))
+        ul.append(li)
+      }
       details.append(ul)
     }
     const facetText = Object.entries(info.facets).map(([k, v]) => `${k}: ${[].concat(v).join(', ')}`)
     if (facetText.length) details.append(el('p', 'muted', facetText.join(' · ')))
+  }
+
+  function follow(target) {
+    ctl.select(target)
+    if (target.type === 'node') panTo(target.id)
   }
 
   ctl.on('select', (selected) => {

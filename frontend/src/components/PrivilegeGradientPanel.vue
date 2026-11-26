@@ -237,7 +237,7 @@ const props = defineProps({
 
 // Watch for clean trigger from parent
 // Declared before the watch below, which reads it immediately
-const renderEngine = ref('graphviz')
+const renderEngine = ref('svg') // interactive by default; Graphviz one click away
 
 // SVG-engine presets (sv_*) and Graphviz presets (pg_*) are not interchangeable
 const SVG_ENGINE_STYLES = ['sv_default', 'sv_dark', 'sv_security', 'sv_corporate', 'sv_minimal']
@@ -261,7 +261,7 @@ const editorContent = ref(null)
 const fileName = ref('')
 const fileFormat = ref('toml')
 const format = ref('png')
-const style = ref('pg_default')
+const style = ref('sv_default')
 const loading = ref(false)
 const error = ref(null)
 const imageUrl = ref(null)
@@ -375,8 +375,8 @@ function resetPanel() {
   fileName.value = ''
   fileFormat.value = 'toml'
   format.value = 'png'
-  style.value = 'pg_default'
-  renderEngine.value = 'graphviz'
+  style.value = 'sv_default'
+  renderEngine.value = 'svg'
   isConfigValid.value = false
   templateMismatch.value = null
   clearResults()

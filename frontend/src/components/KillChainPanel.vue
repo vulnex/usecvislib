@@ -225,8 +225,8 @@ const editorContent = ref(null)
 const fileName = ref('')
 const fileFormat = ref('toml')
 const format = ref('png')
-const style = ref('kc_default')
-const renderEngine = ref('graphviz')
+const style = ref('sv_default')
+const renderEngine = ref('svg') // interactive by default; Graphviz one click away
 const loading = ref(false)
 const error = ref(null)
 const imageUrl = ref(null)
@@ -361,8 +361,8 @@ function resetPanel() {
   fileName.value = ''
   fileFormat.value = 'toml'
   format.value = 'png'
-  style.value = 'kc_default'
-  renderEngine.value = 'graphviz'
+  style.value = 'sv_default'
+  renderEngine.value = 'svg'
   isConfigValid.value = false
   templateMismatch.value = null
   clearResults()

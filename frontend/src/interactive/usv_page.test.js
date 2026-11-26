@@ -118,6 +118,34 @@ describe('page UI', () => {
   })
 })
 
+describe('compact toolbar and cross-references [IV6.3, IV6.4]', () => {
+  beforeEach(() => mount())
+
+  it('opens the View row on demand', () => {
+    const rows = [...parts.bar.querySelectorAll('.rows')]
+    const view = [...parts.bar.querySelectorAll('button')].find((b) => b.textContent.startsWith('View'))
+    const overlayRow = rows.find((r) => r.textContent.includes('Fold'))
+    expect(overlayRow.hidden).toBe(true)
+    view.click()
+    expect(overlayRow.hidden).toBe(false)
+  })
+
+  it('follows a connection from the details panel', () => {
+    ctl.select({ type: 'node', id: 'A' })
+    const link = [...parts.details.querySelectorAll('button.ref')].find((b) => b.textContent === 'Payload')
+    link.click()
+    expect(ctl.selected).toEqual({ type: 'node', id: 'B' })
+  })
+
+  it('links security ids in field values', () => {
+    MODEL.nodes.B.fields = [{ label: 'CVE', value: 'CVE-2021-44228' }]
+    ctl.select({ type: 'node', id: 'B' })
+    const a = parts.details.querySelector('dd a')
+    expect(a.getAttribute('href')).toBe('https://nvd.nist.gov/vuln/detail/CVE-2021-44228')
+    delete MODEL.nodes.B.fields
+  })
+})
+
 describe('deep links', () => {
   it('selects #node and highlights #path on load', () => {
     mount('#node=B&path=R,A,B')

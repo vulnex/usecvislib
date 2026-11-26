@@ -317,9 +317,9 @@ const editorContent = ref(null)  // null = no file, string = content
 const fileName = ref('')
 const fileFormat = ref('toml')  // Detected file format: toml, json, yaml
 const format = ref('png')
-const style = ref('tm_default')
+const style = ref('sv_default')
 const engine = ref('usecvislib')
-const renderEngine = ref('graphviz')
+const renderEngine = ref('svg') // interactive by default; Graphviz one click away
 const loading = ref(false)
 const error = ref(null)
 const imageUrl = ref(null)
@@ -469,9 +469,9 @@ function resetPanel() {
   fileName.value = ''
   fileFormat.value = 'toml'
   format.value = 'png'
-  style.value = 'tm_default'
+  style.value = 'sv_default'
   engine.value = 'usecvislib'
-  renderEngine.value = 'graphviz'
+  renderEngine.value = 'svg'
   isConfigValid.value = false
   showImageUploader.value = false
   selectedImageId.value = null

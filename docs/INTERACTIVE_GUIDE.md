@@ -25,8 +25,9 @@ pictures, Binary Visualization, Cloud, Mermaid and Custom diagrams stay static.
 ## In the web UI
 
 1. Open a module tab and load a configuration.
-2. Set **Engine** to *SVG (modern)*. The **Output Format** only decides what
-   **Download** saves (PNG, PDF or SVG); the preview is interactive either way.
+2. Keep **Engine** at *SVG (modern)*, the default for these modules. The
+   **Output Format** only decides what **Download** saves (PNG, PDF or SVG);
+   the preview is interactive either way, and opens fitted to the view.
 3. Click **Generate**.
 
 The preview becomes interactive (a Graphviz preview shows a tip pointing
@@ -34,12 +35,13 @@ here):
 
 | Action | How |
 |--------|-----|
-| Details | Hover a node or connection for a tooltip; click it for the details panel (fields, lists such as threats, CVEs or incidents, filter values). |
+| Details | Hover a node or connection for a tooltip; click it for the details panel (fields, lists such as threats, CVEs or incidents, filter values, and any fields of your own in the configuration, such as an owner or a ticket). CVE, CWE, MITRE ATT&CK and ATLAS ids link to their reference pages. |
+| Follow | In the details panel, **Connects to** / **Connected from**, the group chip, a connection's ends and a group's members select that element and bring it into view. |
 | Search | Type in the search box (or press `/`). Matches are highlighted, the rest dims. **Enter** / **Shift+Enter** step through matches and centre each one. |
 | Filters | **Filters** shows one row of chips per dimension: kind, severity, group (trust boundary, zone, phase, layer...) and the module's own (zone, coverage, lane, role, STRIDE...). Chips in one row are OR'd; rows are AND'd. A group includes its nested groups. |
 | Neighbours | In the details panel: **Neighbours** (1 hop) or **2 hops**. |
-| Overlays | A row per overlay the module offers (see below); one overlay at a time. |
-| Attack paths | Attack graphs: pick a source and a target. Precomputed pairs show at once; any other pair is asked of the API. **‹ ›** step through paths; the summary shows the steps and the CVSS sum. |
+| Overlays | **View** opens a row per overlay the module offers (see below), the response metrics and folding; one overlay at a time. |
+| Attack paths | Attack graphs, under **Paths**: pick a source and a target. Precomputed pairs show at once; any other pair is asked of the API. **‹ ›** step through paths; the summary shows the steps and the CVSS sum. |
 | Folding | Attack trees: **Fold** depth 1 / 2 / 3, **Expand all**, or **Collapse** / **Expand** in a node's details. Folded nodes show `+N`. |
 | Clear | **Clear** resets search, filters, focus, path and overlay. **Esc** closes the details. |
 | Export | **Export HTML** downloads the interactive page; **minimal** exports one without the details (see below). |
