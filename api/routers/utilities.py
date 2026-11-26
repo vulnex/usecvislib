@@ -13,6 +13,7 @@ import base64
 import json
 import logging
 import os
+import re
 import shutil
 import time
 import uuid
@@ -39,6 +40,7 @@ from ..config import (
     RATE_LIMIT_ANALYZE,
     RATE_LIMIT_DEFAULT,
     RATE_LIMIT_VISUALIZE,
+    REQUEST_TIMEOUT_BATCH,
     REQUEST_TIMEOUT_VISUALIZE,
     TEMP_DIR,
     TEMPLATE_EXTENSIONS,
@@ -83,6 +85,7 @@ from ..schemas import (
     ExportResponse,
     HealthResponse,
     InteractiveDriftResponse,
+    InteractiveEngagementResponse,
     KillChainStyle,
     MaestroStyle,
     OutputFormat,
@@ -1392,5 +1395,63 @@ async def interactive_drift_view(
             ),
             REQUEST_TIMEOUT_VISUALIZE,
             "drift interactive view",
+            on_abandon=temps.cleanup,
+        )
+
+
+# A config file's name as an engagement manifest names it (no folders)
+_ENGAGEMENT_FILE_NAME = re.compile(r"^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$")
+
+
+@router.post(
+    "/interactive/engagement",
+    response_model=InteractiveEngagementResponse,
+    response_model_exclude_none=True,
+    tags=["Interactive"],
+    summary="An engagement's pictures, their interactive models and what they share",
+)
+@limiter.limit(RATE_LIMIT_VISUALIZE)
+async def interactive_engagement(
+    request: Request,
+    manifest: UploadFile = File(..., description="Engagement manifest (TOML, JSON or YAML)"),
+    files: list[UploadFile] = File(..., description="The pictures' config files, named as the manifest names them"),
+    details: DetailLevel = Query(default=DetailLevel.FULL, description="full, or minimal"),
+):
+    """
+    Build every picture an engagement manifest lists (SVG engine) with its
+    interactive model, and the links between them: CVE, CWE, MITRE ATT&CK and
+    ATLAS identifiers and labels that two or more pictures share.
+
+    The manifest names each config by its file name (``config = "network.tml"``);
+    upload those files in ``files``. See the engagement section of the
+    interactive visualizations guide.
+    """
+    from usecvislib.engagement import MAX_PICTURES, Engagement
+
+    temps = TempFiles()
+    with handle_errors(temps, (USecVisLibError, ValueError), internal_detail="Engagement rendering failed"):
+        if len(files) > MAX_PICTURES:
+            raise HTTPException(status_code=400, detail=f"At most {MAX_PICTURES} config files")
+        validate_config_file_extension(manifest.filename)
+        data = ReadConfigFile(temps.add(save_upload_file(manifest)))
+        # The configs, under their own names, in a folder of this request's
+        folder = temps.add_dir(os.path.join(TEMP_DIR, f"engagement_{uuid.uuid4().hex}"))
+        os.makedirs(folder)
+        for upload in files:
+            name = os.path.basename(upload.filename or "")
+            if not _ENGAGEMENT_FILE_NAME.match(name):
+                raise HTTPException(
+                    status_code=400, detail=f"Invalid config file name '{sanitize_filename_for_log(name)}'"
+                )
+            validate_config_file_extension(name)
+            target = os.path.join(folder, name)
+            if os.path.exists(target):
+                raise HTTPException(status_code=400, detail=f"Config file '{name}' uploaded twice")
+            shutil.move(save_upload_file(upload), target)
+        engagement = Engagement(data, base_dir=folder)
+        return await run_sync_with_timeout(
+            lambda: engagement.build(details=details.value),
+            REQUEST_TIMEOUT_BATCH,
+            "engagement",
             on_abandon=temps.cleanup,
         )

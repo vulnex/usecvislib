@@ -76,6 +76,28 @@ class InteractiveDriftResponse(BaseModel):
     inversions: Optional[dict[str, Any]] = Field(None, description="Privilege gradients: new / fixed / changed")
 
 
+class EngagementPicture(BaseModel):
+    """One picture of an engagement: its SVG and interactive model."""
+
+    id: str
+    module: str
+    title: str
+    svg: str
+    model: InteractiveModelPayload
+
+
+class InteractiveEngagementResponse(BaseModel):
+    """An engagement's pictures and what they share [IV7.10]."""
+
+    name: str
+    description: str = ""
+    pictures: list[EngagementPicture]
+    links: list[dict[str, Any]] = Field(
+        default_factory=list,
+        description="Shared identifiers and labels: [{key, kind (cve, cwe, attack, atlas, label), value, refs: [{picture, type, id}]}]",
+    )
+
+
 class RenderEngine(str, Enum):
     """Available rendering engines.
 

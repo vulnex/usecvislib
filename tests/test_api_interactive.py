@@ -272,3 +272,55 @@ def test_drift_html_page():
     assert '"drift"' in ok.text
     graphviz = client.post("/diff/render", files=_drift_files(), params={"format": "html"})
     assert graphviz.status_code == 400
+
+
+# --- Engagements [IV7.10] ---------------------------------------------------
+
+ENGAGEMENT = TEMPLATES / "engagements" / "log4shell_response"
+
+
+def _engagement(manifest: bytes, configs: list[tuple[str, bytes]], **params):
+    files = [("manifest", ("engagement.toml", manifest, "application/octet-stream"))]
+    files += [("files", (name, content, "application/octet-stream")) for name, content in configs]
+    return client.post("/interactive/engagement", files=files, params=params)
+
+
+def _engagement_configs():
+    return [(p.name, p.read_bytes()) for p in sorted(ENGAGEMENT.iterdir()) if p.name != "engagement.toml"]
+
+
+@requires_dot
+def test_engagement_pictures_and_links():
+    response = _engagement((ENGAGEMENT / "engagement.toml").read_bytes(), _engagement_configs())
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["name"] == "Log4Shell response: payments-svc"
+    assert [p["id"] for p in body["pictures"]] == ["dependencies", "attack_paths", "intrusion"]
+    for picture in body["pictures"]:
+        assert _drawn_node_ids(picture["svg"]) == set(picture["model"]["nodes"])
+    keys = {link["key"] for link in body["links"]}
+    assert {"cve:CVE-2021-44228", "attack:T1190", "label:payments-svc"} <= keys
+    minimal = _engagement(
+        (ENGAGEMENT / "engagement.toml").read_bytes(), _engagement_configs(), details="minimal"
+    ).json()
+    assert "cve:CVE-2021-44228" not in {link["key"] for link in minimal["links"]}
+
+
+@pytest.mark.parametrize(
+    "manifest,configs,message",
+    [
+        # The manifest names a file that was not uploaded
+        (b'[[pictures]]\nid = "a"\nmodule = "vuln_tree"\nconfig = "missing.tml"\n', [], "not found"),
+        # Folders are not uploads: config paths cannot leave the request's folder
+        (b'[[pictures]]\nid = "a"\nmodule = "vuln_tree"\nconfig = "../x.tml"\n', [], "outside the manifest's folder"),
+        (b'[[pictures]]\nid = "a"\nmodule = "binary"\nconfig = "a.tml"\n', [("a.tml", b"")], "unknown module"),
+        (b"[engagement]\n", [], "lists no pictures"),
+        (b"[[pictures]]\n", [(".hidden.tml", b"")], "Invalid config file name"),
+        (b"[[pictures]]\n", [("a.exe", b"")], "Unsupported"),
+        (b"[[pictures]]\n", [("a.tml", b""), ("a.tml", b"")], "uploaded twice"),
+    ],
+)
+def test_engagement_rejects(manifest, configs, message):
+    response = _engagement(manifest, configs or [("unused.tml", b"")])
+    assert response.status_code == 400, response.text
+    assert message.lower() in response.json()["detail"].lower()
