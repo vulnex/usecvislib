@@ -1910,4 +1910,4 @@ See [UI Guide](UI_GUIDE.md#api-authentication) for configuring authentication in
 
 ---
 
-**USecVisLib** v0.6.1 - Universal Security Visualization Library
+**USecVisLib** v0.7.0 - Universal Security Visualization Library
