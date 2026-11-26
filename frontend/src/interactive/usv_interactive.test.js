@@ -523,3 +523,55 @@ group('folding', () => {
     expect(svg.querySelector('.usv-edge-label').classList.contains('usv-dim')).toBe(true)
   })
 })
+
+// ---------------------------------------------------------------- keyboard [IV5.1]
+
+group('keyboard', () => {
+  beforeEach(() => {
+    document.body.innerHTML = VIEW_SVG
+    svg = document.querySelector('svg')
+    ctl = attach(svg, VIEW_MODEL)
+  })
+
+  const press = (key) => svg.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+
+  it('makes the picture one tab stop with accessible names', () => {
+    expect(svg.getAttribute('tabindex')).toBe('0')
+    expect(svg.getAttribute('role')).toBe('application')
+    expect(svg.getAttribute('aria-label')).toMatch(/^Net: interactive diagram/)
+    expect(svg.querySelector('[data-node-id="web"]').getAttribute('aria-label')).toBe('Web Server, host, high')
+  })
+
+  it('arrows move a focus ring (drawing order without layout), Enter selects, Escape clears', () => {
+    const announced = []
+    ctl.on('focus', (ref, label) => announced.push(label))
+    press('ArrowRight')
+    expect(ctl.focused).toBe('inet')
+    press('ArrowRight')
+    press('ArrowRight')
+    expect(ctl.focused).toBe('app')
+    expect(svg.querySelector('.usv-focus').getAttribute('data-node-id')).toBe('app')
+    press('ArrowLeft')
+    expect(ctl.focused).toBe('web')
+    press('End')
+    expect(ctl.focused).toBe('db')
+    press('Enter')
+    expect(ctl.selected).toEqual({ type: 'node', id: 'db' })
+    press('Escape')
+    expect(ctl.selected).toBeNull()
+    expect(announced).toEqual(['Internet, external', 'Web Server, host, high', 'App Server, host, medium', 'Web Server, host, high', 'Database, datastore, high'])
+  })
+
+  it('skips folded nodes and restores the svg on destroy', () => {
+    ctl.collapse('web')
+    press('Home')
+    press('ArrowRight')
+    press('ArrowRight')
+    expect(ctl.focused).toBe('web') // app and db are folded under web
+    ctl.destroy()
+    expect(svg.hasAttribute('tabindex')).toBe(false)
+    expect(svg.querySelector('[aria-label]')).toBeNull()
+    expect(svg.querySelector('.usv-focus')).toBeNull()
+    ctl = null
+  })
+})

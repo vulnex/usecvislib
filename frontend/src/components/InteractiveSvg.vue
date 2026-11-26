@@ -95,6 +95,8 @@
       >
         <div class="svg-stage" ref="stage" :style="stageStyle" v-html="sanitizedSvg"></div>
         <NodeTooltip v-if="tooltip" :details="tooltip.details" :x="tooltip.x" :y="tooltip.y" />
+        <!-- Screen readers hear the node the arrow keys move to -->
+        <div class="sr-only" aria-live="polite">{{ announcement }}</div>
       </div>
       <NodeDetailsPanel
         v-if="details"
@@ -151,6 +153,7 @@ const toolbar = ref(null)
 const pathPicker = ref(null)
 const overlayList = ref([])
 const exporting = ref(false)
+const announcement = ref('')
 const canFold = ref(false)
 // shallowRef: the template reads controller.canCollapse(), the controller itself isn't reactive state
 const controllerRef = shallowRef(null)
@@ -339,6 +342,9 @@ async function connect() {
   controller.on('view', (state) => {
     viewState.value = state
   })
+  controller.on('focus', (_ref, label) => {
+    announcement.value = label || ''
+  })
   controller.on('select', (selected) => {
     details.value = selected ? controller.describe(selected) : null
     // Without a model, still show what the SVG contract names
@@ -500,6 +506,15 @@ onBeforeUnmount(detach)
   position: relative;
   flex: 1;
   min-width: 0;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 .export {
