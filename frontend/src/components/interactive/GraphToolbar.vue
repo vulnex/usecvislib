@@ -42,6 +42,24 @@
       >
         Filters<span v-if="activeFilterCount"> ({{ activeFilterCount }})</span>
       </button>
+      <button
+        v-if="hasView"
+        class="tb-btn"
+        :class="{ active: open === 'view' || !!state.overlay || (state.collapsed || []).length }"
+        title="Overlays, folding, metrics"
+        @click="$emit('toggle', 'view')"
+      >
+        View ▾
+      </button>
+      <button
+        v-if="hasPaths"
+        class="tb-btn"
+        :class="{ active: open === 'paths' || !!state.path }"
+        title="Attack paths"
+        @click="$emit('toggle', 'paths')"
+      >
+        Paths ▾
+      </button>
       <span v-if="state.focus" class="mode-chip">
         Neighbours of {{ labelOf(state.focus) }} ({{ state.depth }} hop{{ state.depth > 1 ? 's' : '' }})
         <button class="chip-x" title="Clear" @click="$emit('neighbours', null)">×</button>
@@ -77,10 +95,13 @@ import { computed, ref } from 'vue'
 const props = defineProps({
   model: { type: Object, default: null },
   state: { type: Object, required: true }, // controller.state()
-  cursor: { type: Number, default: -1 } // index of the match Enter last moved to
+  cursor: { type: Number, default: -1 }, // index of the match Enter last moved to
+  hasView: { type: Boolean, default: false }, // overlays / folding / metrics to open
+  hasPaths: { type: Boolean, default: false },
+  open: { type: String, default: null } // the panel open below the bar
 })
 
-const emit = defineEmits(['search', 'filter', 'cycle', 'neighbours', 'path', 'reset'])
+const emit = defineEmits(['search', 'filter', 'cycle', 'neighbours', 'path', 'reset', 'toggle'])
 
 const showFilters = ref(false)
 const searchInput = ref(null)
@@ -128,9 +149,8 @@ defineExpose({ focusSearch })
 
 <style scoped>
 .graph-toolbar {
-  padding: 0.4rem 1rem;
-  background: #fafafa;
-  border-bottom: 1px solid #e0e0e0;
+  flex: 1;
+  min-width: 0;
   font-size: 0.82rem;
   color: #333;
 }
@@ -143,7 +163,7 @@ defineExpose({ focusSearch })
 }
 
 .search {
-  flex: 0 1 240px;
+  flex: 0 1 220px;
   padding: 0.3rem 0.55rem;
   border: 1px solid #ccc;
   border-radius: 4px;

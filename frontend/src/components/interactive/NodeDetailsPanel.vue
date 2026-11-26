@@ -30,7 +30,14 @@
       <span v-if="details.kind" class="chip">{{ details.kind }}</span>
       <span v-if="details.severity" class="chip" :class="`sev-${details.severity}`">{{ details.severity }}</span>
       <span v-if="details.cvss !== null" class="chip">CVSS {{ details.cvss.toFixed(1) }}</span>
-      <span v-if="details.group" class="chip chip-muted">in {{ details.group }}</span>
+      <button
+        v-if="details.group"
+        class="chip chip-muted chip-link"
+        title="Show this group"
+        @click="$emit('navigate', { type: 'group', id: details.groupId })"
+      >
+        in {{ details.group }}
+      </button>
       <span v-if="details.members !== null" class="chip chip-muted">{{ details.members }} members</span>
     </div>
 
@@ -40,8 +47,17 @@
       <button v-if="canFold" class="action-btn" @click="$emit('toggle-fold')">{{ folded ? 'Expand' : 'Collapse' }}</button>
     </div>
 
-    <p v-if="showEnds" class="edge-ends">{{ details.from }} → {{ details.to }}</p>
-    <p v-if="details.description" class="description">{{ details.description }}</p>
+    <p v-if="details.type === 'edge'" class="edge-ends">
+      <button class="ref" @click="$emit('navigate', { type: 'node', id: details.fromId })">{{ details.from }}</button>
+      →
+      <button class="ref" @click="$emit('navigate', { type: 'node', id: details.toId })">{{ details.to }}</button>
+    </p>
+    <p v-if="details.description" class="description">
+      <template v-for="(part, i) in linkify(details.description)" :key="i">
+        <a v-if="part.href" :href="part.href" target="_blank" rel="noopener noreferrer">{{ part.text }}</a>
+        <template v-else>{{ part.text }}</template>
+      </template>
+    </p>
 
     <dl v-if="details.fields.length" class="fields">
       <template v-for="(field, i) in details.fields" :key="`f${i}`">
@@ -50,7 +66,10 @@
           <a v-if="safeHref(field.value)" :href="safeHref(field.value)" target="_blank" rel="noopener noreferrer">{{
             field.value
           }}</a>
-          <template v-else>{{ field.value }}</template>
+          <template v-for="(part, k) in linkify(field.value)" v-else :key="k">
+            <a v-if="part.href" :href="part.href" target="_blank" rel="noopener noreferrer">{{ part.text }}</a>
+            <template v-else>{{ part.text }}</template>
+          </template>
         </dd>
       </template>
     </dl>
@@ -58,7 +77,22 @@
     <section v-for="(list, i) in details.lists" :key="`l${i}`" class="list">
       <h5>{{ list.label }} <span class="count">{{ list.items.length }}</span></h5>
       <ul>
-        <li v-for="(item, j) in list.items" :key="j">{{ item }}</li>
+        <li v-for="(item, j) in list.items" :key="j">
+          <template v-for="(part, k) in linkify(item)" :key="k">
+            <a v-if="part.href" :href="part.href" target="_blank" rel="noopener noreferrer">{{ part.text }}</a>
+            <template v-else>{{ part.text }}</template>
+          </template>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Cross-references: follow a connection or a member [IV6.4] -->
+    <section v-for="block in refBlocks" :key="block.title" class="list">
+      <h5>{{ block.title }} <span class="count">{{ block.items.length }}</span></h5>
+      <ul class="refs">
+        <li v-for="item in block.items" :key="item.id">
+          <button class="ref" @click="$emit('navigate', { type: 'node', id: item.id })">{{ item.label }}</button>
+        </li>
       </ul>
     </section>
 
@@ -73,7 +107,7 @@
 
 <script setup>
 import { computed } from 'vue'
-import { safeHref } from '../../interactive/usv_interactive.js'
+import { linkify, safeHref } from '../../interactive/usv_interactive.js'
 
 const props = defineProps({
   details: { type: Object, required: true }, // describe() result
@@ -81,14 +115,17 @@ const props = defineProps({
   canFold: { type: Boolean, default: false },
   folded: { type: Boolean, default: false }
 })
-defineEmits(['close', 'neighbours', 'toggle-fold'])
+defineEmits(['close', 'neighbours', 'toggle-fold', 'navigate'])
+
+const refBlocks = computed(() =>
+  [
+    { title: 'Connects to', items: (props.details.connections || {}).to || [] },
+    { title: 'Connected from', items: (props.details.connections || {}).from || [] },
+    { title: 'Members', items: props.details.memberList || [] }
+  ].filter((block) => block.items.length)
+)
 
 const typeLabel = computed(() => ({ node: 'Node', edge: 'Connection', group: 'Group' })[props.details.type] || '')
-
-// An unlabelled edge is already titled "from → to"
-const showEnds = computed(
-  () => props.details.type === 'edge' && props.details.title !== `${props.details.from} → ${props.details.to}`
-)
 
 const facetEntries = computed(() =>
   Object.entries(props.details.facets || {}).map(([name, value]) => [name, Array.isArray(value) ? value.join(', ') : value])
@@ -239,6 +276,37 @@ const hasDetails = computed(
 .list li {
   margin: 0.15rem 0;
   word-break: break-word;
+}
+
+.list a,
+.description a {
+  color: var(--primary);
+}
+
+.refs {
+  list-style: none;
+  padding-left: 0 !important;
+}
+
+.ref,
+.chip-link {
+  border: none;
+  background: transparent;
+  color: var(--primary);
+  cursor: pointer;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+}
+
+.ref:hover,
+.chip-link:hover {
+  text-decoration: underline;
+}
+
+.chip-link {
+  padding: 0.1rem 0.45rem;
+  background: var(--bg-tertiary);
 }
 
 .empty {

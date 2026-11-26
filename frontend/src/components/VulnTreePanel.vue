@@ -239,9 +239,9 @@ const editorContent = ref(null)
 const fileName = ref('')
 const fileFormat = ref('toml')
 const format = ref('png')
-const style = ref('vt_default')
+const style = ref('sv_default')
 const mode = ref('tree')
-const renderEngine = ref('graphviz')
+const renderEngine = ref('svg') // interactive by default; Graphviz one click away
 const loading = ref(false)
 const error = ref(null)
 const imageUrl = ref(null)
@@ -384,9 +384,9 @@ function resetPanel() {
   fileName.value = ''
   fileFormat.value = 'toml'
   format.value = 'png'
-  style.value = 'vt_default'
+  style.value = 'sv_default'
   mode.value = 'tree'
-  renderEngine.value = 'graphviz'
+  renderEngine.value = 'svg'
   isConfigValid.value = false
   templateMismatch.value = null
   clearResults()

@@ -33,11 +33,28 @@
       <button class="zoom-btn" @click="zoomIn" :disabled="zoom >= maxZoom" title="Zoom In">
         <span>+</span>
       </button>
-      <button class="zoom-btn reset-btn" @click="resetZoom" :disabled="zoom === 1 && !isPanned" title="Reset">
+      <button class="zoom-btn reset-btn" @click="resetZoom" :disabled="zoom === fitZoom && !isPanned" title="Fit to view">
         <span>⟲</span>
       </button>
+      <!-- One row: search, Filters, View, Paths; their rows open on demand -->
+      <GraphToolbar
+        v-if="viewState"
+        ref="toolbar"
+        :model="model"
+        :state="viewState"
+        :cursor="cursor"
+        :has-view="overlayList.length > 0 || canFold || !!(model && model.views && model.views.metrics)"
+        :has-paths="!!(model && (model.views?.attack_paths || pathProvider))"
+        :open="openPanel"
+        @toggle="(name) => (openPanel = openPanel === name ? null : name)"
+        @search="onSearch"
+        @filter="onFilter"
+        @cycle="onCycle"
+        @neighbours="(depth) => focusNeighbours(depth)"
+        @path="onPath"
+        @reset="onReset"
+      />
       <span v-if="!model" class="view-only" title="This API returned no interactive model">view only</span>
-      <span v-else-if="!details" class="hint">Click a node or connection for details</span>
       <span v-if="exportHtml" class="export">
         <button class="export-btn" :disabled="exporting" title="One offline HTML file with this view" @click="downloadHtml('full')">
           {{ exporting ? 'Exporting…' : 'Export HTML' }}
@@ -52,21 +69,9 @@
         </button>
       </span>
     </div>
-    <GraphToolbar
-      v-if="viewState"
-      ref="toolbar"
-      :model="model"
-      :state="viewState"
-      :cursor="cursor"
-      @search="onSearch"
-      @filter="onFilter"
-      @cycle="onCycle"
-      @neighbours="(depth) => focusNeighbours(depth)"
-      @path="onPath"
-      @reset="onReset"
-    />
     <OverlayToggles
       v-if="viewState"
+      v-show="openPanel === 'view'"
       :overlays="overlayList"
       :state="viewState"
       :metrics="model && model.views ? model.views.metrics : null"
@@ -76,6 +81,7 @@
     />
     <PathPicker
       v-if="model && (model.views?.attack_paths || pathProvider)"
+      v-show="openPanel === 'paths'"
       ref="pathPicker"
       :model="model"
       :path-provider="pathProvider"
@@ -103,6 +109,7 @@
         :details="details"
         @close="clearSelection"
         @neighbours="(depth) => focusNeighbours(depth)"
+        @navigate="navigateTo"
         :can-fold="canFold && details.type === 'node' && !!controllerRef && controllerRef.canCollapse(details.id)"
         :folded="viewState && viewState.collapsed.includes(details.id)"
         @toggle-fold="controllerRef && controllerRef.toggleCollapse(details.id)"
@@ -154,6 +161,8 @@ const pathPicker = ref(null)
 const overlayList = ref([])
 const exporting = ref(false)
 const announcement = ref('')
+const openPanel = ref(null) // 'view' | 'paths' | null
+const fitZoom = ref(1)
 const canFold = ref(false)
 // shallowRef: the template reads controller.canCollapse(), the controller itself isn't reactive state
 const controllerRef = shallowRef(null)
@@ -185,10 +194,25 @@ function zoomOut() {
   zoom.value = Math.round(Math.max(zoom.value - zoomStep, minZoom) * 100) / 100
 }
 
+// Back to the whole picture
 function resetZoom() {
+  zoom.value = fitZoom.value
+  panX.value = 0
+  panY.value = 0
+}
+
+// Open showing the whole picture: shrink a picture taller than the viewport [IV6.2]
+async function fitView() {
   zoom.value = 1
   panX.value = 0
   panY.value = 0
+  await nextTick()
+  const svg = stage.value && stage.value.querySelector('svg')
+  if (!svg || !viewport.value) return
+  const height = svg.getBoundingClientRect().height
+  const room = viewport.value.clientHeight - 32
+  fitZoom.value = height > room && room > 0 ? Math.max(minZoom, Math.floor((room / height) * 100) / 100) : 1
+  zoom.value = fitZoom.value
 }
 
 function handleWheel(event) {
@@ -314,6 +338,13 @@ async function downloadHtml(details) {
   }
 }
 
+// Follow a cross-reference from the details panel: select it and bring it into view
+function navigateTo(ref) {
+  if (!controller || !ref) return
+  controller.select(ref)
+  if (ref.type === 'node') panTo(ref.id)
+}
+
 function onReset() {
   cursor.value = -1
   controller.reset()
@@ -335,6 +366,8 @@ async function connect() {
   if (!svg || svg.getAttribute('data-usv-engine') !== 'svg') return
   controller = attach(svg, props.model)
   controllerRef.value = controller
+  openPanel.value = null
+  await fitView()
   viewState.value = controller.state()
   overlayList.value = controller.overlays()
   // Folding suits trees: parent -> child edges with nothing drawn sideways
@@ -390,7 +423,6 @@ async function connect() {
 watch(
   () => [props.svgText, props.model],
   () => {
-    resetZoom()
     connect()
   },
   { immediate: true }
@@ -408,6 +440,7 @@ onBeforeUnmount(detach)
 
 .zoom-controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 1rem;
@@ -537,7 +570,6 @@ onBeforeUnmount(detach)
   cursor: wait;
 }
 
-.hint,
 .view-only {
   margin-left: auto;
   font-size: 0.8rem;
