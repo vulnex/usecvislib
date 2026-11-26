@@ -94,6 +94,24 @@ main { display: flex; height: calc(100vh - 130px); min-height: 360px; }
 #tip strong { display: block; }
 #tip span { color: #94a3b8; }
 footer { padding: 4px 16px; font-size: 11px; color: #94a3b8; }
+header { display: flex; align-items: center; gap: 12px; }
+header .logo { max-height: 40px; max-width: 160px; }
+.classification { padding: 3px 16px; background: #b91c1c; color: #fff; font-weight: 700; text-align: center; letter-spacing: .08em; text-transform: uppercase; font-size: 12px; }
+#findings { padding: 8px 16px 16px; background: #fff; border-top: 1px solid #e2e8f0; }
+#findings h2 { margin: 6px 0; font-size: 16px; }
+#findings h3 { margin: 14px 0 4px; font-size: 14px; }
+#findings .count, #findings .muted { color: #64748b; font-weight: normal; }
+#findings table { width: 100%; border-collapse: collapse; font-size: 13px; }
+#findings th, #findings td { padding: 4px 8px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: top; }
+#findings th { background: #f1f5f9; }
+#findings tr[data-ref-id] { cursor: pointer; }
+#findings tr[data-ref-id]:hover, #findings tr[data-ref-id]:focus { background: #eff6ff; outline: none; }
+@media print {
+  #bar, #details, #tip { display: none !important; }
+  main { height: auto; }
+  #view { overflow: visible; }
+  #findings tr { break-inside: avoid; }
+}
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 """
 
@@ -108,11 +126,11 @@ PAGE = """<!DOCTYPE html>
 <style>{css}</style>
 </head>
 <body>
-<header><h1>{title}</h1><p>{subtitle}</p></header>
+{banner}<header>{logo}<div><h1>{title}</h1><p>{subtitle}</p></div></header>
 <div id="bar"></div>
 <main><div id="view"><div id="stage">{svg}</div></div><aside id="details" hidden></aside></main>
 <div id="tip" hidden></div>
-<footer>Interactive export by USecVisLib {version} (VULNEX). Works offline; nothing is loaded from the network.</footer>
+{findings}<footer>{footer}Interactive export by USecVisLib {version} (VULNEX). Works offline; nothing is loaded from the network.</footer>{banner}
 <script type="application/json" id="usv-model">{model}</script>
 <script type="module">{script}</script>
 </body>
@@ -127,6 +145,7 @@ mountPage({
   bar: document.getElementById('bar'),
   details: document.getElementById('details'),
   tip: document.getElementById('tip'),
+  findings: document.getElementById('findings'),
   model
 })
 """
@@ -158,9 +177,28 @@ def script_hash(script: str) -> str:
     return "'sha256-" + base64.b64encode(hashlib.sha256(script.encode("utf-8")).digest()).decode("ascii") + "'"
 
 
-def build_page(svg_text: str, model: dict[str, Any], title: str = "", subtitle: str = "") -> str:
-    """Assemble the HTML page for a picture and its interactive model."""
+def build_page(svg_text: str, model: dict[str, Any], title: str = "", subtitle: str = "", report: Any = None) -> str:
+    """Assemble the HTML page for a picture and its interactive model.
+
+    ``report`` (a ``report.ReportOptions``) makes it a report: title, logo,
+    classification banner, footer, findings, redacted fields.
+    """
     from .. import __version__
+    from . import report as reports
+
+    banner = logo = findings = footer = ""
+    if report is not None:
+        model = reports.redact(model, report.redact)
+        title = report.title or title
+        if report.classification:
+            banner = f'<div class="classification">{html.escape(report.classification, quote=False)}</div>'
+        uri = report.logo_uri()
+        if uri:
+            logo = f'<img class="logo" alt="" src="{html.escape(uri)}">'
+        if report.findings:
+            findings = reports.findings_html(reports.findings(model)) + "\n"
+        if report.footer:
+            footer = f'<span class="report-footer">{html.escape(report.footer, quote=False)}</span> · '
 
     script = page_script()
     csp = (
@@ -176,10 +214,14 @@ def build_page(svg_text: str, model: dict[str, Any], title: str = "", subtitle: 
         svg=_XML_DECL.sub("", svg_text),
         model=_json_for_html(model),
         script=script,
+        banner=banner,
+        logo=logo,
+        findings=findings,
+        footer=footer,
     )
 
 
-def build(viz: Any, svg_text: str, details: str = "full") -> str:
+def build(viz: Any, svg_text: str, details: str = "full", report: Any = None) -> str:
     """The interactive HTML page of a visualization whose SVG-engine picture is ``svg_text``."""
     model = viz.interactive_model(svg=svg_text, details=details)
     meta = model.get("metadata", {})
@@ -192,4 +234,4 @@ def build(viz: Any, svg_text: str, details: str = "full") -> str:
         )
         if part
     )
-    return build_page(svg_text, model, model.get("title", ""), subtitle)
+    return build_page(svg_text, model, model.get("title", ""), subtitle, report=report)
