@@ -20,13 +20,14 @@ it computed, so one call gives the picture and the change list.
 Supported: the attack graph. Other modules raise ``NotImplementedError``.
 """
 
+import contextlib
 import copy
 import json
 import logging
 import os
 import re
 import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import Any, Optional, Union
@@ -127,6 +128,50 @@ def render_diff(
         NotImplementedError: For an unsupported visualization type.
         ValueError: For invalid diff_colors.
     """
+    with _merged_visualization(
+        old,
+        new,
+        visualization_type,
+        output,
+        format=format,
+        render_engine=render_engine,
+        style=style,
+        diff_colors=diff_colors,
+        ignore_paths=ignore_paths,
+        show_unchanged=show_unchanged,
+        group_by=group_by,
+        collapse=collapse,
+        max_nodes=max_nodes,
+        keep=keep,
+        keep_ids=keep_ids,
+    ) as (viz, result):
+        viz.build()
+    return result
+
+
+@contextlib.contextmanager
+def _merged_visualization(
+    old: Union[str, Any],
+    new: Union[str, Any],
+    visualization_type: str,
+    output: str,
+    *,
+    format: str,
+    render_engine: str,
+    style: str,
+    diff_colors: Optional[dict[str, str]],
+    ignore_paths: Optional[list[str]],
+    show_unchanged: bool,
+    group_by: Optional[str],
+    collapse: Any,
+    max_nodes: Optional[int],
+    keep: Optional[str],
+    keep_ids: Optional[list[str]],
+) -> Iterator[tuple[Any, DiffResult]]:
+    """The drift visualization of two versions (not drawn yet) and their DiffResult.
+
+    The merged data lives in a temporary file until the ``with`` block ends.
+    """
     adapter = _ADAPTERS.get(visualization_type)
     if adapter is None:
         raise NotImplementedError(
@@ -164,10 +209,65 @@ def render_diff(
         viz.diff_marks = marks
         viz.diff_colors = colors
         viz.show_unchanged = show_unchanged
-        viz.build()
+        yield viz, result
     finally:
         os.unlink(merged_path)
-    return result
+
+
+def interactive_drift(
+    old: Union[str, Any],
+    new: Union[str, Any],
+    visualization_type: str = "attack_graph",
+    style: str = "",
+    details: str = "full",
+    diff_colors: Optional[dict[str, str]] = None,
+    ignore_paths: Optional[list[str]] = None,
+    show_unchanged: bool = True,
+    group_by: Optional[str] = None,
+    collapse: Any = None,
+    max_nodes: Optional[int] = None,
+    keep: Optional[str] = None,
+    keep_ids: Optional[list[str]] = None,
+) -> dict[str, Any]:
+    """The drift picture (SVG engine) with its interactive model, from one render [IV7.1].
+
+    Same inputs as :func:`render_diff`. The model marks every element's
+    change (facet ``change``) and lists the changes in ``views.drift``.
+
+    Returns:
+        ``{"svg": ..., "model": ..., "summary": {...}, "inversions": {...} | None}``
+    """
+    from .svgengine import render_svg_text
+
+    with (
+        tempfile.TemporaryDirectory() as tmp,
+        _merged_visualization(
+            old,
+            new,
+            visualization_type,
+            os.path.join(tmp, "drift"),
+            format="svg",
+            render_engine="svg",
+            style=style,
+            diff_colors=diff_colors,
+            ignore_paths=ignore_paths,
+            show_unchanged=show_unchanged,
+            group_by=group_by,
+            collapse=collapse,
+            max_nodes=max_nodes,
+            keep=keep,
+            keep_ids=keep_ids,
+        ) as (viz, result),
+    ):
+        viz.load()
+        svg = render_svg_text(viz)
+        model = viz.interactive_model(svg=svg, details=details)
+    return {
+        "svg": svg,
+        "model": model,
+        "summary": result.summary,
+        "inversions": result.metadata.get("inversions"),
+    }
 
 
 @dataclass(frozen=True)

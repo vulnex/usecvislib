@@ -55,7 +55,6 @@ from ..helpers import (
     get_template_format,
     handle_errors,
     in_worker,
-    reject_html,
     run_sync_with_timeout,
     sanitize_filename_for_log,
     save_upload_file,
@@ -77,11 +76,13 @@ from ..schemas import (
     ConvertResponse,
     CustomDiagramStyle,
     DependencyGraphStyle,
+    DetailLevel,
     DiffResponse,
     DiffSummary,
     ExportFormat,
     ExportResponse,
     HealthResponse,
+    InteractiveDriftResponse,
     KillChainStyle,
     MaestroStyle,
     OutputFormat,
@@ -1037,7 +1038,6 @@ async def render_drift(
     "fixed": [...], "changed": [{"from", "to", "type", "old_severity",
     "new_severity", "old_trust_gap", "new_trust_gap"}]}`.
     """
-    reject_html(format, "the drift picture")
     from usecvislib.diffrender import SUPPORTED_TYPES, render_diff, resolve_diff_colors
 
     temps = TempFiles()
@@ -1323,3 +1323,74 @@ async def start_demo_job(request: Request, background_tasks: BackgroundTasks):
     logger.info(f"Started demo job: {job_id}")
     token = issue_job_token(job_id)
     return {"job_id": job_id, "progress_url": f"/progress/{job_id}?token={token}", "progress_token": token}
+
+
+@router.post(
+    "/interactive/drift",
+    response_model=InteractiveDriftResponse,
+    response_model_exclude_none=True,
+    tags=["Comparison"],
+    summary="Drift picture and its interactive model",
+)
+@limiter.limit(RATE_LIMIT_VISUALIZE)
+async def interactive_drift_view(
+    request: Request,
+    old_file: UploadFile = File(..., description="Earlier version"),
+    new_file: UploadFile = File(..., description="Later version"),
+    mode: Optional[VisualizationMode] = Query(
+        default=None, description="Visualization mode (auto-detected): attack_graph or privilege_gradient"
+    ),
+    style: Optional[str] = Query(default=None, max_length=64, description="SVG engine style preset (sv_*)"),
+    show_unchanged: bool = Query(default=True, description="False: only changed elements and their neighbours"),
+    ignore_paths: Optional[str] = Query(default=None, max_length=1000, description="Comma-separated path prefixes"),
+    group_by: Optional[str] = Query(default=None, max_length=64, description="Group hosts (as /visualize)"),
+    collapse: Optional[str] = Query(default=None, max_length=1000, description="none, all, auto, or group ids"),
+    max_nodes: Optional[int] = Query(default=None, ge=1, le=10000, description="Node target for collapse=auto"),
+    keep: Optional[str] = Query(default=None, max_length=32, description="Privilege gradient: inversions"),
+    keep_ids: Optional[str] = Query(default=None, max_length=4000, description="Privilege gradient: component ids"),
+    details: DetailLevel = Query(default=DetailLevel.FULL, description="full, or minimal"),
+):
+    """
+    Draw what changed between two versions of an attack graph or privilege
+    gradient with the SVG engine and return the picture with its interactive
+    model: every element's change (facet ``change``), the changes in
+    ``views.drift`` (and new / fixed / changed inversions), the change summary.
+    """
+    from usecvislib.diffrender import SUPPORTED_TYPES, interactive_drift
+
+    temps = TempFiles()
+    with handle_errors(temps, (USecVisLibError, ValueError), internal_detail="Drift rendering failed"):
+        validate_config_file_extension(old_file.filename)
+        validate_config_file_extension(new_file.filename)
+        old_path = temps.add(save_upload_file(old_file))
+        new_path = temps.add(save_upload_file(new_file))
+        if mode is None:
+            mode = _detect_config_mode(ReadConfigFile(old_path))
+        if mode is None or mode.value not in SUPPORTED_TYPES:
+            name = mode.value if mode else "unknown"
+            raise HTTPException(
+                status_code=400,
+                detail=f"Drift rendering supports {', '.join(SUPPORTED_TYPES)}; got {name}",
+            )
+        styleid = style or ""
+        if styleid.startswith(("ag_", "pg_")):
+            styleid = ""  # a Graphviz preset: the SVG engine's default
+        return await run_sync_with_timeout(
+            lambda: interactive_drift(
+                old_path,
+                new_path,
+                visualization_type=mode.value,
+                style=styleid,
+                details=details.value,
+                ignore_paths=[p.strip() for p in ignore_paths.split(",") if p.strip()] if ignore_paths else None,
+                show_unchanged=show_unchanged,
+                group_by=group_by,
+                collapse=collapse_option(collapse),
+                max_nodes=max_nodes,
+                keep=keep,
+                keep_ids=[k.strip() for k in keep_ids.split(",") if k.strip()] if keep_ids else None,
+            ),
+            REQUEST_TIMEOUT_VISUALIZE,
+            "drift interactive view",
+            on_abandon=temps.cleanup,
+        )

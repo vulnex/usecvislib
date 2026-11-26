@@ -67,6 +67,15 @@ class InteractiveResponse(BaseModel):
     model: InteractiveModelPayload
 
 
+class InteractiveDriftResponse(BaseModel):
+    """A drift picture (SVG engine) with its interactive model and the change summary."""
+
+    svg: str
+    model: InteractiveModelPayload
+    summary: dict[str, int] = Field(..., description="added / removed / modified / total")
+    inversions: Optional[dict[str, Any]] = Field(None, description="Privilege gradients: new / fixed / changed")
+
+
 class RenderEngine(str, Enum):
     """Available rendering engines.
 
