@@ -128,7 +128,7 @@
           <p>PDF generated successfully</p>
           <p class="pdf-hint">Click "Download" to save the PDF file</p>
         </div>
-        <InteractiveSvg v-else-if="svgText" :svg-text="svgText" />
+        <InteractiveSvg v-else-if="svgText" :svg-text="svgText" :model="svgModel" />
         <ZoomableImage v-else :src="imageUrl" alt="Incident Timeline Visualization" />
       </div>
 
@@ -217,7 +217,8 @@ import {
   createImageUrl,
   getTimestamp,
   downloadBlob,
-  downloadTextFile
+  downloadTextFile,
+  loadInteractive,
 } from '../services/api.js'
 import { validateTemplateType, TemplateType } from '../utils/template-detector.js'
 
@@ -241,6 +242,7 @@ const error = ref(null)
 const imageUrl = ref(null)
 const imageBlob = ref(null)
 const svgText = ref(null)
+const svgModel = ref(null)
 const stats = ref(null)
 const validation = ref(null)
 const isDragging = ref(false)
@@ -361,6 +363,7 @@ function clearResults() {
   imageUrl.value = null
   imageBlob.value = null
   svgText.value = null
+  svgModel.value = null
   stats.value = null
   validation.value = null
 }
@@ -389,19 +392,16 @@ async function generateVisualization() {
   stats.value = null
   validation.value = null
   try {
-    const blob = await visualizeTimelineFromContent(
-      editorContent.value,
-      format.value,
-      style.value,
-      fileFormat.value,
-      mode.value,
-      renderEngine.value
-    )
-    imageBlob.value = blob
-    imageUrl.value = createImageUrl(blob)
-    // Only the SVG engine emits the interactivity contract; inline+sanitize it.
-    // Matplotlib SVG stays an <img> via ZoomableImage.
-    svgText.value = renderEngine.value === 'svg' && format.value === 'svg' ? await blob.text() : null
+    // The SVG engine's SVG comes with its interactive model (one render, also the download)
+    const fetchPicture = () => visualizeTimelineFromContent(editorContent.value, format.value, style.value, fileFormat.value, mode.value, renderEngine.value)
+    const result =
+      renderEngine.value === 'svg' && format.value === 'svg'
+        ? await loadInteractive('timeline', editorContent.value, fileFormat.value, { style: style.value, mode: mode.value }, fetchPicture)
+        : { blob: await fetchPicture(), svg: null, model: null }
+    imageBlob.value = result.blob
+    imageUrl.value = createImageUrl(result.blob)
+    svgText.value = result.svg
+    svgModel.value = result.model
   } catch (err) {
     error.value = err.response?.data?.detail || err.message || 'Failed to generate visualization'
   } finally {

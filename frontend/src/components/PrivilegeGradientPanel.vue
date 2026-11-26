@@ -125,6 +125,8 @@
           <p>PDF generated successfully</p>
           <p class="pdf-hint">Click "Download" to save the PDF file</p>
         </div>
+        <!-- SVG-engine output is inlined for hover/click interactivity -->
+        <InteractiveSvg v-else-if="svgText" :svg-text="svgText" :model="svgModel" />
         <ZoomableImage v-else :src="imageUrl" alt="Privilege Gradient Visualization" />
       </div>
 
@@ -210,6 +212,7 @@
 import { ref, inject, watch, computed } from 'vue'
 import ConfigEditor from './ConfigEditor.vue'
 import ZoomableImage from './ZoomableImage.vue'
+import InteractiveSvg from './InteractiveSvg.vue'
 import TemplateMetadata from './TemplateMetadata.vue'
 import {
   visualizePrivilegeGradientFromContent,
@@ -219,7 +222,8 @@ import {
   createImageUrl,
   getTimestamp,
   downloadBlob,
-  downloadTextFile
+  downloadTextFile,
+  loadInteractive,
 } from '../services/api.js'
 import { validateTemplateType, TemplateType } from '../utils/template-detector.js'
 
@@ -258,6 +262,8 @@ const style = ref('pg_default')
 const loading = ref(false)
 const error = ref(null)
 const imageUrl = ref(null)
+const svgText = ref(null)
+const svgModel = ref(null)
 const imageBlob = ref(null)
 const stats = ref(null)
 const inversions = ref(null)
@@ -351,6 +357,8 @@ function handleFormatDetected(format) {
 function clearResults() {
   error.value = null
   imageUrl.value = null
+  svgText.value = null
+  svgModel.value = null
   imageBlob.value = null
   stats.value = null
   inversions.value = null
@@ -383,15 +391,16 @@ async function generateVisualization() {
   validation.value = null
 
   try {
-    const blob = await visualizePrivilegeGradientFromContent(
-      editorContent.value,
-      format.value,
-      style.value,
-      fileFormat.value,
-      renderEngine.value
-    )
-    imageBlob.value = blob
-    imageUrl.value = createImageUrl(blob)
+    // The SVG engine's SVG comes with its interactive model (one render, also the download)
+    const fetchPicture = () => visualizePrivilegeGradientFromContent(editorContent.value, format.value, style.value, fileFormat.value, renderEngine.value)
+    const result =
+      renderEngine.value === 'svg' && format.value === 'svg'
+        ? await loadInteractive('privilege-gradient', editorContent.value, fileFormat.value, { style: style.value }, fetchPicture)
+        : { blob: await fetchPicture(), svg: null, model: null }
+    imageBlob.value = result.blob
+    imageUrl.value = createImageUrl(result.blob)
+    svgText.value = result.svg
+    svgModel.value = result.model
   } catch (err) {
     error.value = err.response?.data?.detail || err.message || 'Failed to generate visualization'
   } finally {

@@ -130,7 +130,7 @@
         </div>
         <!-- SVG-engine SVG is inlined (sanitized) for hover/click interactivity;
              Graphviz/Matplotlib output and rasters stay in an <img>. -->
-        <InteractiveSvg v-else-if="svgText" :svg-text="svgText" />
+        <InteractiveSvg v-else-if="svgText" :svg-text="svgText" :model="svgModel" />
         <ZoomableImage v-else :src="imageUrl" alt="MAESTRO Threat Model" />
       </div>
 
@@ -346,7 +346,8 @@ import {
   createImageUrl,
   getTimestamp,
   downloadBlob,
-  downloadTextFile
+  downloadTextFile,
+  loadInteractive,
 } from '../services/api.js'
 
 defineProps({
@@ -371,6 +372,7 @@ const loading = ref(false)
 const error = ref(null)
 const imageUrl = ref(null)
 const svgText = ref(null)
+const svgModel = ref(null)
 
 // SVG-engine (sv_*) presets replace the ma_* list when that engine is chosen;
 // the two are not interchangeable, and SVG only renders the graph view.
@@ -481,6 +483,7 @@ function clearResults() {
   imageUrl.value = null
   imageBlob.value = null
   svgText.value = null
+  svgModel.value = null
   stats.value = null
   validation.value = null
   threatList.value = null
@@ -510,13 +513,16 @@ async function generateVisualization() {
   validation.value = null
 
   try {
-    const blob = await visualizeMaestroFromContent(
-      editorContent.value, format.value, style.value, fileFormat.value, view.value, renderEngine.value
-    )
-    imageBlob.value = blob
-    imageUrl.value = createImageUrl(blob)
-    // Inline SVG-engine SVG output for interactivity; other output via <img>.
-    svgText.value = renderEngine.value === 'svg' && format.value === 'svg' ? await blob.text() : null
+    // The SVG engine's SVG comes with its interactive model (one render, also the download)
+    const fetchPicture = () => visualizeMaestroFromContent(editorContent.value, format.value, style.value, fileFormat.value, view.value, renderEngine.value)
+    const result =
+      renderEngine.value === 'svg' && format.value === 'svg'
+        ? await loadInteractive('maestro', editorContent.value, fileFormat.value, { style: style.value }, fetchPicture)
+        : { blob: await fetchPicture(), svg: null, model: null }
+    imageBlob.value = result.blob
+    imageUrl.value = createImageUrl(result.blob)
+    svgText.value = result.svg
+    svgModel.value = result.model
   } catch (err) {
     error.value = err.response?.data?.detail || err.message || 'Failed to generate visualization'
   } finally {

@@ -4,8 +4,8 @@
   File: InteractiveSvg.vue
   Author: Simon Roses Femerling
   Created: 2026-08-08
-  Last Modified: 2026-08-08
-  Version: 0.4.1
+  Last Modified: 2026-11-26
+  Version: 0.7.0
   License: Apache-2.0
   Copyright (c) 2026 VULNEX. All rights reserved.
   https://www.vulnex.com
@@ -15,12 +15,14 @@
 
   Sanitizes the SVG text with DOMPurify (defense in depth - the engine
   already guarantees no active content) before injecting it into the DOM,
-  then adds zoom/pan and node hover/click interaction via the engine's
-  interactivity contract (.usv-node groups with data-node-id attributes).
+  adds zoom/pan, and drives the shared interaction core
+  (../interactive/usv_interactive.js) with the picture's interactive model:
+  hover tooltips and a details panel for nodes, edges and groups [IV1.7].
+  Without a model (older API) it still selects through the SVG contract.
   Raster formats and Graphviz-engine SVG keep using ZoomableImage.
 -->
 <template>
-  <div class="interactive-svg-wrapper">
+  <div class="interactive-svg-wrapper" tabindex="0" @keydown.esc="clearSelection">
     <div class="zoom-controls">
       <button class="zoom-btn" @click="zoomOut" :disabled="zoom <= minZoom" title="Zoom Out">
         <span>−</span>
@@ -32,35 +34,43 @@
       <button class="zoom-btn reset-btn" @click="resetZoom" :disabled="zoom === 1 && !isPanned" title="Reset">
         <span>⟲</span>
       </button>
-      <span v-if="selectedNode" class="selected-node" :title="selectedNode">
-        Selected: <code>{{ selectedNode }}</code>
-      </span>
+      <span v-if="!model" class="view-only" title="This API returned no interactive model">view only</span>
+      <span v-else-if="!details" class="hint">Click a node or connection for details</span>
     </div>
-    <div
-      class="svg-viewport"
-      ref="viewport"
-      @wheel.prevent="handleWheel"
-      @mousedown="startDrag"
-      @mousemove="drag"
-      @mouseup="endDrag"
-      @mouseleave="endDrag"
-      @click="handleClick"
-      :class="{ dragging: isDragging, 'can-drag': zoom > 1 }"
-    >
-      <div class="svg-stage" :style="stageStyle" v-html="sanitizedSvg"></div>
+    <div class="interactive-body">
+      <div
+        class="svg-viewport"
+        ref="viewport"
+        @wheel.prevent="handleWheel"
+        @mousedown="startDrag"
+        @mousemove="drag"
+        @mouseup="endDrag"
+        @mouseleave="endDrag"
+        @click.capture="swallowDragClick"
+        :class="{ dragging: isDragging, 'can-drag': zoom > 1 }"
+      >
+        <div class="svg-stage" ref="stage" :style="stageStyle" v-html="sanitizedSvg"></div>
+        <NodeTooltip v-if="tooltip" :details="tooltip.details" :x="tooltip.x" :y="tooltip.y" />
+      </div>
+      <NodeDetailsPanel v-if="details" :details="details" @close="clearSelection" />
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import DOMPurify from 'dompurify'
+import { attach } from '../interactive/usv_interactive.js'
+import '../interactive/usv_interactive.css'
+import NodeDetailsPanel from './interactive/NodeDetailsPanel.vue'
+import NodeTooltip from './interactive/NodeTooltip.vue'
 
 const props = defineProps({
-  svgText: { type: String, required: true }
+  svgText: { type: String, required: true },
+  model: { type: Object, default: null } // interactive model from /interactive/<module>
 })
 
-const emit = defineEmits(['node-click'])
+const emit = defineEmits(['node-click', 'select'])
 
 // Zoom/pan state (same model as ZoomableImage)
 const zoom = ref(1)
@@ -73,7 +83,13 @@ const isDragging = ref(false)
 const dragStart = ref({ x: 0, y: 0 })
 const panStart = ref({ x: 0, y: 0 })
 const viewport = ref(null)
-const selectedNode = ref(null)
+const stage = ref(null)
+
+// Interaction state, fed by the core's events
+const details = ref(null)
+const tooltip = ref(null)
+let controller = null
+let dragMoved = false
 
 const isPanned = computed(() => panX.value !== 0 || panY.value !== 0)
 
@@ -116,6 +132,7 @@ function handleWheel(event) {
 }
 
 function startDrag(event) {
+  dragMoved = false
   if (zoom.value <= 1) return
   isDragging.value = true
   dragStart.value = { x: event.clientX, y: event.clientY }
@@ -124,38 +141,94 @@ function startDrag(event) {
 
 function drag(event) {
   if (!isDragging.value) return
-  panX.value = panStart.value.x + (event.clientX - dragStart.value.x)
-  panY.value = panStart.value.y + (event.clientY - dragStart.value.y)
+  const dx = event.clientX - dragStart.value.x
+  const dy = event.clientY - dragStart.value.y
+  if (Math.abs(dx) + Math.abs(dy) > 3) dragMoved = true
+  panX.value = panStart.value.x + dx
+  panY.value = panStart.value.y + dy
 }
 
 function endDrag() {
   isDragging.value = false
 }
 
-function handleClick(event) {
-  const nodeGroup = event.target.closest('g.usv-node')
-  if (!viewport.value) return
-  viewport.value.querySelectorAll('.usv-selected').forEach((el) => el.classList.remove('usv-selected'))
-  if (nodeGroup) {
-    nodeGroup.classList.add('usv-selected')
-    selectedNode.value = nodeGroup.getAttribute('data-node-id')
-    emit('node-click', {
-      nodeId: nodeGroup.getAttribute('data-node-id'),
-      label: nodeGroup.getAttribute('data-label'),
-      cvss: nodeGroup.getAttribute('data-cvss')
-    })
-  } else {
-    selectedNode.value = null
+// The click that ends a pan is not a selection
+function swallowDragClick(event) {
+  if (dragMoved) {
+    event.stopPropagation()
+    dragMoved = false
   }
 }
 
+function clearSelection() {
+  if (controller) controller.clear()
+}
+
+function detach() {
+  if (controller) controller.destroy()
+  controller = null
+  details.value = null
+  tooltip.value = null
+}
+
+async function connect() {
+  detach()
+  await nextTick()
+  const svg = stage.value && stage.value.querySelector('svg')
+  if (!svg || svg.getAttribute('data-usv-engine') !== 'svg') return
+  controller = attach(svg, props.model)
+  controller.on('select', (selected) => {
+    details.value = selected ? controller.describe(selected) : null
+    // Without a model, still show what the SVG contract names
+    if (selected && !details.value) {
+      const el = controller.element(selected)
+      details.value = {
+        type: selected.type,
+        id: selected.id,
+        title: (el && el.getAttribute('data-label')) || selected.id,
+        kind: (el && el.getAttribute('data-kind')) || '',
+        severity: null,
+        cvss: null,
+        group: null,
+        description: null,
+        fields: [],
+        lists: [],
+        tags: [],
+        facets: {},
+        members: null
+      }
+    }
+    emit('select', selected)
+    if (selected && selected.type === 'node') {
+      const el = controller.element(selected)
+      emit('node-click', {
+        nodeId: selected.id,
+        label: el && el.getAttribute('data-label'),
+        cvss: el && el.getAttribute('data-cvss')
+      })
+    }
+  })
+  controller.on('hover', (hovered, at) => {
+    const info = hovered && at ? controller.describe(hovered) : null
+    if (!info || !viewport.value) {
+      tooltip.value = null
+      return
+    }
+    const box = viewport.value.getBoundingClientRect()
+    tooltip.value = { details: info, x: at.clientX - box.left, y: at.clientY - box.top }
+  })
+}
+
 watch(
-  () => props.svgText,
+  () => [props.svgText, props.model],
   () => {
     resetZoom()
-    selectedNode.value = null
-  }
+    connect()
+  },
+  { immediate: true }
 )
+
+onBeforeUnmount(detach)
 </script>
 
 <style scoped>
@@ -217,23 +290,6 @@ watch(
   font-family: monospace;
 }
 
-.selected-node {
-  margin-left: auto;
-  font-size: 0.85rem;
-  color: #555;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 50%;
-}
-
-.selected-node code {
-  background: #eef2f7;
-  padding: 0.1rem 0.4rem;
-  border-radius: 4px;
-  font-size: 0.8rem;
-}
-
 .svg-viewport {
   padding: 1rem;
   overflow: hidden;
@@ -268,13 +324,32 @@ watch(
   display: block;
 }
 
-.svg-stage :deep(g.usv-node) {
-  cursor: pointer;
+.interactive-svg-wrapper:focus {
+  outline: none;
 }
 
-.svg-stage :deep(g.usv-node.usv-selected rect),
-.svg-stage :deep(g.usv-node.usv-selected polygon) {
-  stroke: #2563eb;
-  stroke-width: 2.5;
+.interactive-body {
+  display: flex;
+  align-items: stretch;
+  max-height: 600px;
+}
+
+.interactive-body .svg-viewport {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.hint,
+.view-only {
+  margin-left: auto;
+  font-size: 0.8rem;
+  color: #666;
+}
+
+.view-only {
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: #eef2f7;
 }
 </style>
