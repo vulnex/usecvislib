@@ -576,36 +576,42 @@
   },
   "threats": {
     "malicious_dependency": {
+      "category": "Tampering",
       "element": "external_deps",
       "threat": "Malicious package injection via compromised dependency",
       "mitigation": "Use SCA scanning, lock file validation, private registry mirroring",
       "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H"
     },
     "secrets_in_code": {
+      "category": "Information Disclosure",
       "element": "source_control",
       "threat": "Secrets committed to source code repository",
       "mitigation": "Pre-commit hooks, secret scanning, credential rotation",
       "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N"
     },
     "pipeline_injection": {
+      "category": "Tampering",
       "element": "ci_orchestrator",
       "threat": "Pipeline configuration injection attack",
       "mitigation": "Validate pipeline configs, use signed configs, least privilege",
       "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:H"
     },
     "container_escape": {
+      "category": "Elevation of Privilege",
       "element": "build_agent",
       "threat": "Container escape from build agent to host",
       "mitigation": "Hardened containers, rootless builds, isolated build environments",
       "cvss_vector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:C/C:H/I:H/A:H"
     },
     "artifact_tampering": {
+      "category": "Tampering",
       "element": "artifact_registry",
       "threat": "Artifact tampering or replacement attack",
       "mitigation": "Artifact signing, checksum verification, immutable storage",
       "cvss": 8.6
     },
     "signing_key_theft": {
+      "category": "Information Disclosure",
       "element": "signing_keys",
       "threat": "Code signing key compromise",
       "mitigation": "HSM storage, key rotation, access auditing",

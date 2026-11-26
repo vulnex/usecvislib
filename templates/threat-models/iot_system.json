@@ -201,31 +201,36 @@
   },
   "threats": {
     "device_takeover": {
-      "element": "iot_devices",
+      "category": "Spoofing",
+      "element": "iot_device_2",
       "threat": "IoT device takeover via default credentials",
       "mitigation": "Unique credentials, secure provisioning, credential rotation",
       "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
     },
     "firmware_tampering": {
-      "element": "firmware_update",
+      "category": "Tampering",
+      "element": "ota_server",
       "threat": "Malicious firmware update injection",
       "mitigation": "Signed firmware, secure boot, update verification",
       "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:H/I:H/A:H"
     },
     "mqtt_injection": {
+      "category": "Tampering",
       "element": "mqtt_broker",
       "threat": "MQTT message injection for device control",
       "mitigation": "Message authentication, TLS, topic ACLs",
       "cvss": 8.1
     },
     "sensor_spoofing": {
-      "element": "sensors",
+      "category": "Spoofing",
+      "element": "iot_device_1",
       "threat": "Sensor data spoofing affecting system decisions",
       "mitigation": "Data validation, anomaly detection, secure channels",
       "cvss_vector": "CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:L"
     },
     "botnet_recruitment": {
-      "element": "iot_devices",
+      "category": "Denial of Service",
+      "element": "iot_device_1",
       "threat": "Device recruitment into IoT botnet",
       "mitigation": "Network monitoring, device hardening, traffic analysis",
       "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:N/I:L/A:H"
