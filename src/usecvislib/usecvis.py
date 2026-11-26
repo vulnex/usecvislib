@@ -71,6 +71,8 @@ def Usage() -> None:
     print("  --render-engine <eng>   Rendering engine: graphviz (default) or svg")
     print("  --details <level>       html output: full (default) or minimal (labels, kinds,")
     print("                          severity and structure only, for sharing)")
+    print("  --engagement            -i is an engagement manifest: write one interactive page with")
+    print("                          a tab per picture and links between them (-o <file>[.html], no -m)")
     print("  --html-report           html output as a report: findings tables (and the options below)")
     print("  --report-title <text>   Report title")
     print("  --report-logo <file>    Report logo (PNG, JPEG, GIF, SVG or WebP, 512 KB)")
@@ -273,6 +275,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     shine = False  # Post-process SVG output with shine styling
     render_engine = "graphviz"  # Rendering engine: graphviz or svg
     details = "full"  # Interactive model detail level for html output
+    engagement = False  # -i is an engagement manifest: one page for its pictures
     report = {}  # Report options for html output (--html-report, --report-*, --classification, --redact)
     group_by = None  # Modes 3 / 6: host field (or ip/N) / component field to group by
     collapse = None  # Modes 3 / 6: none | all | auto | comma-separated group ids
@@ -309,6 +312,7 @@ def main(argv: Optional[list[str]] = None) -> int:
                 "render-engine=",
                 "details=",
                 "html-report",
+                "engagement",
                 "report-title=",
                 "report-logo=",
                 "classification=",
@@ -368,10 +372,14 @@ def main(argv: Optional[list[str]] = None) -> int:
             render_engine = arg.lower()
         elif opt == "--details":
             details = arg.lower()
+        elif opt == "--engagement":
+            engagement = True
         elif opt == "--html-report":
             report.setdefault("findings", True)
         elif opt in ("--report-title", "--report-logo", "--classification", "--report-footer"):
-            report[{"--report-title": "title", "--report-logo": "logo", "--report-footer": "footer"}.get(opt, opt[2:])] = arg
+            report[
+                {"--report-title": "title", "--report-logo": "logo", "--report-footer": "footer"}.get(opt, opt[2:])
+            ] = arg
         elif opt == "--redact":
             report["redact"] = [part.strip() for part in arg.split(",") if part.strip()]
         elif opt == "--group-by":
@@ -464,6 +472,24 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     if not outputfile:
         error_exit("Output file is required. Use -o <file>")
+
+    if engagement:
+        # An engagement manifest: every picture it lists, in one offline page
+        from .engagement import Engagement
+
+        if details not in ("full", "minimal"):
+            error_exit(f"Invalid --details: {details}. Must be full or minimal.")
+        if not os.path.isfile(inputfile):
+            error_exit(f"Input file not found: {inputfile}", show_usage=False)
+        manifest = Engagement(inputfile)
+        problems = manifest.validate()
+        if problems:
+            error_exit("Engagement manifest problems:\n  " + "\n  ".join(problems), show_usage=False)
+        output_path = outputfile if outputfile.endswith(".html") else f"{outputfile}.html"
+        with open(output_path, "w", encoding="utf-8") as f:
+            f.write(manifest.build_html(details=details))
+        print(f"Engagement '{manifest.name}' ({len(manifest.pictures)} pictures): {output_path}")
+        return 0
 
     # Validate input file exists (except for binary mode which handles it)
     if mode != 2 and not os.path.isfile(inputfile):

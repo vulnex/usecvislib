@@ -1,0 +1,2245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PtH0wOpfUPt4k2TvPog+vTBtj4O/3NUDs8+Vn7Ujwcw='; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
+<meta name="generator" content="USecVisLib 0.7.0">
+<title>Log4Shell response: payments-svc</title>
+<style>
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1f2937; background: #f8fafc; }
+header { padding: 10px 16px; background: #0f172a; color: #f8fafc; }
+header h1 { margin: 0; font-size: 17px; }
+header p { margin: 2px 0 0; font-size: 12px; color: #94a3b8; }
+#bar { padding: 6px 16px; background: #fff; border-bottom: 1px solid #e2e8f0; font-size: 13px; }
+#bar .row, #bar .line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 3px 0; }
+[hidden] { display: none !important; }
+#bar .line-title { min-width: 80px; color: #64748b; }
+#bar .search { width: 220px; padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 4px; }
+#bar .count { color: #64748b; }
+.btn, .chip, .close { border: 1px solid #cbd5e1; background: #fff; border-radius: 4px; padding: 2px 9px; cursor: pointer; font: inherit; }
+.chip { border-radius: 999px; font-size: 12px; }
+.chip.on { background: #2563eb; border-color: #2563eb; color: #fff; }
+.mode-chip { padding: 2px 9px; border-radius: 999px; background: #dbeafe; color: #1e3a8a; }
+.metric { padding: 2px 8px; border-radius: 4px; background: #eef2f7; font-size: 12px; }
+#bar .scenario { padding: 3px 6px; border-radius: 4px; background: #fef2f2; color: #7f1d1d; }
+#bar .scenario .metric { background: #fee2e2; }
+#bar .scenario .metric.better { background: #dcfce7; color: #14532d; }
+#details .btn.whatif-on { border-color: #f87171; color: #fca5a5; }
+#details .btn.small { margin-left: 6px; padding: 0 6px; font-size: 11px; }
+#details li.mitigated { text-decoration: line-through; color: #94a3b8; }
+main { display: flex; height: calc(100vh - 130px); min-height: 360px; }
+#view { position: relative; flex: 1; min-width: 0; overflow: hidden; background: #fff; cursor: grab; }
+#stage { transform-origin: 0 0; padding: 16px; }
+#stage svg { max-width: none; height: auto; display: block; }
+#details { width: 340px; overflow-y: auto; padding: 12px 16px; background: #0f172a; color: #e2e8f0; font-size: 13px; }
+#details .head { display: flex; justify-content: space-between; align-items: center; }
+#details .type { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: #94a3b8; }
+#details h2 { margin: 2px 0 6px; font-size: 16px; }
+#details h3 { margin: 10px 0 2px; font-size: 13px; }
+#details .chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+#details .tag { padding: 1px 7px; border-radius: 999px; background: #334155; font-size: 11px; }
+#details .btn { background: #334155; color: #e2e8f0; border-color: #475569; font-size: 12px; }
+#details .close { background: transparent; color: #94a3b8; border: none; font-size: 18px; }
+#details .ref { background: transparent; border: none; padding: 0; color: #93c5fd; cursor: pointer; font: inherit; text-align: left; }
+#details .tag.ref { background: #334155; padding: 1px 7px; border-radius: 999px; font-size: 11px; }
+#details .ref:hover { text-decoration: underline; }
+#details ul.refs { list-style: none; padding-left: 0; }
+#details dl { display: grid; grid-template-columns: max-content 1fr; gap: 3px 10px; }
+#details dt { color: #94a3b8; }
+#details dd { margin: 0; word-break: break-word; }
+#details a { color: #93c5fd; }
+#details ul { margin: 0; padding-left: 18px; }
+#details .muted, #details .desc { color: #cbd5e1; white-space: pre-wrap; }
+#tip { position: fixed; z-index: 5; max-width: 280px; padding: 5px 8px; border-radius: 6px; background: rgba(15,23,42,.95); color: #f8fafc; font-size: 12px; pointer-events: none; }
+#tip strong { display: block; }
+#tip span { color: #94a3b8; }
+footer { padding: 4px 16px; font-size: 11px; color: #94a3b8; }
+header { display: flex; align-items: center; gap: 12px; }
+header .logo { max-height: 40px; max-width: 160px; }
+.classification { padding: 3px 16px; background: #b91c1c; color: #fff; font-weight: 700; text-align: center; letter-spacing: .08em; text-transform: uppercase; font-size: 12px; }
+#findings { padding: 8px 16px 16px; background: #fff; border-top: 1px solid #e2e8f0; }
+#findings h2 { margin: 6px 0; font-size: 16px; }
+#findings h3 { margin: 14px 0 4px; font-size: 14px; }
+#findings .count, #findings .muted { color: #64748b; font-weight: normal; }
+#findings table { width: 100%; border-collapse: collapse; font-size: 13px; }
+#findings th, #findings td { padding: 4px 8px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: top; }
+#findings th { background: #f1f5f9; }
+#findings tr[data-ref-id] { cursor: pointer; }
+#findings tr[data-ref-id]:hover, #findings tr[data-ref-id]:focus { background: #eff6ff; outline: none; }
+@media print {
+  #bar, #details, #tip { display: none !important; }
+  main { height: auto; }
+  #view { overflow: visible; }
+  #findings tr { break-inside: avoid; }
+}
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+#tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 16px 0; background: #fff; }
+#tabs button { border: 1px solid #cbd5e1; border-bottom: none; border-radius: 6px 6px 0 0; background: #f1f5f9; padding: 5px 12px; cursor: pointer; font: inherit; text-align: left; }
+#tabs button.on { background: #fff; border-color: #2563eb; box-shadow: inset 0 2px 0 #2563eb; }
+#tabs button small { display: block; color: #64748b; font-size: 11px; }
+/*
+ * VULNEX -Universal Security Visualization Library-
+ *
+ * File: usv_interactive.css
+ * Author: Simon Roses Femerling
+ * Created: 2026-11-26
+ * Last Modified: 2026-11-26
+ * Version: 0.7.0
+ * License: Apache-2.0
+ * Copyright (c) 2026 VULNEX. All rights reserved.
+ * https://www.vulnex.com
+ *
+ * State styles for usv_interactive.js [IV1.1]. Classes only: the core never
+ * restyles drawn geometry inline. Colours are custom properties so each
+ * theme (and the host page) can override them; dark sv_* themes get
+ * lighter accents.
+ */
+
+.usv-svg.usv-interactive {
+  --usv-accent: #2563eb;
+  --usv-hover: #60a5fa;
+  --usv-dim-opacity: 0.18;
+}
+
+.usv-svg.usv-interactive[data-usv-theme*='dark'],
+.usv-svg.usv-interactive[data-usv-theme*='neon'] {
+  --usv-accent: #93c5fd;
+  --usv-hover: #bfdbfe;
+  --usv-dim-opacity: 0.25;
+}
+
+.usv-svg.usv-interactive .usv-node,
+.usv-svg.usv-interactive .usv-edge,
+.usv-svg.usv-interactive .usv-hit {
+  cursor: pointer;
+}
+
+/* Hover: a soft outline that never moves geometry */
+.usv-svg.usv-interactive .usv-node.usv-hover > :first-child,
+.usv-svg.usv-interactive .usv-cluster.usv-hover > rect {
+  stroke: var(--usv-hover);
+  stroke-width: 2.5px;
+}
+
+.usv-svg.usv-interactive .usv-edge.usv-hover path {
+  stroke: var(--usv-hover);
+  stroke-width: 2.5px;
+}
+
+/* Selection */
+.usv-svg.usv-interactive .usv-node.usv-selected > :first-child,
+.usv-svg.usv-interactive .usv-cluster.usv-selected > rect,
+.usv-svg.usv-interactive .usv-phase.usv-selected > :first-child {
+  stroke: var(--usv-accent);
+  stroke-width: 3px;
+}
+
+.usv-svg.usv-interactive .usv-edge.usv-selected path {
+  stroke: var(--usv-accent);
+  stroke-width: 3px;
+}
+
+/* Keyboard focus ring (arrow keys) */
+.usv-svg.usv-interactive:focus {
+  outline: none;
+}
+
+.usv-svg.usv-interactive:focus-visible {
+  outline: 2px dashed var(--usv-accent);
+  outline-offset: -2px;
+}
+
+.usv-svg.usv-interactive .usv-node.usv-focus > :first-child {
+  stroke: var(--usv-accent);
+  stroke-width: 3px;
+  stroke-dasharray: 4 2;
+}
+
+/* Dim / highlight: search, filters, neighbour focus, paths */
+.usv-svg.usv-interactive .usv-dim {
+  opacity: var(--usv-dim-opacity);
+}
+
+.usv-svg.usv-interactive .usv-node.usv-hl > :first-child {
+  stroke: var(--usv-accent);
+  stroke-width: 2.5px;
+}
+
+.usv-svg.usv-interactive .usv-edge.usv-hl path,
+.usv-svg.usv-interactive .usv-rail.usv-hl path {
+  stroke: var(--usv-accent);
+  stroke-width: 2.5px;
+}
+
+/* Folded subtrees (attack trees): hidden in place, the layout never moves */
+.usv-svg.usv-interactive .usv-hidden {
+  display: none;
+}
+
+/* What-if: removed nodes and blocked edges, struck through */
+.usv-svg.usv-interactive {
+  --usv-removed: #dc2626;
+}
+
+.usv-svg.usv-interactive .usv-removed {
+  opacity: 0.45;
+}
+
+.usv-svg.usv-interactive .usv-edge.usv-removed path,
+.usv-svg.usv-interactive .usv-rail.usv-removed path {
+  stroke-dasharray: 3 3;
+}
+
+.usv-svg.usv-interactive .usv-strike {
+  stroke: var(--usv-removed);
+  stroke-width: 2px;
+  pointer-events: none;
+}
+
+/* Runtime badges: overlay values (STRIDE letters, scores) and "+N" folded */
+.usv-svg.usv-interactive .usv-ov-badge rect {
+  fill: var(--usv-accent);
+}
+
+.usv-svg.usv-interactive .usv-ov-badge text {
+  fill: #ffffff;
+  font: bold 10px sans-serif;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .usv-svg.usv-interactive .usv-node,
+  .usv-svg.usv-interactive .usv-edge,
+  .usv-svg.usv-interactive .usv-rail,
+  .usv-svg.usv-interactive .usv-cluster,
+  .usv-svg.usv-interactive .usv-badge,
+  .usv-svg.usv-interactive .usv-edge-label {
+    transition: opacity 120ms ease;
+  }
+}
+</style>
+</head>
+<body>
+<header><div><h1>Log4Shell response: payments-svc</h1><p>Exposure, attack paths and intrusion timeline for CVE-2021-44228 · 3 pictures, 5 shared references</p></div></header>
+<nav id="tabs" role="tablist"><button type="button" role="tab" data-picture="dependencies">How log4j-core gets in<small>vuln tree</small></button><button type="button" role="tab" data-picture="attack_paths">From the internet to the payments database<small>attack graph</small></button><button type="button" role="tab" data-picture="intrusion">The intrusion, phase by phase<small>kill chain</small></button></nav>
+<div id="bar"></div>
+<main><div id="view"><div id="stage"></div></div><aside id="details" hidden></aside></main>
+<div id="tip" hidden></div>
+<footer>Interactive engagement export by USecVisLib 0.7.0 (VULNEX). Works offline; nothing is loaded from the network.</footer>
+<template id="usv-picture-0"><svg xmlns="http://www.w3.org/2000/svg" width="337.28" height="546.8" viewBox="-44 -44 337.28 546.8" preserveAspectRatio="xMidYMid meet" class="usv-svg usv-vulntree" data-usv-engine="svg" data-usv-module="vulntree" data-usv-theme="sv_default"><defs><filter id="usv-shadow-0" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1.2" stdDeviation="2.2" flood-color="#0f172a" flood-opacity="0.28" /></filter><marker id="usv-arrow-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#94a3b8" /></marker><marker id="usv-arrow-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#0f172a" /></marker></defs><style type="text/css">
+.usv-vulntree text { font-family: Helvetica Neue, Helvetica, Arial, sans-serif; }
+.usv-vulntree .usv-node:hover rect { stroke-width: 2.2; }
+</style><rect x="-44" y="-44" width="337.28" height="546.8" rx="0" fill="#f8fafc" stroke="none" stroke-width="0" /><g class="usv-edge usv-edge--dep" data-from="payments-svc" data-to="spring-boot"><path d="M 124.64 57.7 L 124.64 133.7" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round" marker-end="url(#usv-arrow-1)" /></g><g class="usv-edge usv-edge--dep" data-from="spring-boot" data-to="spring-boot-logging"><path d="M 124.64 191.4 L 124.64 267.4" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round" marker-end="url(#usv-arrow-1)" /></g><g class="usv-edge usv-edge--dep usv-edge--exploited" data-from="spring-boot-logging" data-to="log4j-core"><path d="M 124.64 325.1 L 124.64 401.1" fill="none" stroke="#0f172a" stroke-width="2.6" stroke-linecap="round" marker-end="url(#usv-arrow-2)" /></g><g class="usv-node usv-node--package usv-sev--none usv-node--direct" data-direct="true" data-kind="package" data-label="payments-svc" data-node-id="payments-svc"><rect x="42.13" y="0" width="165.02" height="57.7" rx="10" fill="#2e7d32" stroke="#1e293b" stroke-width="2.2" filter="url(#usv-shadow-0)" /><text x="124.64" y="23" text-anchor="middle" font-size="13" fill="#ffffff">payments-svc@3.1.0</text><text x="124.64" y="41.85" text-anchor="middle" font-size="13" fill="#ffffff">no known CVEs</text></g><g class="usv-node usv-node--package usv-sev--none usv-node--direct" data-direct="true" data-kind="package" data-label="spring-boot-starter" data-node-id="spring-boot"><rect x="26.02" y="133.7" width="197.24" height="57.7" rx="10" fill="#2e7d32" stroke="#1e293b" stroke-width="2.2" filter="url(#usv-shadow-0)" /><text x="124.64" y="156.7" text-anchor="middle" font-size="13" fill="#ffffff">spring-boot-starter@2.4.0</text><text x="124.64" y="175.55" text-anchor="middle" font-size="13" fill="#ffffff">no known CVEs</text></g><g class="usv-node usv-node--package usv-sev--none" data-direct="false" data-kind="package" data-label="spring-boot-starter-logging" data-node-id="spring-boot-logging"><rect x="0" y="267.4" width="249.28" height="57.7" rx="10" fill="#2e7d32" stroke="#94a3b8" stroke-width="1" filter="url(#usv-shadow-0)" /><text x="124.64" y="290.4" text-anchor="middle" font-size="13" fill="#ffffff">spring-boot-starter-logging@2.4.0</text><text x="124.64" y="309.25" text-anchor="middle" font-size="13" fill="#ffffff">no known CVEs</text></g><g class="usv-node usv-node--package usv-sev--critical" data-cvss="10.0" data-direct="false" data-exploited="true" data-kind="package" data-label="log4j-core" data-node-id="log4j-core" data-severity="critical"><rect x="43.36" y="401.1" width="162.56" height="57.7" rx="10" fill="#7b1fa2" stroke="#94a3b8" stroke-width="1" filter="url(#usv-shadow-0)" /><text x="124.64" y="424.1" text-anchor="middle" font-size="13" fill="#ffffff">log4j-core@2.14.1</text><text x="124.64" y="442.95" text-anchor="middle" font-size="13" fill="#ffffff">2 CVEs · critical 10.0</text></g><g class="usv-badge usv-badge--cvss" data-value="10.0" data-ref="log4j-core"><rect x="184.65" y="392.99" width="34.54" height="16.22" rx="8.11" fill="#0f172a" stroke="#f8fafc" stroke-width="1.62" /><text x="201.92" y="404.75" text-anchor="middle" font-size="10.14" font-weight="bold" fill="#ffffff">10.0</text></g><text x="-22" y="-19.8" text-anchor="start" font-size="15" font-weight="600" fill="#111827" opacity="0.65" letter-spacing="0.4">payments-svc - Log4Shell exposure</text></svg></template>
+<template id="usv-picture-1"><svg xmlns="http://www.w3.org/2000/svg" width="1835.72" height="603.7" viewBox="-43.92 -43.85 1835.72 603.7" preserveAspectRatio="xMidYMid meet" class="usv-svg usv-attackgraph" data-usv-engine="svg" data-usv-module="attackgraph" data-usv-theme="sv_default"><defs><filter id="usv-shadow-0" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1.2" stdDeviation="2.2" flood-color="#0f172a" flood-opacity="0.28" /></filter><marker id="usv-arrow-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#3b82c4" /></marker><marker id="usv-arrow-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#c0392b" /></marker><marker id="usv-arrow-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#94a3b8" /></marker></defs><style type="text/css">
+.usv-attackgraph text { font-family: Helvetica Neue, Helvetica, Arial, sans-serif; }
+.usv-attackgraph .usv-node:hover rect, .usv-attackgraph .usv-node:hover polygon { stroke-width: 2.2; }
+</style><rect x="-43.92" y="-43.85" width="1835.72" height="603.7" rx="0" fill="#f8fafc" stroke="none" stroke-width="0" /><g class="usv-edge usv-edge--network" data-from="internet" data-to="payments_svc"><path d="M 141.21 231.28 C 185.11 220.75 241.56 207.21 285.43 196.69 L 295.16 194.35" fill="none" stroke="#3b82c4" stroke-width="1.6" stroke-linecap="round" marker-end="url(#usv-arrow-1)" /></g><g class="usv-edge usv-edge--network" data-from="payments_svc" data-to="ldap_proxy"><path d="M 395.73 159.37 C 424.5 144.29 464.85 123.65 501 107 C 545.16 86.66 556.85 83.02 602 65 C 610.79 61.49 620.09 57.85 629.25 54.31 L 638.73 50.66" fill="none" stroke="#3b82c4" stroke-width="1.6" stroke-linecap="round" marker-end="url(#usv-arrow-1)" /></g><g class="usv-edge usv-edge--network" data-from="payments_svc" data-to="payments_db"><path d="M 416.77 165.79 C 468.92 153.39 545.31 135.23 604.62 121.13 L 614.36 118.81" fill="none" stroke="#3b82c4" stroke-width="1.6" stroke-linecap="round" marker-end="url(#usv-arrow-1)" /></g><g class="usv-edge usv-edge--exploit" data-from="internet" data-to="exploit_log4shell"><path d="M 141.21 257.59 C 166.73 261.1 196.49 265.19 225.56 269.19 L 235.8 270.6" fill="none" stroke="#c0392b" stroke-width="2.4" stroke-linecap="round" marker-end="url(#usv-arrow-2)" /></g><g class="usv-edge usv-edge--exploit" data-from="exploit_log4shell" data-to="svc_shell"><path d="M 468.12 317.05 C 520.55 331.23 581.39 347.68 626.63 359.92 L 636.33 362.54" fill="none" stroke="#c0392b" stroke-width="2.4" stroke-linecap="round" marker-end="url(#usv-arrow-2)" /></g><g class="usv-edge usv-edge--exploit" data-from="svc_shell" data-to="dump_env"><path d="M 752.52 373.09 C 774.89 371.16 801.48 368.88 827.81 366.61 L 837.88 365.74" fill="none" stroke="#c0392b" stroke-width="2.4" stroke-linecap="round" marker-end="url(#usv-arrow-2)" /></g><g class="usv-edge usv-edge--exploit" data-from="dump_env" data-to="db_creds"><path d="M 1066.1 352.81 C 1079.8 352.42 1093.6 352.03 1106.9 351.66 L 1117 351.37" fill="none" stroke="#c0392b" stroke-width="2.4" stroke-linecap="round" marker-end="url(#usv-arrow-2)" /></g><g class="usv-edge usv-edge--exploit" data-from="svc_shell" data-to="enum_ldap"><path d="M 752.52 389.38 C 783.84 395.63 823.45 403.54 859.03 410.64 L 868.95 412.62" fill="none" stroke="#c0392b" stroke-width="2.4" stroke-linecap="round" marker-end="url(#usv-arrow-2)" /></g><g class="usv-edge usv-edge--exploit" data-from="enum_ldap" data-to="directory_read"><path d="M 1035.2 431.98 C 1065.4 433.08 1099.3 434.31 1128.5 435.37 L 1138.6 435.74" fill="none" stroke="#c0392b" stroke-width="2.4" stroke-linecap="round" marker-end="url(#usv-arrow-2)" /></g><g class="usv-edge usv-edge--exploit" data-from="db_creds" data-to="db_login"><path d="M 1287.2 349 C 1300.4 349 1314.2 349 1327.7 349 L 1337.9 349" fill="none" stroke="#c0392b" stroke-width="2.4" stroke-linecap="round" marker-end="url(#usv-arrow-2)" /></g><g class="usv-edge usv-edge--exploit" data-from="db_login" data-to="db_access"><path d="M 1519.2 349 C 1532.4 349 1546.1 349 1559.5 349 L 1569.7 349" fill="none" stroke="#c0392b" stroke-width="2.4" stroke-linecap="round" marker-end="url(#usv-arrow-2)" /></g><g class="usv-edge usv-edge--structural" data-from="payments_svc" data-to="log4shell"><path d="M 416.77 180 C 468.55 180 544.21 180 603.34 180 L 613.43 180" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="4.8 4" marker-end="url(#usv-arrow-3)" /></g><g class="usv-edge usv-edge--structural" data-from="payments_svc" data-to="db_creds_in_env"><path d="M 416.77 197.59 C 465.33 211.87 534.91 232.34 592.15 249.18 L 601.95 252.07" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="4.8 4" marker-end="url(#usv-arrow-3)" /></g><g class="usv-edge usv-edge--structural" data-from="ldap_proxy" data-to="ldap_anon_bind"><path d="M 753.8 30 C 783.03 30 819.23 30 852.6 30 L 862.86 30" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="4.8 4" marker-end="url(#usv-arrow-3)" /></g><g class="usv-node usv-node--host" data-kind="host" data-label="Internet Attacker" data-node-id="internet"><rect x="0.08" y="227.57" width="140.85" height="40.85" rx="10" fill="#3d5a80" stroke="#1e293b" stroke-width="1" filter="url(#usv-shadow-0)" /><text x="70.5" y="251.57" text-anchor="middle" font-size="13" fill="#ffffff">Internet Attacker</text></g><g class="usv-node usv-node--host" data-kind="host" data-label="payments-svc" data-node-id="payments_svc"><rect x="295.5" y="159.57" width="121" height="40.85" rx="10" fill="#3d5a80" stroke="#1e293b" stroke-width="1" filter="url(#usv-shadow-0)" /><text x="356" y="183.57" text-anchor="middle" font-size="13" fill="#ffffff">payments-svc</text></g><g class="usv-node usv-node--host" data-kind="host" data-label="Internal LDAP" data-node-id="ldap_proxy"><rect x="635.36" y="9.58" width="118.27" height="40.85" rx="10" fill="#3d5a80" stroke="#1e293b" stroke-width="1" filter="url(#usv-shadow-0)" /><text x="694.5" y="33.58" text-anchor="middle" font-size="13" fill="#ffffff">Internal LDAP</text></g><g class="usv-node usv-node--host" data-kind="host" data-label="Payments Database" data-node-id="payments_db"><rect x="614.56" y="79.58" width="159.88" height="40.85" rx="10" fill="#3d5a80" stroke="#1e293b" stroke-width="1" filter="url(#usv-shadow-0)" /><text x="694.5" y="103.58" text-anchor="middle" font-size="13" fill="#ffffff">Payments Database</text></g><g class="usv-node usv-node--vulnerability usv-sev--critical" data-cvss="10.0" data-kind="vulnerability" data-label="Log4Shell" data-node-id="log4shell" data-severity="critical"><rect x="613.52" y="150.15" width="161.97" height="59.7" rx="10" fill="#8b0000" stroke="#1e293b" stroke-width="1" filter="url(#usv-shadow-0)" /><text x="694.5" y="174.15" text-anchor="middle" font-size="13" fill="#ffffff">Log4Shell</text><text x="694.5" y="193" text-anchor="middle" font-size="13" fill="#ffffff">CVSS 10.0* · Critical</text></g><g class="usv-node usv-node--vulnerability usv-sev--medium" data-cvss="5.5" data-kind="vulnerability" data-label="Database Credentials in Environment" data-node-id="db_creds_in_env" data-severity="medium"><rect x="601.78" y="239.72" width="185.44" height="78.55" rx="10" fill="#f39c12" stroke="#1e293b" stroke-width="1" filter="url(#usv-shadow-0)" /><text x="694.5" y="263.73" text-anchor="middle" font-size="13" fill="#1f2937">Database Credentials in</text><text x="694.5" y="282.58" text-anchor="middle" font-size="13" fill="#1f2937">Environment</text><text x="694.5" y="301.43" text-anchor="middle" font-size="13" fill="#1f2937">CVSS 5.5* · Medium</text></g><g class="usv-node usv-node--vulnerability usv-sev--medium" data-cvss="5.3" data-kind="vulnerability" data-label="Anonymous LDAP Bind" data-node-id="ldap_anon_bind" data-severity="medium"><rect x="862.8" y="0.15" width="178.41" height="59.7" rx="10" fill="#f39c12" stroke="#1e293b" stroke-width="1" filter="url(#usv-shadow-0)" /><text x="952" y="24.15" text-anchor="middle" font-size="13" fill="#1f2937">Anonymous LDAP Bind</text><text x="952" y="43" text-anchor="middle" font-size="13" fill="#1f2937">CVSS 5.3* · Medium</text></g><g class="usv-node usv-node--privilege" data-kind="privilege" data-label="Service Shell" data-node-id="svc_shell"><rect x="636.5" y="348.15" width="116" height="59.7" rx="29.85" fill="#e08e0b" stroke="#1e293b" stroke-width="1" filter="url(#usv-shadow-0)" /><text x="694.5" y="372.15" text-anchor="middle" font-size="13" fill="#1f2937">Service Shell</text><text x="694.5" y="391" text-anchor="middle" font-size="13" fill="#1f2937">[user]</text></g><g class="usv-node usv-node--privilege" data-kind="privilege" data-label="Database Credentials" data-node-id="db_creds"><rect x="1117.04" y="319.15" width="169.93" height="59.7" rx="29.85" fill="#e08e0b" stroke="#1e293b" stroke-width="1" filter="url(#usv-shadow-0)" /><text x="1202" y="343.15" text-anchor="middle" font-size="13" fill="#1f2937">Database Credentials</text><text x="1202" y="362" text-anchor="middle" font-size="13" fill="#1f2937">[user]</text></g><g class="usv-node usv-node--privilege" data-kind="privilege" data-label="Directory Read" data-node-id="directory_read"><rect x="1138.88" y="408.15" width="126.25" height="59.7" rx="29.85" fill="#e08e0b" stroke="#1e293b" stroke-width="1" filter="url(#usv-shadow-0)" /><text x="1202" y="432.15" text-anchor="middle" font-size="13" fill="#1f2937">Directory Read</text><text x="1202" y="451" text-anchor="middle" font-size="13" fill="#1f2937">[user]</text></g><g class="usv-node usv-node--privilege" data-kind="privilege" data-label="Payments Data Access" data-node-id="db_access"><rect x="1570.21" y="319.15" width="177.58" height="59.7" rx="29.85" fill="#e08e0b" stroke="#1e293b" stroke-width="1" filter="url(#usv-shadow-0)" /><text x="1659" y="343.15" text-anchor="middle" font-size="13" fill="#1f2937">Payments Data Access</text><text x="1659" y="362" text-anchor="middle" font-size="13" fill="#1f2937">[admin]</text></g><g class="usv-node usv-node--exploit" data-kind="exploit" data-label="Exploit Public-Facing Application (T1190)" data-node-id="exploit_log4shell"><polygon points="248.19,257.15 463.81,257.15 475.81,269.15 475.81,304.85 463.81,316.85 248.19,316.85 236.19,304.85 236.19,269.15" fill="#8e44ad" stroke="#1e293b" stroke-width="1" stroke-linejoin="round" filter="url(#usv-shadow-0)" /><text x="356" y="281.15" text-anchor="middle" font-size="13" fill="#ffffff">Exploit Public-Facing Application</text><text x="356" y="300" text-anchor="middle" font-size="13" fill="#ffffff">(T1190)</text></g><g class="usv-node usv-node--exploit" data-kind="exploit" data-label="Read Environment Credentials" data-node-id="dump_env"><polygon points="850.15,335.57 1053.85,335.57 1065.85,347.57 1065.85,364.42 1053.85,376.42 850.15,376.42 838.15,364.42 838.15,347.57" fill="#8e44ad" stroke="#1e293b" stroke-width="1" stroke-linejoin="round" filter="url(#usv-shadow-0)" /><text x="952" y="359.57" text-anchor="middle" font-size="13" fill="#ffffff">Read Environment Credentials</text></g><g class="usv-node usv-node--exploit" data-kind="exploit" data-label="Enumerate Directory" data-node-id="enum_ldap"><polygon points="880.93,408.57 1023.07,408.57 1035.07,420.57 1035.07,437.42 1023.07,449.42 880.93,449.42 868.93,437.42 868.93,420.57" fill="#8e44ad" stroke="#1e293b" stroke-width="1" stroke-linejoin="round" filter="url(#usv-shadow-0)" /><text x="952" y="432.57" text-anchor="middle" font-size="13" fill="#ffffff">Enumerate Directory</text></g><g class="usv-node usv-node--exploit" data-kind="exploit" data-label="Valid Accounts (T1078)" data-node-id="db_login"><polygon points="1350.1,328.57 1506.9,328.57 1518.9,340.57 1518.9,357.42 1506.9,369.42 1350.1,369.42 1338.1,357.42 1338.1,340.57" fill="#8e44ad" stroke="#1e293b" stroke-width="1" stroke-linejoin="round" filter="url(#usv-shadow-0)" /><text x="1428.5" y="352.57" text-anchor="middle" font-size="13" fill="#ffffff">Valid Accounts (T1078)</text></g><g class="usv-badge usv-badge--cvss" data-value="10.0" data-ref="log4shell"><rect x="754.21" y="142.04" width="34.54" height="16.22" rx="8.11" fill="#0f172a" stroke="#f8fafc" stroke-width="1.62" /><text x="771.48" y="153.8" text-anchor="middle" font-size="10.14" font-weight="bold" fill="#ffffff">10.0</text></g><g class="usv-badge usv-badge--cvss" data-value="5.5" data-ref="db_creds_in_env"><rect x="769.41" y="231.61" width="27.63" height="16.22" rx="8.11" fill="#0f172a" stroke="#f8fafc" stroke-width="1.62" /><text x="783.22" y="243.38" text-anchor="middle" font-size="10.14" font-weight="bold" fill="#ffffff">5.5</text></g><g class="usv-badge usv-badge--cvss" data-value="5.3" data-ref="ldap_anon_bind"><rect x="1023.44" y="-7.96" width="27.53" height="16.22" rx="8.11" fill="#0f172a" stroke="#f8fafc" stroke-width="1.62" /><text x="1037.2" y="3.8" text-anchor="middle" font-size="10.14" font-weight="bold" fill="#ffffff">5.3</text></g><text x="-21.92" y="-19.65" text-anchor="start" font-size="15" font-weight="600" fill="#111827" opacity="0.65" letter-spacing="0.4">Log4Shell attack paths</text><g class="usv-edge-label" data-from="internet" data-to="payments_svc"><text x="188.5" y="213.1" text-anchor="middle" font-size="10" font-weight="600" letter-spacing="0.3" fill="#f8fafc" stroke="#f8fafc" stroke-width="3.2" stroke-linejoin="round">HTTPS</text><text x="188.5" y="213.1" text-anchor="middle" font-size="10" font-weight="600" letter-spacing="0.3" fill="#64748b">HTTPS</text></g><g class="usv-edge-label" data-from="payments_svc" data-to="ldap_proxy"><text x="539" y="72.1" text-anchor="middle" font-size="10" font-weight="600" letter-spacing="0.3" fill="#f8fafc" stroke="#f8fafc" stroke-width="3.2" stroke-linejoin="round">LDAP</text><text x="539" y="72.1" text-anchor="middle" font-size="10" font-weight="600" letter-spacing="0.3" fill="#64748b">LDAP</text></g><g class="usv-edge-label" data-from="payments_svc" data-to="payments_db"><text x="539" y="125.1" text-anchor="middle" font-size="10" font-weight="600" letter-spacing="0.3" fill="#f8fafc" stroke="#f8fafc" stroke-width="3.2" stroke-linejoin="round">PostgreSQL</text><text x="539" y="125.1" text-anchor="middle" font-size="10" font-weight="600" letter-spacing="0.3" fill="#64748b">PostgreSQL</text></g><g class="usv-legend"><rect x="0.08" y="523.26" width="17.68" height="11.05" rx="3" fill="#3d5a80" stroke="#1e293b" stroke-width="1.2" /><text x="23.28" y="532.65" text-anchor="start" font-size="11.05" fill="#111827">Host</text><rect x="71.09" y="523.26" width="17.68" height="11.05" rx="3" fill="#e08e0b" stroke="#1e293b" stroke-width="1.2" /><text x="94.3" y="532.65" text-anchor="start" font-size="11.05" fill="#111827">Privilege</text><rect x="164" y="523.26" width="17.68" height="11.05" rx="3" fill="#8e44ad" stroke="#1e293b" stroke-width="1.2" /><text x="187.2" y="532.65" text-anchor="start" font-size="11.05" fill="#111827">Exploit</text><rect x="247.62" y="523.26" width="17.68" height="11.05" rx="3" fill="#8b0000" stroke="#1e293b" stroke-width="1.2" /><text x="270.83" y="532.65" text-anchor="start" font-size="11.05" fill="#111827">Critical vulnerability</text><rect x="404.86" y="523.26" width="17.68" height="11.05" rx="3" fill="#f39c12" stroke="#1e293b" stroke-width="1.2" /><text x="428.07" y="532.65" text-anchor="start" font-size="11.05" fill="#111827">Medium vulnerability</text><path d="M 567.18 528.78 L 595.91 528.78" fill="none" stroke="#c0392b" stroke-width="2.4" stroke-linecap="round" /><text x="601.43" y="532.65" text-anchor="start" font-size="11.05" fill="#111827">Attack step</text><path d="M 687.43 528.78 L 716.16 528.78" fill="none" stroke="#3b82c4" stroke-width="1.6" stroke-linecap="round" /><text x="721.69" y="532.65" text-anchor="start" font-size="11.05" fill="#111827">Network path</text><path d="M 818.44 528.78 L 847.17 528.78" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="4.8 4" /><text x="852.69" y="532.65" text-anchor="start" font-size="11.05" fill="#111827">Runs on host</text><text x="946.93" y="532.65" text-anchor="start" font-size="11.05" fill="#111827">* CVSS computed from the vector</text></g></svg></template>
+<template id="usv-picture-2"><svg xmlns="http://www.w3.org/2000/svg" width="1111.85" height="337.73" viewBox="-44 -44 1111.85 337.73" preserveAspectRatio="xMidYMid meet" class="usv-svg usv-killchain" data-usv-engine="svg" data-usv-module="killchain" data-usv-theme="sv_default"><defs><filter id="usv-shadow-0" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1.2" stdDeviation="2.2" flood-color="#0f172a" flood-opacity="0.28" /></filter><marker id="usv-arrow-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#64748b" /></marker><marker id="usv-arrow-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#94a3b8" /></marker></defs><style type="text/css">
+.usv-killchain text { font-family: Helvetica Neue, Helvetica, Arial, sans-serif; }
+.usv-killchain .usv-node:hover rect { stroke-width: 2.2; }
+</style><rect x="-44" y="-44" width="1111.85" height="337.73" rx="0" fill="#f8fafc" stroke="none" stroke-width="0" /><g class="usv-flow" data-from="Reconnaissance" data-to="Exploitation"><path d="M 160.45 16.24 L 186.45 16.24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" marker-end="url(#usv-arrow-1)" /></g><g class="usv-flow" data-from="Exploitation" data-to="Installation"><path d="M 347.23 16.24 L 373.23 16.24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" marker-end="url(#usv-arrow-1)" /></g><g class="usv-flow" data-from="Installation" data-to="Command_and_Control"><path d="M 558.67 16.24 L 584.67 16.24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" marker-end="url(#usv-arrow-1)" /></g><g class="usv-flow" data-from="Command_and_Control" data-to="Actions_on_Objectives"><path d="M 792.99 16.24 L 818.99 16.24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" marker-end="url(#usv-arrow-1)" /></g><g class="usv-edge usv-edge--incident" data-from="T1595" data-incident="INC-2026-031" data-to="T1190"><path d="M 146.73 81.33 C 166.59 81.33 166.59 81.33 186.45 81.33" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round" marker-end="url(#usv-arrow-2)" /></g><g class="usv-edge usv-edge--incident" data-from="T1190" data-incident="INC-2026-031" data-to="T1059"><path d="M 347.23 90.75 C 360.23 90.75 360.23 90.75 373.23 90.75" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round" marker-end="url(#usv-arrow-2)" /></g><g class="usv-edge usv-edge--incident" data-from="T1059" data-incident="INC-2026-031" data-to="T1071"><path d="M 558.67 81.33 C 574.2 81.33 574.2 81.33 589.73 81.33" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round" marker-end="url(#usv-arrow-2)" /></g><g class="usv-edge usv-edge--incident" data-from="T1071" data-incident="INC-2026-031" data-to="T1552"><path d="M 787.93 81.33 C 810.86 81.33 810.86 81.33 833.79 81.33" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round" marker-end="url(#usv-arrow-2)" /></g><g class="usv-edge usv-edge--incident" data-from="T1552" data-incident="INC-2026-031" data-to="T1078"><path d="M 833.79 98.64 L 825.79 98.64 Q 819.79 98.64 819.79 104.64 L 819.79 163.88 Q 819.79 169.88 825.79 169.88 L 855.42 169.88" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round" marker-end="url(#usv-arrow-2)" /></g><g class="usv-phase" data-group-id="Reconnaissance" data-kind="phase" data-label="Reconnaissance" data-phase="Reconnaissance"><rect x="0" y="0" width="160.45" height="32.48" rx="16.24" fill="#1e3a5f" stroke="#1e3a5f" stroke-width="0" filter="url(#usv-shadow-0)" /><text x="80.22" y="19.76" text-anchor="middle" font-size="12.8" fill="#ffffff" font-weight="bold">Reconnaissance</text></g><g class="usv-phase" data-group-id="Exploitation" data-kind="phase" data-label="Exploitation" data-phase="Exploitation"><rect x="186.45" y="0" width="160.78" height="32.48" rx="16.24" fill="#1e3a5f" stroke="#1e3a5f" stroke-width="0" filter="url(#usv-shadow-0)" /><text x="266.84" y="19.76" text-anchor="middle" font-size="12.8" fill="#ffffff" font-weight="bold">Exploitation</text></g><g class="usv-phase" data-group-id="Installation" data-kind="phase" data-label="Installation" data-phase="Installation"><rect x="373.23" y="0" width="185.44" height="32.48" rx="16.24" fill="#1e3a5f" stroke="#1e3a5f" stroke-width="0" filter="url(#usv-shadow-0)" /><text x="465.95" y="19.76" text-anchor="middle" font-size="12.8" fill="#ffffff" font-weight="bold">Installation</text></g><g class="usv-phase" data-group-id="Command_and_Control" data-kind="phase" data-label="Command and Control" data-phase="Command and Control"><rect x="584.67" y="0" width="208.33" height="32.48" rx="16.24" fill="#1e3a5f" stroke="#1e3a5f" stroke-width="0" filter="url(#usv-shadow-0)" /><text x="688.83" y="19.76" text-anchor="middle" font-size="12.8" fill="#ffffff" font-weight="bold">Command and Control</text></g><g class="usv-phase" data-group-id="Actions_on_Objectives" data-kind="phase" data-label="Actions on Objectives" data-phase="Actions on Objectives"><rect x="818.99" y="0" width="204.86" height="32.48" rx="16.24" fill="#1e3a5f" stroke="#1e3a5f" stroke-width="0" filter="url(#usv-shadow-0)" /><text x="921.42" y="19.76" text-anchor="middle" font-size="12.8" fill="#ffffff" font-weight="bold">Actions on Objectives</text></g><g class="usv-node usv-node--technique usv-cover--partial usv-sev--low" data-coverage="partial" data-detected="true" data-kind="technique" data-label="Active Scanning" data-mitigated="false" data-node-id="T1595" data-phase="Reconnaissance"><rect x="13.72" y="52.48" width="133.01" height="57.7" rx="10" fill="#e0a53f" stroke="#1e293b" stroke-width="1" filter="url(#usv-shadow-0)" /><text x="80.22" y="75.48" text-anchor="middle" font-size="13" fill="#1f2937">T1595</text><text x="80.22" y="94.33" text-anchor="middle" font-size="13" fill="#1f2937">Active Scanning</text></g><g class="usv-node usv-node--technique usv-cover--gap usv-sev--critical" data-coverage="gap" data-detected="false" data-kind="technique" data-label="Exploit Public-Facing Application" data-mitigated="false" data-node-id="T1190" data-phase="Exploitation"><rect x="186.45" y="52.48" width="160.78" height="76.55" rx="10" fill="#e74c3c" stroke="#1e293b" stroke-width="1" filter="url(#usv-shadow-0)" /><text x="266.84" y="75.48" text-anchor="middle" font-size="13" fill="#ffffff">T1190</text><text x="266.84" y="94.33" text-anchor="middle" font-size="13" fill="#ffffff">Exploit Public-Facing</text><text x="266.84" y="113.18" text-anchor="middle" font-size="13" fill="#ffffff">Application</text></g><g class="usv-node usv-node--technique usv-cover--partial usv-sev--high" data-coverage="partial" data-detected="true" data-kind="technique" data-label="Command and Scripting Interpreter" data-mitigated="false" data-node-id="T1059" data-phase="Installation"><rect x="373.23" y="52.48" width="185.44" height="76.55" rx="10" fill="#e0a53f" stroke="#1e293b" stroke-width="1" filter="url(#usv-shadow-0)" /><text x="465.95" y="75.48" text-anchor="middle" font-size="13" fill="#1f2937">T1059</text><text x="465.95" y="94.33" text-anchor="middle" font-size="13" fill="#1f2937">Command and Scripting</text><text x="465.95" y="113.18" text-anchor="middle" font-size="13" fill="#1f2937">Interpreter</text></g><g class="usv-node usv-node--technique usv-cover--covered usv-sev--high" data-coverage="covered" data-detected="true" data-kind="technique" data-label="Application Layer Protocol" data-mitigated="true" data-node-id="T1071" data-phase="Command and Control"><rect x="589.73" y="52.48" width="198.21" height="57.7" rx="10" fill="#27ae60" stroke="#1e293b" stroke-width="1" filter="url(#usv-shadow-0)" /><text x="688.83" y="75.48" text-anchor="middle" font-size="13" fill="#ffffff">T1071</text><text x="688.83" y="94.33" text-anchor="middle" font-size="13" fill="#ffffff">Application Layer Protocol</text></g><g class="usv-node usv-node--technique usv-cover--gap usv-sev--high" data-coverage="gap" data-detected="false" data-kind="technique" data-label="Unsecured Credentials" data-mitigated="false" data-node-id="T1552" data-phase="Actions on Objectives"><rect x="833.79" y="52.48" width="175.26" height="57.7" rx="10" fill="#e74c3c" stroke="#1e293b" stroke-width="1" filter="url(#usv-shadow-0)" /><text x="921.42" y="75.48" text-anchor="middle" font-size="13" fill="#ffffff">T1552</text><text x="921.42" y="94.33" text-anchor="middle" font-size="13" fill="#ffffff">Unsecured Credentials</text></g><g class="usv-node usv-node--technique usv-cover--gap usv-sev--critical" data-coverage="gap" data-detected="false" data-kind="technique" data-label="Valid Accounts" data-mitigated="false" data-node-id="T1078" data-phase="Actions on Objectives"><rect x="855.42" y="141.03" width="132" height="57.7" rx="10" fill="#e74c3c" stroke="#1e293b" stroke-width="1" filter="url(#usv-shadow-0)" /><text x="921.42" y="164.03" text-anchor="middle" font-size="13" fill="#ffffff">T1078</text><text x="921.42" y="182.88" text-anchor="middle" font-size="13" fill="#ffffff">Valid Accounts</text></g><g class="usv-badge usv-badge--coverage" data-value="D·" data-ref="T1595"><rect x="132.83" y="102.69" width="19.81" height="14.98" rx="7.49" fill="#0f172a" stroke="#f8fafc" stroke-width="1.5" /><text x="142.73" y="113.55" text-anchor="middle" font-size="9.36" font-weight="bold" fill="#ffffff">D·</text></g><g class="usv-badge usv-badge--coverage" data-value="··" data-ref="T1190"><rect x="335.48" y="121.54" width="15.5" height="14.98" rx="7.49" fill="#0f172a" stroke="#f8fafc" stroke-width="1.5" /><text x="343.23" y="132.4" text-anchor="middle" font-size="9.36" font-weight="bold" fill="#ffffff">··</text></g><g class="usv-badge usv-badge--coverage" data-value="D·" data-ref="T1059"><rect x="544.76" y="121.54" width="19.81" height="14.98" rx="7.49" fill="#0f172a" stroke="#f8fafc" stroke-width="1.5" /><text x="554.67" y="132.4" text-anchor="middle" font-size="9.36" font-weight="bold" fill="#ffffff">D·</text></g><g class="usv-badge usv-badge--coverage" data-value="DM" data-ref="T1071"><rect x="771.1" y="102.69" width="25.66" height="14.98" rx="7.49" fill="#0f172a" stroke="#f8fafc" stroke-width="1.5" /><text x="783.93" y="113.55" text-anchor="middle" font-size="9.36" font-weight="bold" fill="#ffffff">DM</text></g><g class="usv-badge usv-badge--coverage" data-value="··" data-ref="T1552"><rect x="997.3" y="102.69" width="15.5" height="14.98" rx="7.49" fill="#0f172a" stroke="#f8fafc" stroke-width="1.5" /><text x="1005.05" y="113.55" text-anchor="middle" font-size="9.36" font-weight="bold" fill="#ffffff">··</text></g><g class="usv-badge usv-badge--coverage" data-value="··" data-ref="T1078"><rect x="975.67" y="191.24" width="15.5" height="14.98" rx="7.49" fill="#0f172a" stroke="#f8fafc" stroke-width="1.5" /><text x="983.42" y="202.1" text-anchor="middle" font-size="9.36" font-weight="bold" fill="#ffffff">··</text></g><text x="-22" y="-19.8" text-anchor="start" font-size="15" font-weight="600" fill="#111827" opacity="0.65" letter-spacing="0.4">Log4Shell intrusion</text><g class="usv-legend"><rect x="0" y="228.41" width="16.64" height="10.4" rx="3" fill="#27ae60" stroke="none" stroke-width="0" /><text x="20.8" y="236.73" text-anchor="start" font-size="10.4" fill="#111827">Detected + Mitigated</text><rect x="152.72" y="228.41" width="16.64" height="10.4" rx="3" fill="#e0a53f" stroke="none" stroke-width="0" /><text x="173.52" y="236.73" text-anchor="start" font-size="10.4" fill="#111827">Partial coverage</text><rect x="278.22" y="228.41" width="16.64" height="10.4" rx="3" fill="#e74c3c" stroke="none" stroke-width="0" /><text x="299.02" y="236.73" text-anchor="start" font-size="10.4" fill="#111827">No coverage</text><text x="385.18" y="236.73" text-anchor="start" font-size="10.4" fill="#111827">Chips: D = detected, M = mitigated, · = no</text></g></svg></template>
+<script type="application/json" id="usv-engagement">{"name":"Log4Shell response: payments-svc","pictures":[{"id":"dependencies","title":"How log4j-core gets in","module":"vuln_tree","model":{"version":1,"module":"vulntree","title":"payments-svc - Log4Shell exposure","nodes":{"payments-svc":{"label":"payments-svc","kind":"package","severity":"none","fields":[{"label":"Package","value":"payments-svc"},{"label":"Version","value":"3.1.0"},{"label":"Direct","value":"yes"}]},"spring-boot":{"label":"spring-boot-starter","kind":"package","severity":"none","fields":[{"label":"Package","value":"spring-boot-starter"},{"label":"Version","value":"2.4.0"},{"label":"Direct","value":"yes"}]},"spring-boot-logging":{"label":"spring-boot-starter-logging","kind":"package","severity":"none","fields":[{"label":"Package","value":"spring-boot-starter-logging"},{"label":"Version","value":"2.4.0"},{"label":"Direct","value":"no"}]},"log4j-core":{"label":"log4j-core","kind":"package","severity":"critical","cvss":10.0,"fields":[{"label":"Package","value":"log4j-core"},{"label":"Version","value":"2.14.1"},{"label":"Direct","value":"no"}],"lists":[{"label":"Vulnerabilities","items":["CVE-2021-44228 (CVSS 10.0, critical, exploited, fixed in 2.17.1, CWE-502)","CVE-2021-45046 (CVSS 9.0, high, fixed in 2.17.1, CWE-917)"]},{"label":"Remediation","items":["CVE-2021-44228: upgrade to 2.17.1","CVE-2021-45046: upgrade to 2.17.1"]}]}},"edges":[{"id":"payments-svc\u003espring-boot#0","from":"payments-svc","to":"spring-boot","kind":"dep"},{"id":"spring-boot\u003espring-boot-logging#0","from":"spring-boot","to":"spring-boot-logging","kind":"dep"},{"id":"spring-boot-logging\u003elog4j-core#0","from":"spring-boot-logging","to":"log4j-core","kind":"dep"}],"groups":{},"facets":{"kind":["package"],"severity":["critical","none"]},"views":{"impact":{"exploited":["log4j-core"],"critical_path":["payments-svc","spring-boot","spring-boot-logging","log4j-core"]}}}},{"id":"attack_paths","title":"From the internet to the payments database","module":"attack_graph","model":{"version":1,"module":"attackgraph","title":"Log4Shell attack paths","metadata":{"description":"From the internet to the payments database through payments-svc"},"nodes":{"internet":{"label":"Internet Attacker","kind":"host","facets":{"zone":"external"},"fields":[{"label":"Zone","value":"external"}]},"payments_svc":{"label":"payments-svc","kind":"host","facets":{"zone":"dmz"},"description":"Spring Boot payments API (log4j-core 2.14.1)","fields":[{"label":"IP","value":"10.0.1.20"},{"label":"OS","value":"Linux"},{"label":"Zone","value":"dmz"}]},"ldap_proxy":{"label":"Internal LDAP","kind":"host","facets":{"zone":"internal"},"fields":[{"label":"IP","value":"10.0.2.5"},{"label":"Zone","value":"internal"}]},"payments_db":{"label":"Payments Database","kind":"host","facets":{"zone":"restricted"},"fields":[{"label":"IP","value":"10.0.3.10"},{"label":"Zone","value":"restricted"}]},"log4shell":{"label":"Log4Shell","kind":"vulnerability","severity":"critical","cvss":10.0,"description":"JNDI lookup in logged input (CWE-502), exploited in the wild","fields":[{"label":"CVSS","value":"10.0"},{"label":"CVE","value":"CVE-2021-44228"},{"label":"CVSS vector","value":"CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H"},{"label":"Host","value":"payments_svc"}]},"db_creds_in_env":{"label":"Database Credentials in Environment","kind":"vulnerability","severity":"medium","cvss":5.5,"description":"payments-svc reads the database password from its environment","fields":[{"label":"CVSS","value":"5.5"},{"label":"CVSS vector","value":"CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N"},{"label":"Host","value":"payments_svc"}]},"ldap_anon_bind":{"label":"Anonymous LDAP Bind","kind":"vulnerability","severity":"medium","cvss":5.3,"description":"Directory readable without credentials","fields":[{"label":"CVSS","value":"5.3"},{"label":"CVSS vector","value":"CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N"},{"label":"Host","value":"ldap_proxy"}]},"svc_shell":{"label":"Service Shell","kind":"privilege","description":"Code execution as the payments-svc user","fields":[{"label":"Level","value":"user"},{"label":"Host","value":"payments_svc"}]},"db_creds":{"label":"Database Credentials","kind":"privilege","fields":[{"label":"Level","value":"user"},{"label":"Host","value":"payments_svc"}]},"directory_read":{"label":"Directory Read","kind":"privilege","fields":[{"label":"Level","value":"user"},{"label":"Host","value":"ldap_proxy"}]},"db_access":{"label":"Payments Data Access","kind":"privilege","fields":[{"label":"Level","value":"admin"},{"label":"Host","value":"payments_db"}]},"exploit_log4shell":{"label":"Exploit Public-Facing Application (T1190)","kind":"exploit","description":"JNDI payload in a logged HTTP header","fields":[{"label":"Vulnerability","value":"log4shell"}],"lists":[{"label":"Preconditions","items":["internet"]},{"label":"Postconditions","items":["svc_shell"]}]},"dump_env":{"label":"Read Environment Credentials","kind":"exploit","fields":[{"label":"Vulnerability","value":"db_creds_in_env"}],"lists":[{"label":"Preconditions","items":["svc_shell"]},{"label":"Postconditions","items":["db_creds"]}]},"enum_ldap":{"label":"Enumerate Directory","kind":"exploit","fields":[{"label":"Vulnerability","value":"ldap_anon_bind"}],"lists":[{"label":"Preconditions","items":["svc_shell"]},{"label":"Postconditions","items":["directory_read"]}]},"db_login":{"label":"Valid Accounts (T1078)","kind":"exploit","description":"Log in to the database with the stolen credentials","lists":[{"label":"Preconditions","items":["db_creds"]},{"label":"Postconditions","items":["db_access"]}]}},"edges":[{"id":"internet\u003epayments_svc#0","from":"internet","to":"payments_svc","kind":"network","label":"HTTPS"},{"id":"payments_svc\u003eldap_proxy#0","from":"payments_svc","to":"ldap_proxy","kind":"network","label":"LDAP"},{"id":"payments_svc\u003epayments_db#0","from":"payments_svc","to":"payments_db","kind":"network","label":"PostgreSQL"},{"id":"internet\u003eexploit_log4shell#0","from":"internet","to":"exploit_log4shell","kind":"exploit"},{"id":"exploit_log4shell\u003esvc_shell#0","from":"exploit_log4shell","to":"svc_shell","kind":"exploit"},{"id":"svc_shell\u003edump_env#0","from":"svc_shell","to":"dump_env","kind":"exploit"},{"id":"dump_env\u003edb_creds#0","from":"dump_env","to":"db_creds","kind":"exploit"},{"id":"svc_shell\u003eenum_ldap#0","from":"svc_shell","to":"enum_ldap","kind":"exploit"},{"id":"enum_ldap\u003edirectory_read#0","from":"enum_ldap","to":"directory_read","kind":"exploit"},{"id":"db_creds\u003edb_login#0","from":"db_creds","to":"db_login","kind":"exploit"},{"id":"db_login\u003edb_access#0","from":"db_login","to":"db_access","kind":"exploit"},{"id":"payments_svc\u003elog4shell#0","from":"payments_svc","to":"log4shell","kind":"structural"},{"id":"payments_svc\u003edb_creds_in_env#0","from":"payments_svc","to":"db_creds_in_env","kind":"structural"},{"id":"ldap_proxy\u003eldap_anon_bind#0","from":"ldap_proxy","to":"ldap_anon_bind","kind":"structural"}],"groups":{},"facets":{"kind":["host","vulnerability","privilege","exploit"],"severity":["critical","medium"],"zone":["external","dmz","internal","restricted"]},"views":{"attack_paths":[{"source":"internet","target":"svc_shell","paths":[["internet","exploit_log4shell","svc_shell"]]},{"source":"internet","target":"db_creds","paths":[["internet","exploit_log4shell","svc_shell","dump_env","db_creds"]]},{"source":"internet","target":"directory_read","paths":[["internet","exploit_log4shell","svc_shell","enum_ldap","directory_read"]]},{"source":"internet","target":"db_access","paths":[["internet","exploit_log4shell","svc_shell","dump_env","db_creds","db_login","db_access"]]}],"critical":[{"id":"payments_svc","score":7.0},{"id":"svc_shell","score":4.0},{"id":"ldap_proxy","score":3.0},{"id":"db_creds","score":3.0},{"id":"internet","score":2.0},{"id":"payments_db","score":2.0},{"id":"directory_read","score":2.0},{"id":"db_access","score":2.0},{"id":"exploit_log4shell","score":2.0},{"id":"dump_env","score":2.0}],"implied":[["svc_shell","payments_svc"],["db_creds","payments_svc"],["directory_read","ldap_proxy"],["db_access","payments_db"]],"requires":{"exploit_log4shell":["log4shell"],"dump_env":["db_creds_in_env"],"enum_ldap":["ldap_anon_bind"]},"entries":["internet"]}}},{"id":"intrusion","title":"The intrusion, phase by phase","module":"kill_chain","model":{"version":1,"module":"killchain","title":"Log4Shell intrusion","nodes":{"T1595":{"label":"Active Scanning","kind":"technique","severity":"low","group":"Reconnaissance","facets":{"coverage":"partial"},"fields":[{"label":"Technique","value":"T1595"},{"label":"Phase","value":"Reconnaissance"},{"label":"Severity","value":"low"},{"label":"Detected","value":"yes"},{"label":"Mitigated","value":"no"}],"lists":[{"label":"Incidents","items":["payments-svc compromise"]}]},"T1190":{"label":"Exploit Public-Facing Application","kind":"technique","severity":"critical","group":"Exploitation","facets":{"coverage":"gap"},"description":"CVE-2021-44228 in payments-svc","fields":[{"label":"Technique","value":"T1190"},{"label":"Phase","value":"Exploitation"},{"label":"Severity","value":"critical"},{"label":"Detected","value":"no"},{"label":"Mitigated","value":"no"}],"lists":[{"label":"Incidents","items":["payments-svc compromise"]}]},"T1059":{"label":"Command and Scripting Interpreter","kind":"technique","severity":"high","group":"Installation","facets":{"coverage":"partial"},"fields":[{"label":"Technique","value":"T1059"},{"label":"Phase","value":"Installation"},{"label":"Severity","value":"high"},{"label":"Detected","value":"yes"},{"label":"Mitigated","value":"no"}],"lists":[{"label":"Incidents","items":["payments-svc compromise"]}]},"T1071":{"label":"Application Layer Protocol","kind":"technique","severity":"high","group":"Command_and_Control","facets":{"coverage":"covered"},"fields":[{"label":"Technique","value":"T1071"},{"label":"Phase","value":"Command and Control"},{"label":"Severity","value":"high"},{"label":"Detected","value":"yes"},{"label":"Mitigated","value":"yes"}],"lists":[{"label":"Incidents","items":["payments-svc compromise"]}]},"T1552":{"label":"Unsecured Credentials","kind":"technique","severity":"high","group":"Actions_on_Objectives","facets":{"coverage":"gap"},"description":"Database password read from the payments-svc environment","fields":[{"label":"Technique","value":"T1552"},{"label":"Phase","value":"Actions on Objectives"},{"label":"Severity","value":"high"},{"label":"Detected","value":"no"},{"label":"Mitigated","value":"no"}],"lists":[{"label":"Incidents","items":["payments-svc compromise"]}]},"T1078":{"label":"Valid Accounts","kind":"technique","severity":"critical","group":"Actions_on_Objectives","facets":{"coverage":"gap"},"fields":[{"label":"Technique","value":"T1078"},{"label":"Phase","value":"Actions on Objectives"},{"label":"Severity","value":"critical"},{"label":"Detected","value":"no"},{"label":"Mitigated","value":"no"}],"lists":[{"label":"Incidents","items":["payments-svc compromise"]}]}},"edges":[{"id":"T1595\u003eT1190#0","from":"T1595","to":"T1190","kind":"incident","fields":[{"label":"Incident","value":"payments-svc compromise"}]},{"id":"T1190\u003eT1059#0","from":"T1190","to":"T1059","kind":"incident","fields":[{"label":"Incident","value":"payments-svc compromise"}]},{"id":"T1059\u003eT1071#0","from":"T1059","to":"T1071","kind":"incident","fields":[{"label":"Incident","value":"payments-svc compromise"}]},{"id":"T1071\u003eT1552#0","from":"T1071","to":"T1552","kind":"incident","fields":[{"label":"Incident","value":"payments-svc compromise"}]},{"id":"T1552\u003eT1078#0","from":"T1552","to":"T1078","kind":"incident","fields":[{"label":"Incident","value":"payments-svc compromise"}]}],"groups":{"Reconnaissance":{"label":"Reconnaissance","kind":"phase","members":["T1595"]},"Exploitation":{"label":"Exploitation","kind":"phase","members":["T1190"]},"Installation":{"label":"Installation","kind":"phase","members":["T1059"]},"Command_and_Control":{"label":"Command and Control","kind":"phase","members":["T1071"]},"Actions_on_Objectives":{"label":"Actions on Objectives","kind":"phase","members":["T1552","T1078"]}},"facets":{"kind":["technique"],"severity":["critical","high","low"],"group":["Reconnaissance","Exploitation","Installation","Command_and_Control","Actions_on_Objectives"],"coverage":["covered","partial","gap"]},"views":{"coverage":{"detected":["T1595","T1059","T1071"],"mitigated":["T1071"],"gap":["T1190","T1552","T1078"]}}}}],"links":[{"key":"cve:CVE-2021-44228","kind":"cve","value":"CVE-2021-44228","refs":[{"picture":"dependencies","type":"node","id":"log4j-core"},{"picture":"attack_paths","type":"node","id":"log4shell"},{"picture":"intrusion","type":"node","id":"T1190"}]},{"key":"cwe:CWE-502","kind":"cwe","value":"CWE-502","refs":[{"picture":"dependencies","type":"node","id":"log4j-core"},{"picture":"attack_paths","type":"node","id":"log4shell"}]},{"key":"attack:T1078","kind":"attack","value":"T1078","refs":[{"picture":"attack_paths","type":"node","id":"db_login"},{"picture":"intrusion","type":"node","id":"T1078"}]},{"key":"attack:T1190","kind":"attack","value":"T1190","refs":[{"picture":"attack_paths","type":"node","id":"exploit_log4shell"},{"picture":"intrusion","type":"node","id":"T1190"}]},{"key":"label:payments-svc","kind":"label","value":"payments-svc","refs":[{"picture":"dependencies","type":"node","id":"payments-svc"},{"picture":"attack_paths","type":"node","id":"payments_svc"}]}]}</script>
+<script type="module">
+/*
+ * VULNEX -Universal Security Visualization Library-
+ *
+ * File: usv_interactive.js
+ * Author: Simon Roses Femerling
+ * Created: 2026-11-26
+ * Last Modified: 2026-11-26
+ * Version: 0.7.0
+ * License: Apache-2.0
+ * Copyright (c) 2026 VULNEX. All rights reserved.
+ * https://www.vulnex.com
+ *
+ * Interaction core for SVG-engine pictures [IV1.1, IV1.2, IV2.1-IV2.3, IV3.1, IV3.3, IV5.1, IV6.4, IV6.5, IV7.3, IV7.4].
+ *
+ * One framework-free ES module shared by the web UI and the interactive
+ * HTML export. Canonical copy: src/usecvislib/svgengine/static/ (package
+ * data); scripts/sync_interactive_js.py copies it to frontend/src/interactive/, and
+ * a test keeps the two byte-identical.
+ *
+ * It works through the picture's interactivity contract (g.usv-node
+ * [data-node-id], g.usv-edge[data-from][data-to], groups [data-group-id])
+ * and the interactive model (svgengine/model.py). It only toggles CSS
+ * classes and adds elements to runtime-only layers (g.usv-runtime-*): it
+ * never moves drawn geometry, adds no inline handlers (one delegated
+ * listener per event), and never parses model text as HTML.
+ */
+
+export const MODEL_VERSION = 1
+
+const SVG_NS = 'http://www.w3.org/2000/svg'
+const GROUP_SELECTOR = '.usv-cluster[data-group-id], .usv-group[data-group-id], .usv-phase[data-group-id]'
+const HIT_WIDTH = 12 // px: edges are 1-2px strokes, too thin to point at
+
+// Path search limits, the library's defaults (AttackGraphs.find_attack_paths)
+const MAX_PATHS = 10
+const MAX_PATH_NODES = 20
+
+// Model views shown as overlays (attack_paths has the path picker, metrics is numbers)
+const OVERLAY_TITLES = {
+  stride: 'STRIDE',
+  coverage: 'Coverage',
+  impact: 'Impact',
+  critical: 'Critical nodes',
+  inversions: 'Inversions',
+  cycles: 'Cycles',
+  chains: 'Cross-layer chains'
+}
+const NOT_OVERLAYS = new Set(['attack_paths', 'metrics', 'implied', 'entries', 'requires', 'threats'])
+
+// What-if actions per module: on node kinds, and on any edge
+const WHAT_IF_ACTIONS = {
+  attackgraph: { node: { vulnerability: 'Mark patched', exploit: 'Mark patched' }, edge: 'Block' },
+  privilegegradient: { edge: 'Remove influence' }
+}
+
+/** A reference to a drawn element: {type: 'node' | 'edge' | 'group', id}. */
+function ref(type, id) {
+  return id == null ? null : { type, id }
+}
+
+function sameRef(a, b) {
+  return a === b || (a != null && b != null && a.type === b.type && a.id === b.id)
+}
+
+/**
+ * Edge ids exactly as the model numbers them: "from>to#n", n counting
+ * parallel edges between the same pair in document order.
+ */
+function indexEdges(root) {
+  const counts = new Map()
+  const edges = new Map()
+  for (const el of root.querySelectorAll('g.usv-edge')) {
+    const pair = `${el.getAttribute('data-from')}>${el.getAttribute('data-to')}`
+    const n = counts.get(pair) || 0
+    counts.set(pair, n + 1)
+    edges.set(`${pair}#${n}`, el)
+  }
+  return edges
+}
+
+/**
+ * Attach interaction to a rendered SVG-engine picture.
+ *
+ * @param {SVGSVGElement} svg - the picture's root <svg> (already in the DOM)
+ * @param {object|null} model - its interactive model, or null for view-only
+ * @param {object} [options]
+ * @param {boolean} [options.hitAreas=true] - add wide invisible strokes over edges
+ * @param {boolean} [options.keyboard=true] - arrow-key navigation and accessible names
+ * @returns {object} controller
+ */
+export function attach(svg, model, options = {}) {
+  if (!svg || svg.getAttribute('data-usv-engine') !== 'svg') {
+    throw new Error('usv_interactive: not an SVG-engine picture')
+  }
+  const { hitAreas = true, keyboard = true } = options
+  // An unknown model version degrades to view-only (select still works on the contract)
+  const usable = model && Number(model.version) === MODEL_VERSION ? model : null
+
+  const nodes = new Map()
+  for (const el of svg.querySelectorAll('g.usv-node[data-node-id]')) {
+    if (!nodes.has(el.getAttribute('data-node-id'))) nodes.set(el.getAttribute('data-node-id'), el)
+  }
+  const edges = indexEdges(svg)
+  const groups = new Map()
+  for (const el of svg.querySelectorAll(GROUP_SELECTOR)) groups.set(el.getAttribute('data-group-id'), el)
+  const edgeIdOf = new Map([...edges].map(([id, el]) => [el, id]))
+
+  const listeners = { select: new Set(), hover: new Set(), view: new Set(), focus: new Set() }
+  let selected = null
+  let hovered = null
+
+  // Runtime-only layers, removed by destroy(): hit areas sit above the edges
+  // and below the nodes (the canvas paints groups, edges, nodes, badges, labels)
+  const runtime = []
+  function layer(name, before = null) {
+    const g = document.createElementNS(SVG_NS, 'g')
+    g.setAttribute('class', `usv-runtime usv-runtime-${name}`)
+    svg.insertBefore(g, before)
+    runtime.push(g)
+    return g
+  }
+  if (hitAreas && edges.size) {
+    const firstNode = [...svg.children].find((c) => c.classList && c.classList.contains('usv-node'))
+    const hits = layer('hits', firstNode || null)
+    for (const [id, el] of edges) {
+      for (const path of el.querySelectorAll('path')) {
+        const hit = document.createElementNS(SVG_NS, 'path')
+        hit.setAttribute('d', path.getAttribute('d') || '')
+        hit.setAttribute('class', 'usv-hit')
+        hit.setAttribute('data-edge-ref', id)
+        hit.setAttribute('fill', 'none')
+        hit.setAttribute('stroke', 'transparent')
+        hit.setAttribute('stroke-width', String(HIT_WIDTH))
+        hit.setAttribute('pointer-events', 'stroke')
+        hits.appendChild(hit)
+      }
+    }
+  }
+
+  function element(r) {
+    if (!r) return null
+    return (r.type === 'node' ? nodes : r.type === 'edge' ? edges : groups).get(r.id) || null
+  }
+
+  /** The drawn element under a DOM event target, as a ref (nodes win over groups). */
+  function refFromTarget(target) {
+    if (!target || !target.closest) return null
+    const hit = target.closest('.usv-hit')
+    if (hit) return ref('edge', hit.getAttribute('data-edge-ref'))
+    const node = target.closest('g.usv-node')
+    if (node) return ref('node', node.getAttribute('data-node-id'))
+    const edge = target.closest('g.usv-edge')
+    if (edge) return ref('edge', edgeIdOf.get(edge))
+    const group = target.closest(GROUP_SELECTOR)
+    if (group) return ref('group', group.getAttribute('data-group-id'))
+    return null
+  }
+
+  function mark(r, cls, on) {
+    const el = element(r)
+    if (el) el.classList.toggle(cls, on)
+  }
+
+  function emit(name, ...args) {
+    for (const fn of listeners[name]) fn(...args)
+  }
+
+  function select(r) {
+    const next = r && element(r) ? { type: r.type, id: r.id } : null
+    if (sameRef(next, selected)) return
+    mark(selected, 'usv-selected', false)
+    selected = next
+    mark(selected, 'usv-selected', true)
+    svg.classList.toggle('usv-has-selection', selected != null)
+    emit('select', selected)
+  }
+
+  function onClick(event) {
+    select(refFromTarget(event.target))
+  }
+
+  function onOver(event) {
+    const r = refFromTarget(event.target)
+    if (sameRef(r, hovered)) return
+    mark(hovered, 'usv-hover', false)
+    hovered = r
+    mark(hovered, 'usv-hover', true)
+    emit('hover', hovered, { clientX: event.clientX, clientY: event.clientY })
+  }
+
+  function onMove(event) {
+    if (hovered) emit('hover', hovered, { clientX: event.clientX, clientY: event.clientY })
+  }
+
+  function onLeave() {
+    if (!hovered) return
+    mark(hovered, 'usv-hover', false)
+    hovered = null
+    emit('hover', null, null)
+  }
+
+  // ---------------------------------------------------------------- views
+  // Search, filters, neighbour focus and paths dim what is out of view and
+  // highlight what is in it. One mode at a time: path, else reachability,
+  // else neighbours, else overlay, else search/filters.
+
+  const view = { query: '', filters: {}, focus: null, depth: 1, path: null, overlay: null, reach: null }
+  const collapsed = new Set() // node ids whose subtree is folded
+  const ends = new Map() // edge id -> [from, to]
+  const adjacency = new Map() // node id -> Set of [neighbour id, edge id]
+  const edgesByPair = new Map() // "from>to" -> edge ids
+  for (const [id, el] of edges) {
+    const from = el.getAttribute('data-from')
+    const to = el.getAttribute('data-to')
+    ends.set(id, [from, to])
+    const pair = `${from}>${to}`
+    edgesByPair.set(pair, [...(edgesByPair.get(pair) || []), id])
+    for (const [a, b] of [[from, to], [to, from]]) {
+      if (!adjacency.has(a)) adjacency.set(a, new Set())
+      adjacency.get(a).add([b, id])
+    }
+  }
+  // Directed structure for collapsing (attack trees: parent -> child)
+  const children = new Map()
+  const parents = new Map()
+  for (const [from, to] of ends.values()) {
+    if (!children.has(from)) children.set(from, new Set())
+    if (!parents.has(to)) parents.set(to, new Set())
+    children.get(from).add(to)
+    parents.get(to).add(from)
+  }
+  // Directed links for reachability: drawn edges, plus links the module's
+  // analysis follows without drawing them (views.implied: [from, to])
+  const forward = new Map() // node id -> Map(next id -> edge ids)
+  const backward = new Map()
+  function link(from, to, edgeId) {
+    for (const [index, a, b] of [[forward, from, to], [backward, to, from]]) {
+      if (!index.has(a)) index.set(a, new Map())
+      if (!index.get(a).has(b)) index.get(a).set(b, [])
+      if (edgeId) index.get(a).get(b).push(edgeId)
+    }
+  }
+  for (const [id, [from, to]] of ends) link(from, to, id)
+  const implied = usable && usable.views && Array.isArray(usable.views.implied) ? usable.views.implied : []
+  for (const pair of implied) {
+    if (Array.isArray(pair) && nodes.has(pair[0]) && nodes.has(pair[1])) link(pair[0], pair[1], null)
+  }
+
+  // What-if scenario: removed nodes, blocked edges and mitigated ids (module
+  // items such as threats). It outlives the view modes, like folding.
+  const scenario = { nodes: new Set(), edges: new Set(), mitigated: new Set() }
+  let scenarioSummary = null
+  // Nodes out of the picture: those removed, and those that need one (views.requires:
+  // an exploit needs its vulnerability, so patching the vulnerability removes it)
+  let removed = new Set()
+  const requires = usable && usable.views && usable.views.requires && typeof usable.views.requires === 'object' ? usable.views.requires : {}
+  function withDependents(ids) {
+    const out = new Set(ids)
+    let changed = true
+    while (changed) {
+      changed = false
+      for (const [id, needs] of Object.entries(requires)) {
+        if (!out.has(id) && nodes.has(id) && [].concat(needs).some((n) => out.has(n))) {
+          out.add(id)
+          changed = true
+        }
+      }
+    }
+    return out
+  }
+
+  function scenarioActive() {
+    return scenario.nodes.size > 0 || scenario.edges.size > 0 || scenario.mitigated.size > 0
+  }
+
+  /** The links out of (or into) a node: [other, edge ids], without what the scenario removes. */
+  function* links(id, direction, applyScenario = true) {
+    const index = direction === 'in' ? backward : forward
+    if (applyScenario && removed.has(id)) return
+    for (const [other, edgeIds] of index.get(id) || []) {
+      if (applyScenario) {
+        if (removed.has(other)) continue
+        // Blocking every drawn edge between the two cuts the link; implied links go with their nodes
+        if (edgeIds.length && edgeIds.every((e) => scenario.edges.has(e))) continue
+        yield [other, edgeIds.filter((e) => !scenario.edges.has(e))]
+      } else yield [other, edgeIds]
+    }
+  }
+
+  /** Breadth-first search along (out) or against (in) the links: hops per node, edges walked. */
+  function reachFrom(start, direction, depth, applyScenario = true) {
+    const hops = new Map([[start, 0]])
+    const walked = new Set()
+    let frontier = [start]
+    for (let d = 1; frontier.length && d <= depth; d++) {
+      const next = []
+      for (const id of frontier) {
+        for (const [other, edgeIds] of links(id, direction, applyScenario)) {
+          edgeIds.forEach((e) => walked.add(e))
+          if (!hops.has(other)) {
+            hops.set(other, d)
+            next.push(other)
+          }
+        }
+      }
+      frontier = next
+    }
+    return { hops, walked }
+  }
+
+  /**
+   * Simple paths from source to target along the links, as the library
+   * searches them (depth-first, no node twice, at most maxPaths paths of at
+   * most maxDepth nodes).
+   */
+  function pathsBetween(source, target, { maxPaths = MAX_PATHS, maxDepth = MAX_PATH_NODES } = {}, applyScenario = true) {
+    const found = []
+    if (!nodes.has(source) || !nodes.has(target)) return found
+    if (applyScenario && (removed.has(source) || removed.has(target))) return found
+    const stack = [[source, [source]]]
+    while (stack.length && found.length < maxPaths) {
+      const [current, path] = stack.pop()
+      if (path.length > maxDepth) continue
+      if (current === target) {
+        found.push(path)
+        continue
+      }
+      // Sorted like the library, so the same paths are found when maxPaths cuts the search short
+      const next = [...links(current, 'out', applyScenario)].map(([other]) => other).sort()
+      for (const other of next.reverse()) if (!path.includes(other)) stack.push([other, [...path, other]])
+    }
+    return found
+  }
+
+  // Threat models: every threat with its STRIDE letter and target (views.threats);
+  // a mitigated one leaves the STRIDE overlay, badges and counts
+  const threatItems = (usable && usable.views && Array.isArray(usable.views.threats) ? usable.views.threats : []).filter(
+    (t) => t && t.id != null && (nodes.has(t.ref) || edges.has(t.ref))
+  )
+  function openThreats(applyScenario = true) {
+    return threatItems.filter((t) => !applyScenario || !scenario.mitigated.has(String(t.id)))
+  }
+  /** views.stride as the open threats leave it (letters kept, so overlay keys stay). */
+  function strideNow() {
+    const out = {}
+    const original = (usable && usable.views && usable.views.stride) || {}
+    const open = openThreats()
+    for (const letter of Object.keys(original)) {
+      out[letter] = original[letter].filter((ref) => open.some((t) => t.category === letter && t.ref === ref))
+    }
+    return out
+  }
+
+  function edgeOut(id) {
+    const [from, to] = ends.get(id)
+    return scenario.edges.has(id) || removed.has(from) || removed.has(to)
+  }
+
+  /**
+   * Without / with the scenario: attack paths and source / target pairs
+   * still connected, nodes and zones reachable from the entry points, and
+   * inversions left.
+   */
+  function summarize() {
+    const views = (usable && usable.views) || {}
+    const pairs = (Array.isArray(views.attack_paths) ? views.attack_paths : [])
+      .filter((p) => p && nodes.has(p.source) && nodes.has(p.target))
+      .map((p) => [p.source, p.target])
+    const entries = [...new Set([...pairs.map(([source]) => source), ...(Array.isArray(views.entries) ? views.entries : [])])].filter((id) => nodes.has(id))
+    const side = (applyScenario) => {
+      let paths = 0
+      const open = []
+      for (const [source, target] of pairs) {
+        const n = pathsBetween(source, target, {}, applyScenario).length
+        paths += n
+        if (n) open.push(`${source}>${target}`)
+      }
+      const reached = new Set()
+      for (const id of entries) {
+        for (const other of reachFrom(id, 'out', Infinity, applyScenario).hops.keys()) if (!entries.includes(other)) reached.add(other)
+      }
+      // Zones (top-level groups) of the nodes reached
+      const zones = new Set()
+      for (const id of reached) {
+        const entry = usable && usable.nodes[id]
+        const chain = entry && entry.group ? ancestors(entry.group) : []
+        if (chain.length) zones.add(chain[chain.length - 1])
+      }
+      // Inversions left: their edge neither blocked nor gone with a removed node
+      const left = inversions.filter((id) => !applyScenario || !edgeOut(id))
+      return { paths, open, reached, zones: [...zones].sort(), inversions: left }
+    }
+    const threatCounts = (applyScenario) => {
+      const counts = {}
+      for (const t of openThreats(applyScenario)) counts[t.category] = (counts[t.category] || 0) + 1
+      return counts
+    }
+    const inversions = (Array.isArray(views.inversions) ? views.inversions : []).map((i) => i && i.id).filter((id) => edges.has(id))
+    const before = side(false)
+    const after = side(true)
+    const [byBefore, byAfter] = [threatCounts(false), threatCounts(true)]
+    return {
+      threats: {
+        before: openThreats(false).length,
+        after: openThreats(true).length,
+        byCategory: Object.fromEntries(Object.keys(byBefore).map((letter) => [letter, { before: byBefore[letter], after: byAfter[letter] || 0 }]))
+      },
+      inversions: { before: before.inversions.length, after: after.inversions.length },
+      zones: { before: before.zones, after: after.zones },
+      paths: { before: before.paths, after: after.paths },
+      pairs: { total: pairs.length, before: before.open.length, after: after.open.length },
+      // Source / target pairs the scenario cuts off completely
+      closed: before.open.filter((pair) => !after.open.includes(pair)).map((pair) => pair.split('>')),
+      reachable: { before: before.reached.size, after: after.reached.size },
+      entries
+    }
+  }
+
+  // Decorations painted in their own layers name their element
+  const badges = [...svg.querySelectorAll('g.usv-badge[data-ref]')]
+  const edgeLabels = [...svg.querySelectorAll('g.usv-edge-label[data-from][data-to]')]
+  const hitPaths = [...svg.querySelectorAll('.usv-hit')]
+  // Shared attack-tree rails list the edges they carry ("a>b c>d")
+  const rails = [...svg.querySelectorAll('g.usv-rail[data-edges]')].map((el) => ({
+    el,
+    ids: el
+      .getAttribute('data-edges')
+      .split(/\s+/)
+      .flatMap((pair) => edgesByPair.get(pair) || [])
+  }))
+
+  function ancestors(groupId) {
+    const out = []
+    const seen = new Set()
+    let g = groupId
+    while (g && !seen.has(g) && usable && usable.groups[g]) {
+      seen.add(g)
+      out.push(g)
+      g = usable.groups[g].parent
+    }
+    return out
+  }
+
+  /** A node's values for one filter dimension (strings). */
+  function valuesOf(id, name) {
+    const entry = usable ? usable.nodes[id] : null
+    const el = nodes.get(id)
+    if (name === 'kind') return [(entry && entry.kind) || el.getAttribute('data-kind') || '']
+    if (name === 'severity') return [(entry && entry.severity) || el.getAttribute('data-severity') || '']
+    if (name === 'group') return entry && entry.group ? ancestors(entry.group) : []
+    const value = entry && entry.facets ? entry.facets[name] : undefined
+    return value == null ? [] : [].concat(value).map(String)
+  }
+
+  function labelOf(id) {
+    const entry = usable ? usable.nodes[id] : null
+    return (entry && entry.label) || nodes.get(id).getAttribute('data-label') || id
+  }
+
+  function filtering() {
+    return view.query !== '' || Object.keys(view.filters).length > 0
+  }
+
+  /** Node ids matching the search text and every filter, in drawing order. */
+  function matching() {
+    const q = view.query.toLowerCase()
+    const out = []
+    for (const id of nodes.keys()) {
+      if (q && !labelOf(id).toLowerCase().includes(q) && !id.toLowerCase().includes(q)) continue
+      let ok = true
+      for (const [name, wanted] of Object.entries(view.filters)) {
+        if (!valuesOf(id, name).some((v) => wanted.has(v))) {
+          ok = false
+          break
+        }
+      }
+      if (ok) out.push(id)
+    }
+    return out
+  }
+
+  function neighbourhood(start, depth) {
+    const shown = new Set([start])
+    const lit = new Set()
+    let frontier = [start]
+    for (let d = 0; d < depth; d++) {
+      const next = []
+      for (const id of frontier) {
+        for (const [other, edgeId] of adjacency.get(id) || []) {
+          lit.add(edgeId)
+          if (!shown.has(other)) {
+            shown.add(other)
+            next.push(other)
+          }
+        }
+      }
+      frontier = next
+    }
+    return [shown, lit]
+  }
+
+  function pathEdges(path) {
+    const lit = new Set()
+    for (let i = 0; i + 1 < path.length; i++) {
+      for (const pair of [`${path[i]}>${path[i + 1]}`, `${path[i + 1]}>${path[i]}`]) {
+        for (const id of edgesByPair.get(pair) || []) lit.add(id)
+      }
+    }
+    return lit
+  }
+
+  /** Nodes, edges and badges of one overlay (a model view) for some of its keys. */
+  function overlayParts(name, keys) {
+    const data = name === 'stride' && threatItems.length ? strideNow() : usable && usable.views ? usable.views[name] : null
+    const out = { nodes: new Set(), edges: new Set(), badges: new Map() }
+    const add = (ref) => (edges.has(ref) ? out.edges : nodes.has(ref) ? out.nodes : null)?.add(ref)
+    // ownEdges: the item's own edges when parallel ones join the same nodes (MAESTRO chains)
+    const addPath = (ids, ownEdges = null) => {
+      const drawn = ids.filter((id) => nodes.has(id))
+      drawn.forEach((id) => out.nodes.add(id))
+      const lit = Array.isArray(ownEdges) ? ownEdges.filter((id) => edges.has(id)) : pathEdges(drawn)
+      lit.forEach((id) => out.edges.add(id))
+    }
+    if (Array.isArray(data)) {
+      for (const item of data) {
+        if (Array.isArray(item)) addPath([...item, item[0]]) // a cycle closes on itself
+        else if (item && Array.isArray(item.path)) {
+          if (keys.length && !keys.includes(item.id)) continue
+          addPath(item.path, item.edges)
+        } else if (item && item.id) {
+          add(item.id)
+          if (typeof item.score === 'number' && nodes.has(item.id)) out.badges.set(item.id, String(item.score))
+        }
+      }
+    } else if (data && typeof data === 'object') {
+      for (const key of keys.length ? keys : Object.keys(data)) {
+        for (const ref of data[key] || []) {
+          add(ref)
+          // STRIDE: each node lists the selected letters it carries
+          if (name === 'stride' && nodes.has(ref)) out.badges.set(ref, `${out.badges.get(ref) || ''}${key}`)
+        }
+      }
+    }
+    return out
+  }
+
+  /** Nodes hidden by collapsing: every parent hidden or collapsed (a shared child stays while one parent is open). */
+  function hiddenNodes() {
+    const hidden = new Set()
+    if (!collapsed.size) return hidden
+    let changed = true
+    while (changed) {
+      changed = false
+      for (const id of nodes.keys()) {
+        if (hidden.has(id)) continue
+        const ps = parents.get(id)
+        if (ps && ps.size && [...ps].every((p) => hidden.has(p) || collapsed.has(p))) {
+          hidden.add(id)
+          changed = true
+        }
+      }
+    }
+    return hidden
+  }
+
+  function foldedUnder(id, hidden) {
+    const seen = new Set()
+    const stack = [...(children.get(id) || [])]
+    while (stack.length) {
+      const c = stack.pop()
+      if (seen.has(c) || !hidden.has(c)) continue
+      seen.add(c)
+      stack.push(...(children.get(c) || []))
+    }
+    return seen.size
+  }
+
+  let lastBadges = {}
+
+  function state() {
+    return {
+      query: view.query,
+      filters: Object.fromEntries(Object.entries(view.filters).map(([k, v]) => [k, [...v]])),
+      focus: view.focus,
+      depth: view.depth,
+      path: view.path ? [...view.path] : null,
+      reach: view.reach ? { ...view.reach, hops: Object.fromEntries(reachFrom(view.reach.id, view.reach.direction, view.reach.depth).hops) } : null,
+      overlay: view.overlay ? { name: view.overlay.name, keys: [...view.overlay.keys] } : null,
+      collapsed: [...collapsed],
+      whatIf: scenarioActive()
+        ? {
+            removeNodes: [...scenario.nodes],
+            removeEdges: [...scenario.edges],
+            mitigate: [...scenario.mitigated],
+            alsoRemoved: [...removed].filter((id) => !scenario.nodes.has(id)),
+            summary: scenarioSummary
+          }
+        : null,
+      badges: { ...lastBadges },
+      matches: filtering() ? matching() : null
+    }
+  }
+
+  // Runtime badges (overlay values, "+N" on folded nodes), placed from each node's box
+  let badgeLayer = null
+  function drawBadges(entries) {
+    if (badgeLayer) badgeLayer.remove()
+    badgeLayer = null
+    if (!entries.size) return
+    badgeLayer = layer('badges')
+    for (const [id, text] of entries) {
+      const el = nodes.get(id)
+      if (!el || typeof el.getBBox !== 'function') continue
+      let box
+      try {
+        box = el.getBBox()
+      } catch {
+        continue
+      }
+      const g = document.createElementNS(SVG_NS, 'g')
+      g.setAttribute('class', 'usv-ov-badge')
+      g.setAttribute('data-ref', id)
+      const width = 8 + 6.5 * text.length
+      const rect = document.createElementNS(SVG_NS, 'rect')
+      rect.setAttribute('x', String(box.x - width / 2 + 4))
+      rect.setAttribute('y', String(box.y - 9))
+      rect.setAttribute('width', String(width))
+      rect.setAttribute('height', '16')
+      rect.setAttribute('rx', '8')
+      const label = document.createElementNS(SVG_NS, 'text')
+      label.setAttribute('x', String(box.x + 4))
+      label.setAttribute('y', String(box.y + 3))
+      label.setAttribute('text-anchor', 'middle')
+      label.textContent = text
+      g.append(rect, label)
+      badgeLayer.appendChild(g)
+    }
+  }
+
+  // Removed nodes are struck through (a runtime line across the node's box)
+  let strikeLayer = null
+  function drawStrikes() {
+    if (strikeLayer) strikeLayer.remove()
+    strikeLayer = null
+    if (!removed.size) return
+    strikeLayer = layer('whatif')
+    for (const id of removed) {
+      const el = nodes.get(id)
+      if (!el || typeof el.getBBox !== 'function') continue
+      let box
+      try {
+        box = el.getBBox()
+      } catch {
+        continue
+      }
+      const line = document.createElementNS(SVG_NS, 'line')
+      line.setAttribute('class', 'usv-strike')
+      line.setAttribute('data-ref', id)
+      line.setAttribute('x1', String(box.x - 2))
+      line.setAttribute('y1', String(box.y + box.height / 2))
+      line.setAttribute('x2', String(box.x + box.width + 2))
+      line.setAttribute('y2', String(box.y + box.height / 2))
+      strikeLayer.appendChild(line)
+    }
+  }
+
+  function apply() {
+    let shown = null // nodes left undimmed (null: everything)
+    let lit = null // nodes highlighted
+    let litEdges = null // edges highlighted (null: follow their ends)
+    let overlayBadges = new Map()
+    const hidden = hiddenNodes()
+    if (view.path) {
+      shown = new Set(view.path)
+      lit = shown
+      litEdges = pathEdges(view.path)
+    } else if (view.reach) {
+      const { hops, walked } = reachFrom(view.reach.id, view.reach.direction, view.reach.depth)
+      shown = new Set(hops.keys())
+      lit = shown
+      litEdges = walked
+      // Hop counts on every node reached
+      for (const [id, n] of hops) if (n > 0) overlayBadges.set(id, String(n))
+    } else if (view.focus) {
+      ;[shown, litEdges] = neighbourhood(view.focus, view.depth)
+      lit = shown
+    } else if (view.overlay) {
+      const parts = overlayParts(view.overlay.name, view.overlay.keys)
+      shown = new Set(parts.nodes)
+      for (const id of parts.edges) ends.get(id).forEach((n) => shown.add(n))
+      lit = parts.nodes
+      litEdges = parts.edges.size ? parts.edges : null
+      overlayBadges = parts.badges
+    } else if (filtering()) {
+      shown = new Set(matching())
+      lit = view.query ? shown : null
+    }
+    for (const [id, el] of nodes) {
+      el.classList.toggle('usv-removed', removed.has(id))
+      el.classList.toggle('usv-hidden', hidden.has(id))
+      el.classList.toggle('usv-dim', shown !== null && !shown.has(id))
+      el.classList.toggle('usv-hl', lit !== null && lit.has(id))
+    }
+    const edgeOn = new Map()
+    const edgeHidden = new Map()
+    for (const [id, el] of edges) {
+      const [from, to] = ends.get(id)
+      const gone = hidden.has(from) || hidden.has(to) || collapsed.has(from)
+      const on = litEdges ? litEdges.has(id) : shown === null || (shown.has(from) && shown.has(to))
+      edgeOn.set(id, on)
+      edgeHidden.set(id, gone)
+      el.classList.toggle('usv-removed', scenario.edges.has(id) || removed.has(from) || removed.has(to))
+      el.classList.toggle('usv-hidden', gone)
+      el.classList.toggle('usv-dim', !on)
+      el.classList.toggle('usv-hl', !!litEdges && litEdges.has(id))
+    }
+    for (const hit of hitPaths) hit.classList.toggle('usv-hidden', !!edgeHidden.get(hit.getAttribute('data-edge-ref')))
+    // A shared rail dims (hides) only when every edge it carries does, lights when any does
+    const edgeRemoved = (id) => edges.get(id).classList.contains('usv-removed')
+    for (const rail of rails) {
+      rail.el.classList.toggle('usv-removed', rail.ids.length > 0 && rail.ids.every(edgeRemoved))
+      rail.el.classList.toggle('usv-hidden', rail.ids.length > 0 && rail.ids.every((id) => edgeHidden.get(id)))
+      rail.el.classList.toggle('usv-dim', rail.ids.length > 0 && rail.ids.every((id) => !edgeOn.get(id)))
+      rail.el.classList.toggle('usv-hl', !!litEdges && rail.ids.some((id) => litEdges.has(id)))
+    }
+    // Badges follow their node, edge labels their edge(s)
+    for (const el of badges) {
+      const id = el.getAttribute('data-ref')
+      el.classList.toggle('usv-hidden', hidden.has(id))
+      el.classList.toggle('usv-dim', shown !== null && !shown.has(id))
+    }
+    for (const el of edgeLabels) {
+      const ids = edgesByPair.get(`${el.getAttribute('data-from')}>${el.getAttribute('data-to')}`) || []
+      el.classList.toggle('usv-hidden', ids.length > 0 && ids.every((id) => edgeHidden.get(id)))
+      el.classList.toggle('usv-dim', ids.length > 0 && ids.every((id) => !edgeOn.get(id)))
+      el.classList.toggle('usv-removed', ids.length > 0 && ids.every(edgeRemoved))
+    }
+    // A group dims when none of its (nested) members is shown
+    if (usable) {
+      const live = new Set()
+      if (shown !== null) {
+        for (const id of shown) {
+          const entry = usable.nodes[id]
+          if (entry && entry.group) for (const g of ancestors(entry.group)) live.add(g)
+        }
+      }
+      for (const [id, el] of groups) el.classList.toggle('usv-dim', shown !== null && !live.has(id))
+    }
+    svg.classList.toggle('usv-filtered', shown !== null)
+    // Overlay values, and "+N" on folded nodes
+    const runtimeBadges = new Map(overlayBadges)
+    for (const id of collapsed) {
+      const n = foldedUnder(id, hidden)
+      if (n && !hidden.has(id)) runtimeBadges.set(id, `+${n}`)
+    }
+    lastBadges = Object.fromEntries(runtimeBadges)
+    drawBadges(runtimeBadges)
+    drawStrikes()
+    emit('view', state())
+  }
+
+  // ------------------------------------------------------------- keyboard
+  // The picture is one tab stop; arrows move a focus ring between nodes by
+  // position, Enter / Space select, Escape clears. Each node gets an
+  // accessible name; UIs announce the 'focus' event in an aria-live region.
+
+  let focused = null
+  const title = (usable && usable.title) || svg.getAttribute('data-usv-module') || 'diagram'
+  const savedA11y = { tabindex: svg.getAttribute('tabindex'), role: svg.getAttribute('role'), label: svg.getAttribute('aria-label') }
+  if (keyboard) {
+    svg.setAttribute('tabindex', '0')
+    svg.setAttribute('role', 'application')
+    svg.setAttribute('aria-label', `${title}: interactive diagram. Arrow keys move between nodes, Enter selects, Escape clears.`)
+    for (const [id, el] of nodes) {
+      const entry = usable ? usable.nodes[id] : null
+      const parts = [labelOf(id), (entry && entry.kind) || el.getAttribute('data-kind'), entry && entry.severity]
+      el.setAttribute('aria-label', parts.filter(Boolean).join(', '))
+    }
+  }
+
+  function centre(id) {
+    const el = nodes.get(id)
+    if (typeof el.getBBox !== 'function') return null
+    try {
+      const b = el.getBBox()
+      return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
+    } catch {
+      return null
+    }
+  }
+
+  /** The nearest visible node in a direction (drawing order when there is no layout, e.g. jsdom). */
+  function step(from, key) {
+    const order = [...nodes.keys()].filter((id) => !nodes.get(id).classList.contains('usv-hidden'))
+    if (!order.length) return null
+    if (!from || !order.includes(from)) return order[0]
+    if (key === 'Home') return order[0]
+    if (key === 'End') return order[order.length - 1]
+    const here = centre(from)
+    if (!here) {
+      const i = order.indexOf(from) + (key === 'ArrowRight' || key === 'ArrowDown' ? 1 : -1)
+      return order[Math.min(order.length - 1, Math.max(0, i))]
+    }
+    const [dx, dy] = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[key]
+    let best = null
+    let bestScore = Infinity
+    for (const id of order) {
+      if (id === from) continue
+      const c = centre(id)
+      if (!c) continue
+      const ax = c.x - here.x
+      const ay = c.y - here.y
+      const along = ax * dx + ay * dy
+      if (along <= 0) continue
+      const across = Math.abs(ax * dy - ay * dx)
+      const score = along + 2 * across // prefer straight ahead
+      if (score < bestScore) {
+        bestScore = score
+        best = id
+      }
+    }
+    return best || from
+  }
+
+  function setFocus(id) {
+    if (focused) mark({ type: 'node', id: focused }, 'usv-focus', false)
+    focused = id
+    if (focused) mark({ type: 'node', id: focused }, 'usv-focus', true)
+    emit('focus', focused ? { type: 'node', id: focused } : null, focused ? nodes.get(focused).getAttribute('aria-label') : '')
+  }
+
+  function onKey(event) {
+    const key = event.key
+    if (['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'Home', 'End'].includes(key)) {
+      event.preventDefault()
+      setFocus(step(focused, key))
+    } else if ((key === 'Enter' || key === ' ') && focused) {
+      event.preventDefault()
+      select({ type: 'node', id: focused })
+    } else if (key === 'Escape') {
+      select(null)
+    }
+  }
+  if (keyboard) svg.addEventListener('keydown', onKey)
+
+  svg.addEventListener('click', onClick)
+  svg.addEventListener('pointerover', onOver)
+  svg.addEventListener('pointermove', onMove)
+  svg.addEventListener('pointerleave', onLeave)
+  svg.classList.add('usv-interactive')
+
+  return {
+    /** The model in use (null when view-only). */
+    model: usable,
+    /** True when the model's version is not one this core understands. */
+    viewOnly: !usable,
+
+    get selected() {
+      return selected
+    },
+
+    /** Select a {type, id} ref (null clears). Unknown refs clear. */
+    select,
+    clear() {
+      select(null)
+    },
+
+    /** The drawn element of a ref. */
+    element,
+
+    /** The model entry (node / edge / group) of a ref, or null. */
+    lookup(r) {
+      if (!r || !usable) return null
+      if (r.type === 'node') return usable.nodes[r.id] || null
+      if (r.type === 'group') return usable.groups[r.id] || null
+      return usable.edges.find((e) => e.id === r.id) || null
+    },
+
+    /** Display-ready details of a ref for tooltips / panels (see describe()). */
+    describe(r) {
+      return describe(usable, r)
+    },
+
+    /** Search labels and ids (case-insensitive substring; '' clears). Returns the matching node ids. */
+    search(text) {
+      view.query = String(text || '').trim()
+      view.focus = null
+      view.path = null
+      view.overlay = null
+      view.reach = null
+      apply()
+      return state().matches || []
+    },
+
+    /** Filter one dimension (kind, severity, group, or a model facet) to some values; empty/null clears it. */
+    filter(name, values) {
+      const wanted = new Set([].concat(values || []).map(String))
+      if (wanted.size) view.filters[name] = wanted
+      else delete view.filters[name]
+      view.focus = null
+      view.path = null
+      view.overlay = null
+      view.reach = null
+      apply()
+      return state().matches || []
+    },
+
+    /** Focus a node and its neighbours up to `depth` hops (null clears). */
+    neighbours(id, { depth = 1 } = {}) {
+      view.focus = id && nodes.has(id) ? id : null
+      view.depth = Math.max(1, depth)
+      view.path = null
+      view.reach = null
+      apply()
+    },
+
+    /**
+     * Show what a node reaches ('out') or what reaches it ('in'), following
+     * the links in their direction, with hop counts (null clears). Returns
+     * {node id: hops}.
+     */
+    reach(id, { direction = 'out', depth = Infinity } = {}) {
+      view.reach = id && nodes.has(id) ? { id, direction: direction === 'in' ? 'in' : 'out', depth: Math.max(1, depth) } : null
+      view.focus = null
+      view.path = null
+      view.overlay = null
+      apply()
+      return view.reach ? Object.fromEntries(reachFrom(view.reach.id, view.reach.direction, view.reach.depth).hops) : {}
+    },
+
+    /** Nodes a node has links to ('out') or from ('in'), drawn or implied: whether reach() has anything to show. */
+    canReach(id, direction = 'out') {
+      const index = direction === 'in' ? backward : forward
+      return !!index.get(id) && index.get(id).size > 0
+    },
+
+    /**
+     * Set the what-if scenario (null clears it): nodes removed (patched,
+     * taken offline), edges blocked, ids mitigated (module items such as
+     * threats). Reachability and findPaths() follow it; removed elements
+     * are struck through. Returns the summary: attack paths and reachable
+     * source / target pairs before -> after, the pairs cut off, and nodes
+     * reachable from the entry points before -> after.
+     */
+    whatIf(next) {
+      const { removeNodes = [], removeEdges = [], mitigate = [] } = next || {}
+      scenario.nodes = new Set([].concat(removeNodes).filter((id) => nodes.has(id)))
+      scenario.edges = new Set([].concat(removeEdges).filter((id) => edges.has(id)))
+      scenario.mitigated = new Set([].concat(mitigate).map(String))
+      removed = withDependents(scenario.nodes)
+      scenarioSummary = scenarioActive() ? summarize() : null
+      apply()
+      return scenarioSummary
+    },
+
+    /**
+     * The what-if action the module offers on an element ('Mark patched',
+     * 'Block'...), or null. toggleWhatIf() adds it to / takes it out of
+     * the scenario.
+     */
+    whatIfAction(r) {
+      if (!r || !usable) return null
+      const actions = WHAT_IF_ACTIONS[usable.module] || {}
+      if (r.type === 'edge') return edges.has(r.id) ? actions.edge || null : null
+      if (r.type !== 'node' || !nodes.has(r.id)) return null
+      return (actions.node || {})[valuesOf(r.id, 'kind')[0]] || null
+    },
+    /** Whether an element is in the scenario: 'removed' (chosen), 'dependent' (needs a removed one) or null. */
+    whatIfState(r) {
+      if (!r) return null
+      if (r.type === 'edge') return scenario.edges.has(r.id) ? 'removed' : null
+      if (scenario.nodes.has(r.id)) return 'removed'
+      return removed.has(r.id) ? 'dependent' : null
+    },
+    toggleWhatIf(r) {
+      if (!this.whatIfAction(r)) return scenarioSummary
+      const key = r.type === 'edge' ? 'edges' : 'nodes'
+      const next = new Set(scenario[key])
+      if (next.has(r.id)) next.delete(r.id)
+      else next.add(r.id)
+      return this.whatIf({
+        removeNodes: key === 'nodes' ? [...next] : [...scenario.nodes],
+        removeEdges: key === 'edges' ? [...next] : [...scenario.edges],
+        mitigate: [...scenario.mitigated]
+      })
+    },
+
+    /** Threats on an element (threat models), in the order of its "Threats" list: [{id, category, cvss, mitigated}]. */
+    threatsOf(r) {
+      if (!r) return []
+      return threatItems
+        .filter((t) => t.ref === r.id && (r.type === 'edge' ? edges.has(r.id) : nodes.has(r.id)))
+        .map((t) => ({ id: String(t.id), category: t.category, cvss: typeof t.cvss === 'number' ? t.cvss : null, mitigated: scenario.mitigated.has(String(t.id)) }))
+    },
+    /** Mark a threat mitigated in the scenario, or take the mark back. */
+    toggleMitigated(id) {
+      const next = new Set(scenario.mitigated)
+      if (next.has(String(id))) next.delete(String(id))
+      else if (threatItems.some((t) => String(t.id) === String(id))) next.add(String(id))
+      else return scenarioSummary
+      return this.whatIf({ removeNodes: [...scenario.nodes], removeEdges: [...scenario.edges], mitigate: [...next] })
+    },
+
+    /** Simple paths from source to target under the scenario, within the library's limits. */
+    findPaths(source, target, options = {}) {
+      return pathsBetween(source, target, options)
+    },
+
+    /** Highlight a path given as node ids (null clears). */
+    showPath(ids) {
+      const path = (ids || []).filter((id) => nodes.has(id))
+      view.path = path.length ? path : null
+      view.focus = null
+      view.reach = null
+      apply()
+    },
+
+    /** Model views that can be shown as overlays: [{name, title, keys}] (keys empty: on / off). */
+    overlays() {
+      if (!usable || !usable.views) return []
+      return Object.entries(usable.views)
+        .filter(([name, data]) => !NOT_OVERLAYS.has(name) && data && (Array.isArray(data) ? data.length : Object.keys(data).length))
+        .map(([name, data]) => ({
+          name,
+          title: OVERLAY_TITLES[name] || name,
+          keys: Array.isArray(data)
+            ? data.filter((item) => item && Array.isArray(item.path)).map((item) => item.id)
+            : Object.keys(data)
+        }))
+    },
+
+    /** Show an overlay for some of its keys (all when empty); a null name clears it. */
+    overlay(name, keys = []) {
+      view.overlay = name ? { name, keys: [].concat(keys || []).map(String) } : null
+      view.focus = null
+      view.path = null
+      view.reach = null
+      apply()
+    },
+
+    /** Fold / unfold a node's subtree (nodes reached only through it hide; layout never moves). */
+    collapse(id) {
+      if (nodes.has(id) && children.has(id)) collapsed.add(id)
+      apply()
+    },
+    expand(id) {
+      collapsed.delete(id)
+      apply()
+    },
+    toggleCollapse(id) {
+      if (collapsed.has(id)) collapsed.delete(id)
+      else if (nodes.has(id) && children.has(id)) collapsed.add(id)
+      apply()
+    },
+    /** True when a node has children to fold. */
+    canCollapse(id) {
+      return children.has(id) && children.get(id).size > 0
+    },
+    /** Fold every node at `depth` hops below the roots (1: the roots' children). */
+    collapseToDepth(depth) {
+      collapsed.clear()
+      let level = [...nodes.keys()].filter((id) => !(parents.get(id) || new Set()).size)
+      const seen = new Set(level)
+      for (let d = 0; d < depth && level.length; d++) {
+        const next = []
+        for (const id of level) {
+          for (const c of children.get(id) || []) {
+            if (!seen.has(c)) {
+              seen.add(c)
+              next.push(c)
+            }
+          }
+        }
+        level = next
+      }
+      for (const id of level) if (children.has(id)) collapsed.add(id)
+      apply()
+    },
+    expandAll() {
+      collapsed.clear()
+      apply()
+    },
+
+    /** Clear search, filters, neighbour focus, path and overlay (selection, folding and the what-if scenario are kept). */
+    reset() {
+      view.query = ''
+      view.filters = {}
+      view.focus = null
+      view.path = null
+      view.overlay = null
+      view.reach = null
+      apply()
+    },
+
+    /** Current search, filters, focus, path and matching node ids. */
+    state,
+
+    /** The node the keyboard focus ring is on (id or null). */
+    get focused() {
+      return focused
+    },
+
+    /** Subscribe to 'select' (ref|null), 'hover' (ref|null, {clientX, clientY}), 'view' (state) or 'focus' (ref|null, accessible name); returns unsubscribe. */
+    on(name, fn) {
+      listeners[name].add(fn)
+      return () => listeners[name].delete(fn)
+    },
+
+    /** Remove listeners, classes and runtime layers. */
+    destroy() {
+      svg.removeEventListener('click', onClick)
+      svg.removeEventListener('pointerover', onOver)
+      svg.removeEventListener('pointermove', onMove)
+      svg.removeEventListener('pointerleave', onLeave)
+      svg.removeEventListener('keydown', onKey)
+      if (focused) mark({ type: 'node', id: focused }, 'usv-focus', false)
+      if (keyboard) {
+        for (const [name, value] of [['tabindex', savedA11y.tabindex], ['role', savedA11y.role], ['aria-label', savedA11y.label]]) {
+          if (value === null) svg.removeAttribute(name)
+          else svg.setAttribute(name, value)
+        }
+        for (const el of nodes.values()) el.removeAttribute('aria-label')
+      }
+      mark(selected, 'usv-selected', false)
+      mark(hovered, 'usv-hover', false)
+      for (const el of svg.querySelectorAll('.usv-dim, .usv-hl, .usv-hidden, .usv-removed')) {
+        el.classList.remove('usv-dim', 'usv-hl', 'usv-hidden', 'usv-removed')
+      }
+      svg.classList.remove('usv-interactive', 'usv-has-selection', 'usv-filtered')
+      for (const g of runtime) g.remove()
+      runtime.length = 0
+      for (const set of Object.values(listeners)) set.clear()
+    }
+  }
+}
+
+/**
+ * Display-ready details of a drawn element: plain strings and arrays only,
+ * for the UI to set as text (never as HTML).
+ *
+ * @returns {{type, id, title, kind, severity, cvss, group, description, fields, lists, tags, facets, from, to}|null}
+ */
+export function describe(model, r) {
+  if (!model || !r) return null
+  let entry = null
+  if (r.type === 'node') entry = model.nodes[r.id]
+  else if (r.type === 'group') entry = model.groups[r.id]
+  else entry = model.edges.find((e) => e.id === r.id)
+  if (!entry) return null
+
+  const label = (id) => (model.nodes[id] && model.nodes[id].label) || id
+  const link = (id) => ({ id, label: label(id) })
+  let title = entry.label || r.id
+  if (r.type === 'edge' && !entry.label) title = `${label(entry.from)} → ${label(entry.to)}`
+
+  // Cross-references the UI can follow: a node's neighbours, its group, a group's members
+  const connections = { to: [], from: [] }
+  if (r.type === 'node') {
+    const seen = { to: new Set(), from: new Set() }
+    for (const e of model.edges) {
+      if (e.from === r.id && e.to !== r.id && !seen.to.has(e.to)) {
+        seen.to.add(e.to)
+        connections.to.push(link(e.to))
+      }
+      if (e.to === r.id && e.from !== r.id && !seen.from.has(e.from)) {
+        seen.from.add(e.from)
+        connections.from.push(link(e.from))
+      }
+    }
+  }
+  return {
+    type: r.type,
+    id: r.id,
+    title: String(title),
+    kind: entry.kind || '',
+    severity: entry.severity || null,
+    cvss: typeof entry.cvss === 'number' ? entry.cvss : null,
+    group: entry.group ? (model.groups[entry.group] || {}).label || entry.group : null,
+    description: entry.description || null,
+    fields: (entry.fields || []).map((f) => ({ label: String(f.label), value: String(f.value) })),
+    lists: (entry.lists || []).map((l) => ({ label: String(l.label), items: l.items.map(String) })),
+    tags: (entry.tags || []).map(String),
+    facets: { ...(entry.facets || {}) },
+    from: r.type === 'edge' ? label(entry.from) : null,
+    to: r.type === 'edge' ? label(entry.to) : null,
+    members: r.type === 'group' ? (entry.members || []).length : null,
+    // ids to follow (select + centre)
+    fromId: r.type === 'edge' ? entry.from : null,
+    toId: r.type === 'edge' ? entry.to : null,
+    groupId: entry.group || null,
+    memberList: r.type === 'group' ? (entry.members || []).map(link) : [],
+    connections
+  }
+}
+
+// Security identifiers in text, linked to their reference pages (ATLAS before ATT&CK: AML.T0051 is not T0051)
+const REF_PATTERN = /\b(AML\.T\d{4}(?:\.\d{3})?)|\b(CVE-\d{4}-\d{4,})\b|\b(CWE-\d+)\b|\b(T\d{4}(?:\.\d{3})?)\b/g
+
+function refUrl(atlas, cve, cwe, attack) {
+  if (atlas) return `https://atlas.mitre.org/techniques/${atlas}`
+  if (cve) return `https://nvd.nist.gov/vuln/detail/${cve}`
+  if (cwe) return `https://cwe.mitre.org/data/definitions/${cwe.slice(4)}.html`
+  const [technique, sub] = attack.split('.')
+  return `https://attack.mitre.org/techniques/${technique}/${sub ? `${sub}/` : ''}`
+}
+
+/**
+ * Engagements [IV7.11]: where else an element appears, from the engagement's
+ * shared links ([{key, kind, value, refs: [{picture, type, id}]}]).
+ *
+ * @returns {{picture: string, type: string, id: string, reasons: string[]}[]} one entry per other element
+ */
+export function crossReferences(links, picture, r) {
+  if (!Array.isArray(links) || !r) return []
+  const out = new Map()
+  for (const link of links) {
+    if (!link || !Array.isArray(link.refs)) continue
+    if (!link.refs.some((x) => x.picture === picture && x.id === r.id && x.type === r.type)) continue
+    for (const x of link.refs) {
+      if (x.picture === picture) continue
+      const key = `${x.picture}/${x.type}/${x.id}`
+      if (!out.has(key)) out.set(key, { picture: x.picture, type: x.type, id: x.id, reasons: [] })
+      const reason = link.kind === 'label' ? 'same name' : link.value
+      if (!out.get(key).reasons.includes(reason)) out.get(key).reasons.push(reason)
+    }
+  }
+  return [...out.values()]
+}
+
+/**
+ * Split text into parts, linking CVE, CWE, MITRE ATT&CK and ATLAS identifiers.
+ * The UI sets each part as text (an <a> for linked ones): nothing is parsed as HTML.
+ *
+ * @returns {{text: string, href?: string}[]}
+ */
+export function linkify(text) {
+  const value = String(text)
+  const parts = []
+  let last = 0
+  for (const match of value.matchAll(REF_PATTERN)) {
+    if (match.index > last) parts.push({ text: value.slice(last, match.index) })
+    parts.push({ text: match[0], href: refUrl(match[1], match[2], match[3], match[4]) })
+    last = match.index + match[0].length
+  }
+  if (last < value.length || !parts.length) parts.push({ text: value.slice(last) })
+  return parts
+}
+
+/** http(s) links only: anything else (javascript:, data:, relative) is shown as text. */
+export function safeHref(value) {
+  try {
+    const url = new URL(String(value))
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null
+  } catch {
+    return null
+  }
+}
+
+/** Read a deep link: "#node=<id>" and/or "#path=<id>,<id>,..." (ids as drawn). */
+export function parseHash(hash) {
+  const params = new URLSearchParams(String(hash || '').replace(/^#/, ''))
+  const path = (params.get('path') || '').split(',').filter(Boolean)
+  // whatif=n:<node>,e:<edge>,m:<threat> (each id percent-encoded)
+  let whatIf = null
+  for (const item of (params.get('whatif') || '').split(',').filter(Boolean)) {
+    const key = { n: 'removeNodes', e: 'removeEdges', m: 'mitigate' }[item.slice(0, 1)]
+    if (!key || item[1] !== ':') continue
+    let id
+    try {
+      id = decodeURIComponent(item.slice(2))
+    } catch {
+      continue
+    }
+    whatIf = whatIf || { removeNodes: [], removeEdges: [], mitigate: [] }
+    whatIf[key].push(id)
+  }
+  return { node: params.get('node') || null, path: path.length ? path : null, whatIf }
+}
+
+/** Write a deep link for a selected node, a path and / or a what-if scenario. */
+export function formatHash({ node = null, path = null, whatIf = null } = {}) {
+  const params = new URLSearchParams()
+  if (node) params.set('node', node)
+  if (path && path.length) params.set('path', path.join(','))
+  if (whatIf) {
+    const items = [
+      ...(whatIf.removeNodes || []).map((id) => `n:${encodeURIComponent(id)}`),
+      ...(whatIf.removeEdges || []).map((id) => `e:${encodeURIComponent(id)}`),
+      ...(whatIf.mitigate || []).map((id) => `m:${encodeURIComponent(id)}`)
+    ]
+    if (items.length) params.set('whatif', items.join(','))
+  }
+  const text = params.toString()
+  return text ? `#${text}` : ''
+}
+
+/*
+ * VULNEX -Universal Security Visualization Library-
+ *
+ * File: usv_page.js
+ * Author: Simon Roses Femerling
+ * Created: 2026-11-26
+ * Last Modified: 2026-11-26
+ * Version: 0.7.0
+ * License: Apache-2.0
+ * Copyright (c) 2026 VULNEX. All rights reserved.
+ * https://www.vulnex.com
+ *
+ * Page UI of the interactive HTML export [IV4.2]: the web app's interactive
+ * view without Vue. html_export.py inlines usv_interactive.js and this file
+ * as one module script (the import line below is dropped there) under a
+ * CSP that allows only that script. Everything from the model is set as
+ * text (textContent); only http(s) values become links.
+ */
+
+
+const STRIDE_TITLES = {
+  S: 'Spoofing',
+  T: 'Tampering',
+  R: 'Repudiation',
+  I: 'Information disclosure',
+  D: 'Denial of service',
+  E: 'Elevation of privilege'
+}
+const METRIC_LABELS = {
+  time_to_detect_min: 'Time to detect',
+  time_to_contain_min: 'Time to contain',
+  time_to_resolve_min: 'Time to resolve'
+}
+const FACET_TITLES = { kind: 'Kind', severity: 'Severity', group: 'Group' }
+
+/** Create an element with a class and optional text (always text, never HTML). */
+function el(tag, cls, text) {
+  const node = document.createElement(tag)
+  if (cls) node.className = cls
+  if (text !== undefined && text !== null) node.textContent = String(text)
+  return node
+}
+
+function button(text, onClick, cls = 'btn') {
+  const b = el('button', cls, text)
+  b.type = 'button'
+  b.addEventListener('click', onClick)
+  return b
+}
+
+/** Text with CVE / CWE / ATT&CK / ATLAS ids linked (each part set as text). */
+function linked(tag, cls, text) {
+  const node = el(tag, cls)
+  const whole = safeHref(text)
+  const parts = whole ? [{ text, href: whole }] : linkify(text)
+  for (const part of parts) {
+    if (!part.href) {
+      node.append(document.createTextNode(part.text))
+      continue
+    }
+    const a = el('a', null, part.text)
+    a.href = part.href
+    a.target = '_blank'
+    a.rel = 'noopener noreferrer'
+    node.append(a)
+  }
+  return node
+}
+
+function duration(minutes) {
+  const m = Math.round(minutes)
+  if (m < 60) return `${m}m`
+  const h = Math.floor(m / 60)
+  return h < 48 ? `${h}h ${m % 60}m` : `${Math.floor(h / 24)}d ${h % 24}h`
+}
+
+/**
+ * Mount the page UI.
+ *
+ * @param {object} parts - {stage, viewport, bar, details, tip, model}
+ * @returns {object} the core controller (for tests)
+ */
+/**
+ * Mount the page UI on a picture. Options for pages holding several pictures
+ * (engagements): hashPrefix ("picture=x&") goes before this picture's link
+ * state; alsoIn(ref) lists the same thing in other pictures, as
+ * [{text, title, go()}]. The returned controller also has follow(ref)
+ * (select and show) and unmount() (remove listeners and the UI).
+ */
+export function mountPage({ stage, viewport, bar, details, tip, model, findings = null, hashPrefix = '', alsoIn = null }) {
+  const svg = stage.querySelector('svg')
+  const ctl = attach(svg, model)
+  // Listeners on elements that outlive this picture go when it is unmounted
+  const lifetime = new AbortController()
+  const signal = lifetime.signal
+  const isTree = svg.getAttribute('data-usv-module') === 'attacktrees'
+
+  // ------------------------------------------------------------ zoom / pan
+  const zoom = { k: 1, x: 0, y: 0 }
+  let drag = null
+  let dragMoved = false
+  const applyZoom = () => {
+    stage.style.transform = `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.k})`
+  }
+  const zoomBy = (f) => {
+    zoom.k = Math.min(5, Math.max(0.25, zoom.k * f))
+    applyZoom()
+  }
+  viewport.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault()
+      zoomBy(e.deltaY > 0 ? 0.9 : 1.1)
+    },
+    { passive: false, signal }
+  )
+  viewport.addEventListener(
+    'mousedown',
+    (e) => {
+      drag = { x: e.clientX - zoom.x, y: e.clientY - zoom.y, sx: e.clientX, sy: e.clientY }
+      dragMoved = false
+    },
+    { signal }
+  )
+  window.addEventListener(
+    'mousemove',
+    (e) => {
+      if (!drag) return
+      if (Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) > 3) dragMoved = true
+      zoom.x = e.clientX - drag.x
+      zoom.y = e.clientY - drag.y
+      applyZoom()
+    },
+    { signal }
+  )
+  window.addEventListener(
+    'mouseup',
+    () => {
+      drag = null
+    },
+    { signal }
+  )
+  // The click that ends a pan is not a selection
+  viewport.addEventListener(
+    'click',
+    (e) => {
+      if (dragMoved) {
+        e.stopPropagation()
+        dragMoved = false
+      }
+    },
+    { capture: true, signal }
+  )
+  function panTo(id) {
+    const target = ctl.element({ type: 'node', id })
+    if (!target) return
+    const box = target.getBoundingClientRect()
+    const view = viewport.getBoundingClientRect()
+    zoom.x += view.left + view.width / 2 - (box.left + box.width / 2)
+    zoom.y += view.top + view.height / 2 - (box.top + box.height / 2)
+    applyZoom()
+  }
+
+  // --------------------------------------------------------------- toolbar
+  const row = el('div', 'row')
+  const zoomOut = button('−', () => zoomBy(0.8))
+  const zoomIn = button('+', () => zoomBy(1.25))
+  const zoomReset = button('⟲', () => {
+    Object.assign(zoom, { k: 1, x: 0, y: 0 })
+    applyZoom()
+  })
+  zoomOut.title = 'Zoom out'
+  zoomIn.title = 'Zoom in'
+  zoomReset.title = 'Reset view'
+  const search = el('input', 'search')
+  search.type = 'search'
+  search.placeholder = 'Search nodes  ( / )'
+  search.setAttribute('aria-label', 'Search nodes')
+  const count = el('span', 'count')
+  count.setAttribute('aria-live', 'polite')
+  const filtersBtn = button('Filters', () => {
+    filterRows.hidden = !filterRows.hidden
+  })
+  // View (overlays, metrics, folding) and Paths open their rows on demand [IV6.3]
+  const viewBtn = button('View ▾', () => {
+    overlayRows.hidden = !overlayRows.hidden
+    pathLine.hidden = true
+  })
+  const pathsBtn = button('Paths ▾', () => {
+    pathLine.hidden = !pathLine.hidden
+    overlayRows.hidden = true
+  })
+  const modeChip = el('span', 'mode-chip')
+  modeChip.hidden = true
+  const clearBtn = button('Clear', () => {
+    cursor = -1
+    search.value = ''
+    ctl.reset()
+    paths = []
+    renderPath()
+  })
+  row.append(zoomOut, zoomIn, zoomReset, search, count, filtersBtn, viewBtn, pathsBtn, modeChip, clearBtn)
+  bar.append(row)
+
+  let cursor = -1
+  search.addEventListener('input', () => {
+    cursor = -1
+    ctl.search(search.value)
+  })
+  search.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return
+    e.preventDefault()
+    const matches = ctl.state().matches || []
+    if (!matches.length) return
+    cursor = (cursor + (e.shiftKey ? -1 : 1) + matches.length) % matches.length
+    ctl.select({ type: 'node', id: matches[cursor] })
+    panTo(matches[cursor])
+    renderBar(ctl.state())
+  })
+
+  // Filters: one chip row per facet
+  const filterRows = el('div', 'rows')
+  filterRows.hidden = true
+  const facets = Object.entries((model && model.facets) || {}).filter(([, values]) => values.length > 1)
+  const overlayNames = new Set(ctl.overlays().map((ov) => ov.name))
+  filtersBtn.hidden = !facets.length
+  for (const [name, values] of facets) {
+    const line = el('div', 'line')
+    // A facet that is also an overlay (stride, coverage): say which row filters
+    const title = FACET_TITLES[name] || name.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())
+    line.append(el('span', 'line-title', overlayNames.has(name) ? `${title} filter` : title))
+    for (const value of values) {
+      const label = name === 'group' ? (model.groups[value] || {}).label || value : value
+      const chip = button(label, () => {
+        const current = new Set(ctl.state().filters[name] || [])
+        if (current.has(value)) current.delete(value)
+        else current.add(value)
+        cursor = -1
+        ctl.filter(name, [...current])
+      }, 'chip')
+      chip.dataset.facet = name
+      chip.dataset.value = value
+      line.append(chip)
+    }
+    filterRows.append(line)
+  }
+  bar.append(filterRows)
+
+  // Overlays, response metrics, folding
+  const overlayRows = el('div', 'rows')
+  for (const ov of ctl.overlays()) {
+    const line = el('div', 'line')
+    line.append(el('span', 'line-title', ov.title))
+    if (ov.keys.length) {
+      for (const key of ov.keys) {
+        const chip = button(key.replace(/_/g, ' '), () => {
+          const active = ctl.state().overlay
+          const keys = new Set(active && active.name === ov.name ? active.keys : [])
+          if (keys.has(key)) keys.delete(key)
+          else keys.add(key)
+          ctl.overlay(keys.size ? ov.name : null, [...keys])
+        }, 'chip')
+        chip.title = STRIDE_TITLES[key] || key
+        chip.dataset.overlay = ov.name
+        chip.dataset.key = key
+        line.append(chip)
+      }
+    } else {
+      const chip = button('Off', () => {
+        const active = ctl.state().overlay
+        ctl.overlay(active && active.name === ov.name ? null : ov.name)
+      }, 'chip')
+      chip.dataset.overlay = ov.name
+      line.append(chip)
+    }
+    overlayRows.append(line)
+  }
+  const metrics = (model && model.views && model.views.metrics) || {}
+  const metricEntries = Object.entries(metrics).filter(([, v]) => typeof v === 'number')
+  if (metricEntries.length) {
+    const line = el('div', 'line')
+    line.append(el('span', 'line-title', 'Response'))
+    for (const [key, minutes] of metricEntries) line.append(el('span', 'metric', `${METRIC_LABELS[key] || key} ${duration(minutes)}`))
+    overlayRows.append(line)
+  }
+  if (isTree) {
+    const line = el('div', 'line')
+    line.append(el('span', 'line-title', 'Fold'))
+    for (const depth of [1, 2, 3]) line.append(button(`depth ${depth}`, () => ctl.collapseToDepth(depth), 'chip'))
+    line.append(button('Expand all', () => ctl.expandAll(), 'chip'))
+    overlayRows.append(line)
+  }
+  overlayRows.hidden = true
+  viewBtn.hidden = !overlayRows.childElementCount
+  if (overlayRows.childElementCount) bar.append(overlayRows)
+
+  // Attack paths: the source / target pairs precomputed in the model (no server here)
+  const pairs = (model && model.views && model.views.attack_paths) || []
+  let paths = []
+  let pathIndex = 0
+  const pathLine = el('div', 'line')
+  const pathInfo = el('span', 'count')
+  const select = el('select', 'pairs')
+  if (pairs.length) {
+    select.setAttribute('aria-label', 'Attack path')
+    select.append(new Option('Attack paths…', ''))
+    pairs.forEach((pair, i) => {
+      const name = (id) => (model.nodes[id] || {}).label || id
+      select.append(new Option(`${name(pair.source)} → ${name(pair.target)}`, String(i)))
+    })
+    select.addEventListener('change', () => {
+      paths = pathsFor(select.value)
+      pathIndex = 0
+      renderPath()
+    })
+    const prev = button('‹', () => step(-1))
+    const next = button('›', () => step(1))
+    prev.title = 'Previous path'
+    next.title = 'Next path'
+    pathLine.append(el('span', 'line-title', 'Paths'), select, prev, pathInfo, next)
+    bar.append(pathLine)
+  }
+  pathLine.hidden = true
+  pathsBtn.hidden = !pairs.length
+
+  // What-if scenario: what it changes and its effect before -> after [IV7.5]
+  const scenarioLine = el('div', 'line scenario')
+  scenarioLine.hidden = true
+  bar.append(scenarioLine)
+  function renderScenario(whatIf) {
+    scenarioLine.replaceChildren()
+    scenarioLine.hidden = !whatIf
+    if (!whatIf) return
+    const label = (id) => (model && model.nodes[id] && model.nodes[id].label) || id
+    const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
+    const changes = [
+      whatIf.removeNodes.length ? `${plural(whatIf.removeNodes.length, 'element')} removed` : '',
+      whatIf.alsoRemoved.length ? `${whatIf.alsoRemoved.length} with them` : '',
+      // Privilege gradients draw influences; elsewhere a connection is blocked
+      whatIf.removeEdges.length
+        ? model && model.module === 'privilegegradient'
+          ? `${plural(whatIf.removeEdges.length, 'influence')} removed`
+          : `${plural(whatIf.removeEdges.length, 'connection')} blocked`
+        : '',
+      whatIf.mitigate.length ? `${plural(whatIf.mitigate.length, 'threat')} mitigated` : ''
+    ].filter(Boolean)
+    scenarioLine.append(el('span', 'line-title', 'What-if'), el('span', null, changes.join(', ')))
+    const s = whatIf.summary
+    const metric = (text, better) => scenarioLine.append(el('span', better ? 'metric better' : 'metric', text))
+    if (s && s.pairs.total) {
+      metric(`Attack paths ${s.paths.before} → ${s.paths.after}`, s.paths.after < s.paths.before)
+      metric(`Targets reachable ${s.pairs.before} → ${s.pairs.after} of ${s.pairs.total}`, s.pairs.after < s.pairs.before)
+    }
+    if (s && s.entries.length) metric(`Reachable from entry points ${s.reachable.before} → ${s.reachable.after}`, s.reachable.after < s.reachable.before)
+    if (s && s.threats.before) {
+      metric(`Open threats ${s.threats.before} → ${s.threats.after}`, s.threats.after < s.threats.before)
+      const changed = Object.entries(s.threats.byCategory).filter(([, n]) => n.after !== n.before)
+      if (changed.length) scenarioLine.append(el('span', 'muted', changed.map(([letter, n]) => `${letter} ${n.before}→${n.after}`).join(' · ')))
+    }
+    if (s && s.inversions.before) metric(`Inversions ${s.inversions.before} → ${s.inversions.after}`, s.inversions.after < s.inversions.before)
+    if (s && s.entries.length && s.zones.before.length) {
+      metric(`Zones reachable ${s.zones.before.length} → ${s.zones.after.length}`, s.zones.after.length < s.zones.before.length)
+      const lost = s.zones.before.filter((z) => !s.zones.after.includes(z))
+      const zoneLabel = (id) => (model && model.groups[id] && model.groups[id].label) || id
+      if (lost.length) scenarioLine.append(el('span', 'muted', `No longer reached: ${lost.map(zoneLabel).join(', ')}`))
+    }
+    if (s && s.closed.length) scenarioLine.append(el('span', 'muted', `Cut off: ${s.closed.map(([a, b]) => `${label(a)} → ${label(b)}`).join(', ')}`))
+    scenarioLine.append(button('Reset', () => {
+      ctl.whatIf(null)
+      renderDetails(ctl.selected)
+    }))
+  }
+  // Searched in the browser, so they follow the what-if scenario
+  function pathsFor(value) {
+    if (value === '' || !pairs[Number(value)]) return []
+    const pair = pairs[Number(value)]
+    return ctl.findPaths(pair.source, pair.target)
+  }
+  let pathScenario = ''
+  ctl.on('view', (state) => {
+    const key = JSON.stringify(state.whatIf && [state.whatIf.removeNodes, state.whatIf.removeEdges])
+    if (key === pathScenario) return
+    pathScenario = key
+    if (select.value !== '') {
+      paths = pathsFor(select.value)
+      pathIndex = 0
+      renderPath()
+    }
+  })
+  function step(d) {
+    pathIndex = Math.min(paths.length - 1, Math.max(0, pathIndex + d))
+    renderPath()
+  }
+  function renderPath() {
+    const path = paths[pathIndex]
+    ctl.showPath(path || null)
+    if (path) panTo(path[0])
+    pathInfo.textContent = path ? `${pathIndex + 1}/${paths.length} · ${path.length - 1} steps` : select.value !== '' ? 'no path' : ''
+  }
+
+  function renderBar(state) {
+    count.textContent = state.matches
+      ? `${state.matches.length} match${state.matches.length === 1 ? '' : 'es'}${cursor >= 0 ? ` · ${cursor + 1}/${state.matches.length}` : ''}`
+      : ''
+    const n = Object.values(state.filters).reduce((a, v) => a + v.length, 0)
+    filtersBtn.textContent = n ? `Filters (${n})` : 'Filters'
+    for (const chip of filterRows.querySelectorAll('.chip')) {
+      chip.classList.toggle('on', (state.filters[chip.dataset.facet] || []).includes(chip.dataset.value))
+    }
+    for (const chip of overlayRows.querySelectorAll('[data-overlay]')) {
+      const on = !!state.overlay && state.overlay.name === chip.dataset.overlay && (!chip.dataset.key || state.overlay.keys.includes(chip.dataset.key))
+      chip.classList.toggle('on', on)
+      if (!chip.dataset.key) chip.textContent = on ? 'On' : 'Off'
+    }
+    const label = (id) => (model && model.nodes[id] && model.nodes[id].label) || id
+    const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
+    const mode = state.path
+      ? `Path: ${state.path.length - 1} steps`
+      : state.reach
+        ? `${state.reach.direction === 'in' ? 'Can reach' : 'Reachable from'} ${label(state.reach.id)}: ${plural(Object.keys(state.reach.hops).length - 1, 'node')}`
+        : state.focus
+          ? `Neighbours of ${label(state.focus)}`
+          : ''
+    modeChip.textContent = mode
+    modeChip.hidden = !mode
+    clearBtn.hidden = !(state.query || n || state.focus || state.reach || state.path || state.overlay)
+    renderScenario(state.whatIf)
+  }
+
+  // ------------------------------------------------------- details / tooltip
+  function renderDetails(selected) {
+    details.replaceChildren()
+    const info = selected && ctl.describe(selected)
+    details.hidden = !info
+    if (!info) return
+    const head = el('div', 'head')
+    head.append(el('span', 'type', { node: 'Node', edge: 'Connection', group: 'Group' }[info.type]))
+    head.append(button('×', () => ctl.clear(), 'close'))
+    details.append(head, el('h2', null, info.title))
+    const chips = el('div', 'chips')
+    for (const text of [info.kind, info.severity, info.cvss !== null ? `CVSS ${info.cvss.toFixed(1)}` : null]) {
+      if (text) chips.append(el('span', 'tag', text))
+    }
+    if (info.group) chips.append(button(`in ${info.group}`, () => follow({ type: 'group', id: info.groupId }), 'tag ref'))
+    details.append(chips)
+    if (info.type === 'node') {
+      const actions = el('div', 'chips')
+      actions.append(button('Neighbours', () => ctl.neighbours(info.id)), button('2 hops', () => ctl.neighbours(info.id, { depth: 2 })))
+      // Reachability is for directed graphs; attack trees fold instead
+      if (!isTree && ctl.canReach(info.id, 'out')) actions.append(button('Reaches →', () => ctl.reach(info.id)))
+      if (!isTree && ctl.canReach(info.id, 'in')) actions.append(button('← Reached from', () => ctl.reach(info.id, { direction: 'in' })))
+      if (isTree && ctl.canCollapse(info.id)) {
+        actions.append(button(ctl.state().collapsed.includes(info.id) ? 'Expand' : 'Collapse', () => {
+          ctl.toggleCollapse(info.id)
+          renderDetails(ctl.selected)
+        }))
+      }
+      details.append(actions)
+    }
+    // What-if: take the element out of the scenario's picture
+    const action = ctl.whatIfAction(selected)
+    const inScenario = ctl.whatIfState(selected)
+    if (action || inScenario) {
+      const whatIf = el('div', 'chips')
+      if (action) {
+        whatIf.append(button(inScenario === 'removed' ? `Undo: ${action}` : action, () => {
+          ctl.toggleWhatIf(selected)
+          renderDetails(ctl.selected)
+        }, inScenario === 'removed' ? 'btn whatif-on' : 'btn'))
+      }
+      if (inScenario === 'dependent') whatIf.append(el('span', 'tag', 'Out: needs a removed element'))
+      details.append(whatIf)
+    }
+    if (info.type === 'edge') {
+      const ends = el('p', 'muted')
+      ends.append(
+        button(info.from, () => follow({ type: 'node', id: info.fromId }), 'ref'),
+        document.createTextNode(' → '),
+        button(info.to, () => follow({ type: 'node', id: info.toId }), 'ref')
+      )
+      details.append(ends)
+    }
+    if (info.description) details.append(linked('p', 'desc', info.description))
+    if (info.fields.length) {
+      const dl = el('dl')
+      for (const f of info.fields) {
+        dl.append(el('dt', null, f.label), linked('dd', null, f.value))
+      }
+      details.append(dl)
+    }
+    // Threat models: a Mitigate toggle per threat (what-if) [IV7.7]
+    const threats = ctl.threatsOf(selected)
+    const mitigate = (li, t) => {
+      li.classList.toggle('mitigated', t.mitigated)
+      li.append(button(t.mitigated ? 'Undo' : 'Mitigate', () => {
+        ctl.toggleMitigated(t.id)
+        renderDetails(ctl.selected)
+      }, 'btn small'))
+    }
+    for (const list of info.lists) {
+      details.append(el('h3', null, `${list.label} (${list.items.length})`))
+      const ul = el('ul')
+      const paired = list.label === 'Threats' && threats.length === list.items.length
+      list.items.forEach((item, i) => {
+        const li = linked('li', null, item)
+        if (paired) mitigate(li, threats[i])
+        ul.append(li)
+      })
+      details.append(ul)
+    }
+    if (threats.length && !info.lists.some((l) => l.label === 'Threats')) {
+      details.append(el('h3', null, `Threats (${threats.length})`))
+      const ul = el('ul')
+      for (const t of threats) {
+        const li = el('li', null, `${t.category} · ${t.id}${t.cvss !== null ? ` (CVSS ${t.cvss.toFixed(1)})` : ''}`)
+        mitigate(li, t)
+        ul.append(li)
+      }
+      details.append(ul)
+    }
+    // Cross-references: follow a connection or a member [IV6.4]
+    for (const [title, items] of [
+      ['Connects to', info.connections.to],
+      ['Connected from', info.connections.from],
+      ['Members', info.memberList]
+    ]) {
+      if (!items.length) continue
+      details.append(el('h3', null, `${title} (${items.length})`))
+      const ul = el('ul', 'refs')
+      for (const item of items) {
+        const li = el('li')
+        li.append(button(item.label, () => follow({ type: 'node', id: item.id }), 'ref'))
+        ul.append(li)
+      }
+      details.append(ul)
+    }
+    // Engagements: the same identifier or name in other pictures [IV7.11]
+    const elsewhere = alsoIn && info.type !== 'group' ? alsoIn({ type: info.type, id: info.id }) : []
+    if (elsewhere.length) {
+      details.append(el('h3', null, `Also in (${elsewhere.length})`))
+      const ul = el('ul', 'refs')
+      for (const item of elsewhere) {
+        const li = el('li')
+        const b = button(item.text, () => item.go(), 'ref')
+        if (item.title) b.title = item.title
+        li.append(b)
+        ul.append(li)
+      }
+      details.append(ul)
+    }
+    const facetText = Object.entries(info.facets).map(([k, v]) => `${k}: ${[].concat(v).join(', ')}`)
+    if (facetText.length) details.append(el('p', 'muted', facetText.join(' · ')))
+  }
+
+  function follow(target) {
+    ctl.select(target)
+    if (target.type === 'node') panTo(target.id)
+  }
+
+  // Report findings: a row naming an element selects it and brings the picture into view [IV7.12]
+  if (findings) {
+    const open = (event) => {
+      const row = event.target.closest('tr[data-ref-id]')
+      if (!row || !findings.contains(row)) return
+      if (event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ') return
+      event.preventDefault()
+      follow({ type: row.getAttribute('data-ref-type') || 'node', id: row.getAttribute('data-ref-id') })
+      if (typeof viewport.scrollIntoView === 'function') viewport.scrollIntoView({ block: 'nearest' })
+    }
+    findings.addEventListener('click', open, { signal })
+    findings.addEventListener('keydown', open, { signal })
+  }
+
+  // Deep link to the selection and the what-if scenario (some browsers refuse on file://)
+  let lastHash = null
+  function writeHash() {
+    const selected = ctl.selected
+    const own = formatHash({ node: selected && selected.type === 'node' ? selected.id : null, whatIf: ctl.state().whatIf })
+    const hash = hashPrefix ? `#${hashPrefix}${own.slice(1)}`.replace(/&$/, '') : own || ' '
+    if (hash === lastHash) return
+    lastHash = hash
+    try {
+      history.replaceState(null, '', hash)
+    } catch {
+      // the link just isn't updated
+    }
+  }
+  ctl.on('select', (selected) => {
+    renderDetails(selected)
+    writeHash()
+  })
+  ctl.on('view', writeHash)
+  ctl.on('hover', (hovered, at) => {
+    const info = hovered && at ? ctl.describe(hovered) : null
+    tip.hidden = !info
+    if (!info) return
+    tip.replaceChildren(el('strong', null, info.title), el('span', null, [info.kind, info.severity].filter(Boolean).join(' · ')))
+    tip.style.left = `${at.clientX + 12}px`
+    tip.style.top = `${at.clientY + 12}px`
+  })
+  ctl.on('view', renderBar)
+  // Screen readers hear the node the arrow keys move to
+  const live = el('div', 'sr-only')
+  live.setAttribute('aria-live', 'polite')
+  viewport.append(live)
+  ctl.on('focus', (_ref, label) => {
+    live.textContent = label || ''
+  })
+
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key === 'Escape') ctl.clear()
+      if (e.key === '/' && document.activeElement !== search) {
+        e.preventDefault()
+        search.focus()
+      }
+    },
+    { signal }
+  )
+
+  // Open fitted to the viewport (large pictures would start off-screen)
+  const viewBox = (svg.getAttribute('viewBox') || '').split(/\s+/).map(Number)
+  if (viewBox.length === 4 && viewBox[2] > 0 && viewport.clientWidth > 0) {
+    const fit = Math.min(1, (viewport.clientWidth - 32) / viewBox[2], (viewport.clientHeight - 32) / viewBox[3])
+    if (fit > 0 && fit < 1) {
+      zoom.k = fit
+      applyZoom()
+    }
+  }
+
+  // Deep link on load: #whatif= sets the scenario, #node=<id> selects, #path=a,b,c highlights
+  const link = parseHash(location.hash)
+  if (link.whatIf) ctl.whatIf(link.whatIf)
+  if (link.path) ctl.showPath(link.path)
+  if (link.node) {
+    ctl.select({ type: 'node', id: link.node })
+    panTo(link.node)
+  }
+  renderBar(ctl.state())
+  ctl.follow = follow
+  ctl.unmount = () => {
+    lifetime.abort()
+    ctl.destroy()
+    bar.replaceChildren()
+    details.replaceChildren()
+    details.hidden = true
+    tip.hidden = true
+    live.remove()
+    stage.style.transform = ''
+  }
+  return ctl
+}
+
+
+const data = JSON.parse(document.getElementById('usv-engagement').textContent)
+const parts = {
+  stage: document.getElementById('stage'),
+  viewport: document.getElementById('view'),
+  bar: document.getElementById('bar'),
+  details: document.getElementById('details'),
+  tip: document.getElementById('tip')
+}
+const tabs = [...document.querySelectorAll('#tabs [data-picture]')]
+let current = -1
+let ctl = null
+function show(index, target = null, initial = false) {
+  if (ctl) ctl.unmount()
+  current = index
+  const picture = data.pictures[index]
+  if (!initial) {
+    try {
+      history.replaceState(null, '', `#picture=${encodeURIComponent(picture.id)}`)
+    } catch {
+      // the link just isn't updated
+    }
+  }
+  parts.stage.replaceChildren(document.getElementById(`usv-picture-${index}`).content.cloneNode(true))
+  tabs.forEach((tab, i) => {
+    tab.classList.toggle('on', i === index)
+    tab.setAttribute('aria-selected', String(i === index))
+  })
+  ctl = mountPage({ ...parts, model: picture.model, hashPrefix: `picture=${encodeURIComponent(picture.id)}&`, alsoIn })
+  if (target) ctl.follow(target)
+}
+function alsoIn(r) {
+  return crossReferences(data.links, data.pictures[current].id, r).map((x) => {
+    const index = data.pictures.findIndex((p) => p.id === x.picture)
+    const picture = data.pictures[index]
+    const entry = x.type === 'node' ? picture.model.nodes[x.id] : picture.model.edges.find((e) => e.id === x.id)
+    return {
+      text: `${picture.title} · ${(entry && entry.label) || x.id}`,
+      title: `Shares ${x.reasons.join(', ')}`,
+      go: () => show(index, { type: x.type, id: x.id })
+    }
+  })
+}
+tabs.forEach((tab, i) => tab.addEventListener('click', () => show(i)))
+const wanted = new URLSearchParams(location.hash.slice(1)).get('picture')
+show(Math.max(0, data.pictures.findIndex((p) => p.id === wanted)), null, true)
+</script>
+</body>
+</html>

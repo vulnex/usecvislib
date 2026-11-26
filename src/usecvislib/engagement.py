@@ -270,3 +270,9 @@ class Engagement:
             "pictures": built,
             "links": shared_references(built),
         }
+
+    def build_html(self, details: str = "full") -> str:
+        """One offline interactive page: a tab per picture, "Also in" links between them."""
+        from .svgengine.html_export import build_engagement_page
+
+        return build_engagement_page(self.build(details=details))

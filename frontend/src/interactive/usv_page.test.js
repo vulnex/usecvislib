@@ -272,3 +272,36 @@ describe('report findings [IV7.12]', () => {
     expect(ctl.selected).toBeNull()
   })
 })
+
+describe('several pictures on one page [engagement export]', () => {
+  it('unmount removes the UI and the page-wide listeners', () => {
+    mount()
+    ctl.select({ type: 'node', id: 'B' })
+    ctl.unmount()
+    expect(parts.bar.childElementCount).toBe(0)
+    expect(parts.details.hidden).toBe(true)
+    // Escape no longer reaches the unmounted picture
+    const again = mountPage(parts)
+    again.select({ type: 'node', id: 'A' })
+    ctl = again
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    expect(ctl.selected).toBeNull()
+  })
+
+  it('links carry the picture, and Also-in entries follow', () => {
+    mount()
+    ctl.unmount()
+    const went = []
+    ctl = mountPage({ ...parts, hashPrefix: 'picture=p1&', alsoIn: (r) => (r.id === 'B' ? [{ text: 'Other · B2', title: 'Shares CVE-1', go: () => went.push('B2') }] : []) })
+    ctl.select({ type: 'node', id: 'B' })
+    expect(location.hash).toBe('#picture=p1&node=B')
+    const link = [...parts.details.querySelectorAll('button.ref')].find((b) => b.textContent === 'Other · B2')
+    expect(link.title).toBe('Shares CVE-1')
+    link.click()
+    expect(went).toEqual(['B2'])
+    ctl.select(null)
+    expect(location.hash).toBe('#picture=p1')
+    ctl.follow({ type: 'node', id: 'A' })
+    expect(ctl.selected).toEqual({ type: 'node', id: 'A' })
+  })
+})

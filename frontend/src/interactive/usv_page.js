@@ -81,9 +81,19 @@ function duration(minutes) {
  * @param {object} parts - {stage, viewport, bar, details, tip, model}
  * @returns {object} the core controller (for tests)
  */
-export function mountPage({ stage, viewport, bar, details, tip, model, findings = null }) {
+/**
+ * Mount the page UI on a picture. Options for pages holding several pictures
+ * (engagements): hashPrefix ("picture=x&") goes before this picture's link
+ * state; alsoIn(ref) lists the same thing in other pictures, as
+ * [{text, title, go()}]. The returned controller also has follow(ref)
+ * (select and show) and unmount() (remove listeners and the UI).
+ */
+export function mountPage({ stage, viewport, bar, details, tip, model, findings = null, hashPrefix = '', alsoIn = null }) {
   const svg = stage.querySelector('svg')
   const ctl = attach(svg, model)
+  // Listeners on elements that outlive this picture go when it is unmounted
+  const lifetime = new AbortController()
+  const signal = lifetime.signal
   const isTree = svg.getAttribute('data-usv-module') === 'attacktrees'
 
   // ------------------------------------------------------------ zoom / pan
@@ -103,22 +113,34 @@ export function mountPage({ stage, viewport, bar, details, tip, model, findings 
       e.preventDefault()
       zoomBy(e.deltaY > 0 ? 0.9 : 1.1)
     },
-    { passive: false }
+    { passive: false, signal }
   )
-  viewport.addEventListener('mousedown', (e) => {
-    drag = { x: e.clientX - zoom.x, y: e.clientY - zoom.y, sx: e.clientX, sy: e.clientY }
-    dragMoved = false
-  })
-  window.addEventListener('mousemove', (e) => {
-    if (!drag) return
-    if (Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) > 3) dragMoved = true
-    zoom.x = e.clientX - drag.x
-    zoom.y = e.clientY - drag.y
-    applyZoom()
-  })
-  window.addEventListener('mouseup', () => {
-    drag = null
-  })
+  viewport.addEventListener(
+    'mousedown',
+    (e) => {
+      drag = { x: e.clientX - zoom.x, y: e.clientY - zoom.y, sx: e.clientX, sy: e.clientY }
+      dragMoved = false
+    },
+    { signal }
+  )
+  window.addEventListener(
+    'mousemove',
+    (e) => {
+      if (!drag) return
+      if (Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) > 3) dragMoved = true
+      zoom.x = e.clientX - drag.x
+      zoom.y = e.clientY - drag.y
+      applyZoom()
+    },
+    { signal }
+  )
+  window.addEventListener(
+    'mouseup',
+    () => {
+      drag = null
+    },
+    { signal }
+  )
   // The click that ends a pan is not a selection
   viewport.addEventListener(
     'click',
@@ -128,7 +150,7 @@ export function mountPage({ stage, viewport, bar, details, tip, model, findings 
         dragMoved = false
       }
     },
-    true
+    { capture: true, signal }
   )
   function panTo(id) {
     const target = ctl.element({ type: 'node', id })
@@ -513,6 +535,20 @@ export function mountPage({ stage, viewport, bar, details, tip, model, findings 
       }
       details.append(ul)
     }
+    // Engagements: the same identifier or name in other pictures [IV7.11]
+    const elsewhere = alsoIn && info.type !== 'group' ? alsoIn({ type: info.type, id: info.id }) : []
+    if (elsewhere.length) {
+      details.append(el('h3', null, `Also in (${elsewhere.length})`))
+      const ul = el('ul', 'refs')
+      for (const item of elsewhere) {
+        const li = el('li')
+        const b = button(item.text, () => item.go(), 'ref')
+        if (item.title) b.title = item.title
+        li.append(b)
+        ul.append(li)
+      }
+      details.append(ul)
+    }
     const facetText = Object.entries(info.facets).map(([k, v]) => `${k}: ${[].concat(v).join(', ')}`)
     if (facetText.length) details.append(el('p', 'muted', facetText.join(' · ')))
   }
@@ -532,15 +568,16 @@ export function mountPage({ stage, viewport, bar, details, tip, model, findings 
       follow({ type: row.getAttribute('data-ref-type') || 'node', id: row.getAttribute('data-ref-id') })
       if (typeof viewport.scrollIntoView === 'function') viewport.scrollIntoView({ block: 'nearest' })
     }
-    findings.addEventListener('click', open)
-    findings.addEventListener('keydown', open)
+    findings.addEventListener('click', open, { signal })
+    findings.addEventListener('keydown', open, { signal })
   }
 
   // Deep link to the selection and the what-if scenario (some browsers refuse on file://)
   let lastHash = null
   function writeHash() {
     const selected = ctl.selected
-    const hash = formatHash({ node: selected && selected.type === 'node' ? selected.id : null, whatIf: ctl.state().whatIf }) || ' '
+    const own = formatHash({ node: selected && selected.type === 'node' ? selected.id : null, whatIf: ctl.state().whatIf })
+    const hash = hashPrefix ? `#${hashPrefix}${own.slice(1)}`.replace(/&$/, '') : own || ' '
     if (hash === lastHash) return
     lastHash = hash
     try {
@@ -571,13 +608,17 @@ export function mountPage({ stage, viewport, bar, details, tip, model, findings 
     live.textContent = label || ''
   })
 
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') ctl.clear()
-    if (e.key === '/' && document.activeElement !== search) {
-      e.preventDefault()
-      search.focus()
-    }
-  })
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key === 'Escape') ctl.clear()
+      if (e.key === '/' && document.activeElement !== search) {
+        e.preventDefault()
+        search.focus()
+      }
+    },
+    { signal }
+  )
 
   // Open fitted to the viewport (large pictures would start off-screen)
   const viewBox = (svg.getAttribute('viewBox') || '').split(/\s+/).map(Number)
@@ -598,5 +639,16 @@ export function mountPage({ stage, viewport, bar, details, tip, model, findings 
     panTo(link.node)
   }
   renderBar(ctl.state())
+  ctl.follow = follow
+  ctl.unmount = () => {
+    lifetime.abort()
+    ctl.destroy()
+    bar.replaceChildren()
+    details.replaceChildren()
+    details.hidden = true
+    tip.hidden = true
+    live.remove()
+    stage.style.transform = ''
+  }
   return ctl
 }

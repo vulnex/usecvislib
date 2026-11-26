@@ -166,11 +166,11 @@ def _json_for_html(data: Any) -> str:
     return text
 
 
-def page_script() -> str:
+def page_script(boot: str = BOOT) -> str:
     """The inline module: interaction core + page UI + boot (deterministic)."""
     core = STATIC.joinpath("usv_interactive.js").read_text(encoding="utf-8")
     page = _IMPORT_LINE.sub("", STATIC.joinpath("usv_page.js").read_text(encoding="utf-8"))
-    return f"\n{core}\n{page}\n{BOOT}"
+    return f"\n{core}\n{page}\n{boot}"
 
 
 def script_hash(script: str) -> str:
@@ -236,3 +236,133 @@ def build(viz: Any, svg_text: str, details: str = "full", report: Any = None) ->
         if part
     )
     return build_page(svg_text, model, model.get("title", ""), subtitle, report=report)
+
+
+# --------------------------------------------------------------- engagements
+
+ENGAGEMENT_PAGE = """<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="{csp}">
+<meta name="generator" content="USecVisLib {version}">
+<title>{title}</title>
+<style>{css}</style>
+</head>
+<body>
+<header><div><h1>{title}</h1><p>{subtitle}</p></div></header>
+<nav id="tabs" role="tablist">{tabs}</nav>
+<div id="bar"></div>
+<main><div id="view"><div id="stage"></div></div><aside id="details" hidden></aside></main>
+<div id="tip" hidden></div>
+<footer>Interactive engagement export by USecVisLib {version} (VULNEX). Works offline; nothing is loaded from the network.</footer>
+{templates}
+<script type="application/json" id="usv-engagement">{data}</script>
+<script type="module">{script}</script>
+</body>
+</html>
+"""
+
+ENGAGEMENT_CSS = """
+#tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 16px 0; background: #fff; }
+#tabs button { border: 1px solid #cbd5e1; border-bottom: none; border-radius: 6px 6px 0 0; background: #f1f5f9; padding: 5px 12px; cursor: pointer; font: inherit; text-align: left; }
+#tabs button.on { background: #fff; border-color: #2563eb; box-shadow: inset 0 2px 0 #2563eb; }
+#tabs button small { display: block; color: #64748b; font-size: 11px; }
+"""
+
+# One picture in the document at a time: engine SVGs number their <defs> ids,
+# so two would clash. The others wait in inert <template>s.
+ENGAGEMENT_BOOT = """
+const data = JSON.parse(document.getElementById('usv-engagement').textContent)
+const parts = {
+  stage: document.getElementById('stage'),
+  viewport: document.getElementById('view'),
+  bar: document.getElementById('bar'),
+  details: document.getElementById('details'),
+  tip: document.getElementById('tip')
+}
+const tabs = [...document.querySelectorAll('#tabs [data-picture]')]
+let current = -1
+let ctl = null
+function show(index, target = null, initial = false) {
+  if (ctl) ctl.unmount()
+  current = index
+  const picture = data.pictures[index]
+  if (!initial) {
+    try {
+      history.replaceState(null, '', `#picture=${encodeURIComponent(picture.id)}`)
+    } catch {
+      // the link just isn't updated
+    }
+  }
+  parts.stage.replaceChildren(document.getElementById(`usv-picture-${index}`).content.cloneNode(true))
+  tabs.forEach((tab, i) => {
+    tab.classList.toggle('on', i === index)
+    tab.setAttribute('aria-selected', String(i === index))
+  })
+  ctl = mountPage({ ...parts, model: picture.model, hashPrefix: `picture=${encodeURIComponent(picture.id)}&`, alsoIn })
+  if (target) ctl.follow(target)
+}
+function alsoIn(r) {
+  return crossReferences(data.links, data.pictures[current].id, r).map((x) => {
+    const index = data.pictures.findIndex((p) => p.id === x.picture)
+    const picture = data.pictures[index]
+    const entry = x.type === 'node' ? picture.model.nodes[x.id] : picture.model.edges.find((e) => e.id === x.id)
+    return {
+      text: `${picture.title} · ${(entry && entry.label) || x.id}`,
+      title: `Shares ${x.reasons.join(', ')}`,
+      go: () => show(index, { type: x.type, id: x.id })
+    }
+  })
+}
+tabs.forEach((tab, i) => tab.addEventListener('click', () => show(i)))
+const wanted = new URLSearchParams(location.hash.slice(1)).get('picture')
+show(Math.max(0, data.pictures.findIndex((p) => p.id === wanted)), null, true)
+"""
+
+
+def build_engagement_page(built: dict[str, Any]) -> str:
+    """One offline page for an engagement (``Engagement.build()``): a tab per picture, Also-in links."""
+    from .. import __version__
+
+    script = page_script(ENGAGEMENT_BOOT)
+    csp = (
+        f"default-src 'none'; script-src {script_hash(script)}; style-src 'unsafe-inline'; "
+        "img-src data:; font-src data:; base-uri 'none'; form-action 'none'"
+    )
+    esc = html.escape
+    pictures = built["pictures"]
+    tabs = "".join(
+        f'<button type="button" role="tab" data-picture="{esc(p["id"])}">{esc(p["title"], quote=False)}'
+        f"<small>{esc(p['module'].replace('_', ' '), quote=False)}</small></button>"
+        for p in pictures
+    )
+    templates = "\n".join(
+        f'<template id="usv-picture-{i}">{_XML_DECL.sub("", p["svg"])}</template>' for i, p in enumerate(pictures)
+    )
+    data = {
+        "name": built["name"],
+        "pictures": [{k: p[k] for k in ("id", "title", "module", "model")} for p in pictures],
+        "links": built["links"],
+    }
+    links = len(built["links"])
+    subtitle = " · ".join(
+        part
+        for part in (
+            built.get("description", ""),
+            f"{len(pictures)} pictures, {links} shared reference{'' if links == 1 else 's'}",
+        )
+        if part
+    )
+    return ENGAGEMENT_PAGE.format(
+        csp=csp,
+        version=esc(__version__),
+        title=esc(built["name"] or "Engagement", quote=False),
+        subtitle=esc(subtitle, quote=False),
+        css=PAGE_CSS + ENGAGEMENT_CSS + STATIC.joinpath("usv_interactive.css").read_text(encoding="utf-8"),
+        tabs=tabs,
+        templates=templates,
+        data=_json_for_html(data),
+        script=script,
+    )

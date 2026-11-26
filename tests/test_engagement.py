@@ -13,6 +13,7 @@
 
 """Engagement manifests: the pictures of one assessment and what they share [IV7.9]."""
 
+import json
 import re
 import shutil
 from pathlib import Path
@@ -20,6 +21,7 @@ from pathlib import Path
 import pytest
 
 from usecvislib.engagement import Engagement, shared_references
+from usecvislib.svgengine import html_export
 
 TEMPLATES = Path(__file__).resolve().parent.parent / "templates"
 LOG4SHELL = TEMPLATES / "engagements" / "log4shell_response" / "engagement.toml"
@@ -120,3 +122,35 @@ def test_atlas_ids_are_not_also_attack_ids():
     model = {"nodes": {"x": {"label": "Prompt injection AML.T0051"}}, "edges": []}
     links = shared_references([{"id": "a", "model": model}, {"id": "b", "model": model}])
     assert [link["key"] for link in links] == ["atlas:AML.T0051", "label:prompt injection aml.t0051"]
+
+
+class TestPage:
+    """One offline page for an engagement [IV7.11 follow-up]."""
+
+    def test_one_template_per_picture_and_a_tab_each(self):
+        page = Engagement(LOG4SHELL).build_html()
+        assert page.count('<template id="usv-picture-') == 3
+        assert page.count('role="tab"') == 3
+        assert '<div id="stage"></div>' in page  # pictures are mounted one at a time
+        csp = re.search(r'Content-Security-Policy" content="([^"]+)"', page).group(1)
+        script = re.search(r'<script type="module">(.*)</script>', page, re.S).group(1)
+        assert html_export.script_hash(script) in csp
+
+    def test_text_is_escaped(self, tmp_path):
+        shutil.copy(TEMPLATES / "attack-graphs" / "simple_network.tml", tmp_path / "net.tml")
+        evil = "</script><img src=x onerror=alert(1)>"
+        manifest = {
+            "engagement": {"name": evil},
+            "pictures": [{"id": "n", "module": "attack_graph", "config": "net.tml", "title": evil}],
+        }
+        page = Engagement(manifest, base_dir=tmp_path).build_html(details="minimal")
+        assert "<img src=x" not in page
+        data = json.loads(re.search(r'id="usv-engagement">(.*?)</script>', page, re.S).group(1))
+        assert data["pictures"][0]["title"] == evil and data["name"] == evil
+
+
+def test_cli_writes_the_page(tmp_path):
+    from usecvislib import usecvis
+
+    assert usecvis.main(["-i", str(LOG4SHELL), "-o", str(tmp_path / "eng"), "--engagement"]) == 0
+    assert (tmp_path / "eng.html").read_text(encoding="utf-8").count("<template id=") == 3
