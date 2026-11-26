@@ -197,8 +197,11 @@
           <p>PDF generated successfully</p>
           <p class="pdf-hint">Click "Download" to save the PDF file</p>
         </div>
-        <InteractiveSvg v-else-if="svgText" :svg-text="svgText" :model="svgModel" />
+        <InteractiveSvg v-else-if="svgText" :svg-text="svgText" :model="svgModel" :path-provider="findInteractivePaths" />
         <ZoomableImage v-else :src="imageUrl" alt="Attack Graph Visualization" />
+        <p v-if="renderEngine !== 'svg' && imageUrl && format !== 'pdf'" class="interactive-hint">
+          Tip: choose Render Engine <strong>SVG</strong> and Format <strong>SVG</strong> for an interactive view (details on click, search, filters).
+        </p>
       </div>
 
       <div v-if="stats" class="stats-section">
@@ -622,6 +625,12 @@ function dismissMismatchWarning() {
 
 function handleImageSelected(image) {
   selectedImageId.value = image?.image_id || null
+}
+
+// Attack paths for any pair in the interactive view, as drawn node ids
+async function findInteractivePaths(source, target) {
+  const result = await findAttackPathsFromContent(editorContent.value, source, target, fileFormat.value, 10)
+  return result.paths.map((p) => (p.node_ids && p.node_ids.length ? p.node_ids : p.path))
 }
 
 async function generateVisualization() {

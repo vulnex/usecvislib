@@ -60,19 +60,27 @@
   stroke-width: 3px;
 }
 
-/* Dim / highlight (search, filters, neighbours: Phase 2) */
+/* Dim / highlight: search, filters, neighbour focus, paths */
 .usv-svg.usv-interactive .usv-dim {
   opacity: var(--usv-dim-opacity);
 }
 
-.usv-svg.usv-interactive .usv-hl > :first-child,
-.usv-svg.usv-interactive .usv-edge.usv-hl path {
+.usv-svg.usv-interactive .usv-node.usv-hl > :first-child {
   stroke: var(--usv-accent);
+  stroke-width: 2.5px;
+}
+
+.usv-svg.usv-interactive .usv-edge.usv-hl path,
+.usv-svg.usv-interactive .usv-rail.usv-hl path {
+  stroke: var(--usv-accent);
+  stroke-width: 2.5px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .usv-svg.usv-interactive .usv-node,
-  .usv-svg.usv-interactive .usv-edge {
+  .usv-svg.usv-interactive .usv-edge,
+  .usv-svg.usv-interactive .usv-rail,
+  .usv-svg.usv-interactive .usv-cluster {
     transition: opacity 120ms ease;
   }
 }
