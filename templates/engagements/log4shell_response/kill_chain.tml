@@ -1,0 +1,59 @@
+#
+# VULNEX -Universal Security Visualization Library-
+#
+# Kill chain for the log4shell_response engagement: the intrusion through
+# payments-svc, with what was detected and mitigated.
+#
+
+[killchain]
+name = "Log4Shell intrusion"
+framework = "kill_chain"
+
+[techniques."T1595"]
+name = "Active Scanning"
+phase = "Reconnaissance"
+severity = "low"
+detected = true
+mitigated = false
+
+[techniques."T1190"]
+name = "Exploit Public-Facing Application"
+phase = "Exploitation"
+severity = "critical"
+description = "CVE-2021-44228 in payments-svc"
+detected = false
+mitigated = false
+
+[techniques."T1059"]
+name = "Command and Scripting Interpreter"
+phase = "Installation"
+severity = "high"
+detected = true
+mitigated = false
+
+[techniques."T1552"]
+name = "Unsecured Credentials"
+phase = "Actions on Objectives"
+severity = "high"
+description = "Database password read from the payments-svc environment"
+detected = false
+mitigated = false
+
+[techniques."T1078"]
+name = "Valid Accounts"
+phase = "Actions on Objectives"
+severity = "critical"
+detected = false
+mitigated = false
+
+[techniques."T1071"]
+name = "Application Layer Protocol"
+phase = "Command and Control"
+severity = "high"
+detected = true
+mitigated = true
+
+[[incidents]]
+id = "INC-2026-031"
+name = "payments-svc compromise"
+techniques = ["T1595", "T1190", "T1059", "T1071", "T1552", "T1078"]

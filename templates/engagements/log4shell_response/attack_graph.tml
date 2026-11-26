@@ -1,0 +1,127 @@
+#
+# VULNEX -Universal Security Visualization Library-
+#
+# Attack graph for the log4shell_response engagement: Log4Shell
+# (CVE-2021-44228) in payments-svc gives a foothold that leads to the
+# payments database.
+#
+
+[graph]
+name = "Log4Shell attack paths"
+description = "From the internet to the payments database through payments-svc"
+
+[[hosts]]
+id = "internet"
+label = "Internet Attacker"
+zone = "external"
+
+[[hosts]]
+id = "payments_svc"
+label = "payments-svc"
+description = "Spring Boot payments API (log4j-core 2.14.1)"
+ip = "10.0.1.20"
+zone = "dmz"
+os = "Linux"
+
+[[hosts]]
+id = "ldap_proxy"
+label = "Internal LDAP"
+ip = "10.0.2.5"
+zone = "internal"
+
+[[hosts]]
+id = "payments_db"
+label = "Payments Database"
+ip = "10.0.3.10"
+zone = "restricted"
+
+[[vulnerabilities]]
+id = "log4shell"
+label = "Log4Shell"
+cve = "CVE-2021-44228"
+description = "JNDI lookup in logged input (CWE-502), exploited in the wild"
+cvss_vector = "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H"
+affected_host = "payments_svc"
+
+[[vulnerabilities]]
+id = "db_creds_in_env"
+label = "Database Credentials in Environment"
+description = "payments-svc reads the database password from its environment"
+cvss_vector = "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N"
+affected_host = "payments_svc"
+
+[[vulnerabilities]]
+id = "ldap_anon_bind"
+label = "Anonymous LDAP Bind"
+description = "Directory readable without credentials"
+cvss_vector = "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N"
+affected_host = "ldap_proxy"
+
+[[privileges]]
+id = "svc_shell"
+label = "Service Shell"
+description = "Code execution as the payments-svc user"
+host = "payments_svc"
+level = "user"
+
+[[privileges]]
+id = "db_creds"
+label = "Database Credentials"
+host = "payments_svc"
+level = "user"
+
+[[privileges]]
+id = "directory_read"
+label = "Directory Read"
+host = "ldap_proxy"
+level = "user"
+
+[[privileges]]
+id = "db_access"
+label = "Payments Data Access"
+host = "payments_db"
+level = "admin"
+
+[[exploits]]
+id = "exploit_log4shell"
+label = "Exploit Public-Facing Application (T1190)"
+description = "JNDI payload in a logged HTTP header"
+vulnerability = "log4shell"
+precondition = "internet"
+postcondition = "svc_shell"
+
+[[exploits]]
+id = "dump_env"
+label = "Read Environment Credentials"
+vulnerability = "db_creds_in_env"
+precondition = "svc_shell"
+postcondition = "db_creds"
+
+[[exploits]]
+id = "enum_ldap"
+label = "Enumerate Directory"
+vulnerability = "ldap_anon_bind"
+precondition = "svc_shell"
+postcondition = "directory_read"
+
+[[exploits]]
+id = "db_login"
+label = "Valid Accounts (T1078)"
+description = "Log in to the database with the stolen credentials"
+precondition = "db_creds"
+postcondition = "db_access"
+
+[[network_edges]]
+from = "internet"
+to = "payments_svc"
+label = "HTTPS"
+
+[[network_edges]]
+from = "payments_svc"
+to = "ldap_proxy"
+label = "LDAP"
+
+[[network_edges]]
+from = "payments_svc"
+to = "payments_db"
+label = "PostgreSQL"
