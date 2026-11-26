@@ -406,6 +406,11 @@ class AttackTrees(VisualizationBase):
             self.logger.error(f"Failed to render graph to {outputfile}: {e}")
             raise AttackTreeError(f"Failed to render graph: {e}") from e
 
+    def _node_ids(self) -> list[tuple[Any, str]]:
+        root = self.inputdata.get("tree", {}).get("root")
+        ids = [(name, "node") for name in utils.section_ids(self.inputdata.get("nodes", {}))]
+        return ([(root, "node")] if root else []) + ids
+
     def _validate_impl(self) -> list[str]:
         """Validate the attack tree structure.
 

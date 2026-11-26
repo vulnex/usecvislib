@@ -245,6 +245,15 @@ class VisualizationBase(ABC, Generic[T]):
         """
         pass
 
+    def _node_ids(self) -> list[tuple[Any, str]]:
+        """``(id, kind)`` for every element the module draws as a node.
+
+        ``validate()`` checks these for ids that collide once sanitized
+        (``utils.find_id_collisions``). Modules drawing nodes override it;
+        the default (no nodes) skips the check.
+        """
+        return []
+
     @abstractmethod
     def _get_stats_impl(self) -> dict[str, Any]:
         """Implementation of statistics collection.
@@ -346,7 +355,7 @@ class VisualizationBase(ABC, Generic[T]):
         if not self._loaded:
             self.load()
 
-        return self._validate_impl()
+        return self._validate_impl() + utils.find_id_collisions(self._node_ids())
 
     def get_stats(self) -> dict[str, Any]:
         """Get statistical summary.

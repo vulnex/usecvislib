@@ -285,6 +285,9 @@ class ComponentDiagram(VisualizationBase):
             self.logger.error(f"Failed to render graph to {outputfile}: {e}")
             raise ComponentDiagramError(f"Failed to render graph: {e}") from e
 
+    def _node_ids(self) -> list[tuple[Any, str]]:
+        return [(comp_id, "component") for comp_id in self._components]
+
     def _validate_impl(self) -> list[str]:
         errors: list[str] = []
 

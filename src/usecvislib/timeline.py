@@ -802,6 +802,9 @@ class IncidentTimeline(VisualizationBase):
 
             plt.close(self._fig)
 
+    def _node_ids(self) -> list[tuple[Any, str]]:
+        return [(ev.id, "event") for ev in self.events]
+
     def _validate_impl(self) -> list[str]:
         errors = list(self.warnings)
         if not self.events:

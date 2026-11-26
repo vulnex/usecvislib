@@ -1586,6 +1586,12 @@ class MaestroThreatModel(VisualizationBase):
 
     # --------------------------------------------------------------- validate
 
+    def _node_ids(self) -> list[tuple[Any, str]]:
+        ids: list[tuple[Any, str]] = [(agent_id, "agent") for agent_id in self.agents]
+        if self.view == "graph" and self.mitigations:
+            ids.append(("security_summary", "security summary note"))  # drawn by the graph view
+        return ids
+
     def _validate_impl(self) -> list[str]:
         errors: list[str] = []
 

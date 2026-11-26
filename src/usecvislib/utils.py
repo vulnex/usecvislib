@@ -27,7 +27,7 @@ import os
 import re
 import sys
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from itertools import pairwise
 from pathlib import Path
 from typing import Any, Literal, Optional, TypeVar, Union
@@ -1002,6 +1002,53 @@ def sanitize_node_id(node_id: Any) -> str:
         return "unnamed"
 
     return sanitized
+
+
+def section_ids(section: Any) -> list[str]:
+    """Ids of a config section given as a dict (keyed by id) or a list of tables with ``id``.
+
+    List items without an ``id`` get ``item_<n>``, as the painters name them.
+    """
+    if isinstance(section, dict):
+        return [str(k) for k in section]
+    if isinstance(section, list):
+        return [str(item.get("id", f"item_{i}")) for i, item in enumerate(section) if isinstance(item, dict)]
+    return []
+
+
+def find_id_collisions(items: Iterable[tuple[Any, str]]) -> list[str]:
+    """Find node ids that become the same id once sanitized.
+
+    Diagrams name nodes by ``sanitize_node_id(id)``, so ``web.01`` and
+    ``web_01`` (or one id used in two sections) end up as one node: Graphviz
+    merges them and the SVG engine draws two nodes with the same id.
+
+    Args:
+        items: ``(id, kind)`` pairs, one per element drawn as a node; kind
+            names its section (e.g. "host", "vulnerability").
+
+    Returns:
+        One validation error per colliding id, in first-seen order.
+    """
+    by_safe: dict[str, list[tuple[str, str]]] = {}
+    for raw, kind in dict.fromkeys((str(raw), kind) for raw, kind in items):  # same element listed twice is fine
+        by_safe.setdefault(sanitize_node_id(raw), []).append((raw, kind))
+
+    errors = []
+    for safe, members in by_safe.items():
+        if len(members) < 2:
+            continue
+        raws = list(dict.fromkeys(raw for raw, _ in members))
+        if len(raws) == 1:
+            kinds = ", ".join(dict.fromkeys(kind for _, kind in members))
+            errors.append(
+                f"ID '{raws[0]}' is used by {len(members)} elements ({kinds}); they would be drawn as one node"
+            )
+        else:
+            names = ", ".join(f"'{raw}'" for raw in raws)
+            both, fix = ("both", "rename one") if len(raws) == 2 else ("all", "rename all but one")
+            errors.append(f"IDs {names} {both} become '{safe}' in the diagram and would be drawn as one node; {fix}")
+    return errors
 
 
 # =============================================================================
