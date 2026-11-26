@@ -21,6 +21,8 @@ privilege-gradient template; a collapsed group's members are its summary
 node, as drawn.
 """
 
+import subprocess
+import sys
 from collections import deque
 from pathlib import Path
 
@@ -98,3 +100,10 @@ def test_implied_links_are_privilege_to_host(tmp_path):
     assert all(model["nodes"][a]["kind"] == "privilege" and model["nodes"][b]["kind"] == "host" for a, b in implied)
     # Kept in the minimal model, like every view
     assert viz.interactive_model(details="minimal")["views"]["implied"] == implied
+
+
+def test_path_fixture_is_current():
+    """The browser's path search is tested against this fixture of the library's own results [IV7.4]."""
+    script = Path(__file__).resolve().parent.parent / "scripts" / "make_path_fixture.py"
+    result = subprocess.run([sys.executable, str(script), "--check"], capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout

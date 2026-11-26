@@ -1169,8 +1169,9 @@ class AttackGraphs(DriftStylingMixin, VisualizationBase):
                 paths.append(path.copy())
                 continue
 
-            # Explore neighbors in reverse order (so first neighbor is processed first)
-            neighbors = list(self._adjacency.get(current, set()))
+            # Explore neighbors in reverse order (so first neighbor is processed first);
+            # sorted, so the paths found do not depend on the process's hash seed
+            neighbors = sorted(self._adjacency.get(current, set()))
             for neighbor in reversed(neighbors):
                 if neighbor not in visited:
                     new_visited = visited | {neighbor}
@@ -1219,7 +1220,7 @@ class AttackGraphs(DriftStylingMixin, VisualizationBase):
                 yield path
                 continue
 
-            for neighbor in self._adjacency.get(current, set()):
+            for neighbor in sorted(self._adjacency.get(current, set())):
                 if neighbor not in visited:
                     stack.append((neighbor, [*path, neighbor], visited | {neighbor}))
 
@@ -1255,7 +1256,7 @@ class AttackGraphs(DriftStylingMixin, VisualizationBase):
         while queue:
             current = queue.popleft()
 
-            for neighbor in self._adjacency.get(current, set()):
+            for neighbor in sorted(self._adjacency.get(current, set())):
                 if neighbor not in visited:
                     visited.add(neighbor)
                     parent[neighbor] = current
@@ -1328,7 +1329,7 @@ class AttackGraphs(DriftStylingMixin, VisualizationBase):
                     node = parent[node]
                 return list(reversed(path)), dist
 
-            for neighbor in self._adjacency.get(current, set()):
+            for neighbor in sorted(self._adjacency.get(current, set())):
                 if neighbor not in visited:
                     weight = weight_func(neighbor)
                     new_dist = dist + weight
