@@ -367,5 +367,8 @@ def build(viz: Any, svg_text: Optional[str] = None, details: str = "full") -> di
         svg_text = render_svg_text(viz)
     model = InteractiveModel.from_svg(svg_text)
     model.set_metadata(viz.get_metadata())
+    if not model.title:  # files whose name sits at the top level (component / dependency diagrams)
+        data = getattr(viz, "inputdata", None) or {}
+        model.title = str(data.get("title") or data.get("name") or "")
     viz._enrich_model(model)
     return model.to_dict(details)

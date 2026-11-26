@@ -36,6 +36,36 @@ class OutputFormat(str, Enum):
     SVG = "svg"
 
 
+class DetailLevel(str, Enum):
+    """How much of the data behind a picture the interactive model carries."""
+
+    FULL = "full"
+    MINIMAL = "minimal"  # labels, kinds, severity and structure only
+
+
+class InteractiveModelPayload(BaseModel):
+    """The interactive model of a picture (schema: usecvislib/models/interactive_model.schema.json)."""
+
+    model_config = ConfigDict(extra="allow")
+
+    version: int = Field(..., description="Model format version")
+    module: str = Field(..., description="SVG engine module slug (the SVG's data-usv-module)")
+    title: str
+    metadata: Optional[dict[str, str]] = Field(None, description="Template header (details=full only)")
+    nodes: dict[str, dict[str, Any]] = Field(..., description="Drawn nodes keyed by their data-node-id")
+    edges: list[dict[str, Any]] = Field(..., description="Drawn edges with id, from, to, kind")
+    groups: dict[str, dict[str, Any]] = Field(..., description="Drawn groups keyed by their data-group-id")
+    facets: dict[str, list[str]] = Field(..., description="Filter dimensions and their values")
+    views: dict[str, Any] = Field(..., description="Module overlay data (ids, numbers, short enums)")
+
+
+class InteractiveResponse(BaseModel):
+    """An SVG-engine picture and its interactive model, from one render."""
+
+    svg: str = Field(..., description="The picture (SVG text, same as /visualize with format=svg, render_engine=svg)")
+    model: InteractiveModelPayload
+
+
 class RenderEngine(str, Enum):
     """Available rendering engines.
 
@@ -754,6 +784,9 @@ class AttackPath(BaseModel):
 
     path: list[str]
     length: int
+    node_ids: list[str] = Field(
+        default_factory=list, description="The path as drawn node ids (data-node-id / interactive model ids)"
+    )
 
 
 class AttackPathsResponse(BaseModel):

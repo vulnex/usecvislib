@@ -16,7 +16,7 @@ from fastapi.responses import FileResponse
 
 from usecvislib import AttackGraphs
 from usecvislib.attackgraphs import AttackGraphError
-from usecvislib.utils import ConfigError, FileError
+from usecvislib.utils import ConfigError, FileError, sanitize_node_id
 
 from ..auth import request_api_key
 from ..config import (
@@ -32,6 +32,7 @@ from ..helpers import (
     file_response,
     handle_errors,
     in_worker,
+    interactive_response,
     resolve_images_to_temp,
     run_sync_with_timeout,
     save_upload_file,
@@ -42,7 +43,9 @@ from ..schemas import (
     AttackPath,
     AttackPathsResponse,
     CriticalNode,
+    DetailLevel,
     GraphStats,
+    InteractiveResponse,
     OutputFormat,
     RenderEngine,
     TemplateMetadata,
@@ -213,6 +216,14 @@ def analyze_attack_graph(
         return GraphStats(**stats)
 
 
+def _original_id(ag: AttackGraphs, node_id: str) -> str:
+    """The element id for ``node_id``, given as written in the file or as drawn (sanitized)."""
+    ids = [str(i) for i, _ in ag._node_ids()]
+    if node_id in ids:
+        return node_id
+    return next((i for i in ids if sanitize_node_id(i) == node_id), node_id)
+
+
 @router.post("/analyze/attack-paths", response_model=AttackPathsResponse, summary="Find attack paths in graph")
 @limiter.limit(RATE_LIMIT_ANALYZE)
 @in_worker
@@ -237,6 +248,9 @@ def analyze_attack_paths(
         ag = AttackGraphs(input_path, "unused")
         ag.load()
 
+        # Accept the drawn ids too (data-node-id / interactive model ids)
+        source, target = _original_id(ag, source), _original_id(ag, target)
+
         # Find all paths
         paths = ag.find_attack_paths(source, target, max_paths=max_paths)
 
@@ -244,7 +258,7 @@ def analyze_attack_paths(
         shortest = ag.shortest_path(source, target)
 
         # Format response
-        attack_paths = [AttackPath(path=p, length=len(p)) for p in paths]
+        attack_paths = [AttackPath(path=p, length=len(p), node_ids=[sanitize_node_id(n) for n in p]) for p in paths]
 
         return AttackPathsResponse(
             source=source,
@@ -502,3 +516,64 @@ def validate_attack_graph(
         errors = ag.validate()
 
         return {"valid": len(errors) == 0, "errors": errors}
+
+
+@router.post(
+    "/interactive/attack-graph",
+    response_model=InteractiveResponse,
+    response_model_exclude_none=True,
+    summary="Attack graph picture and its interactive model",
+)
+@limiter.limit(RATE_LIMIT_VISUALIZE)
+async def interactive_attack_graph(
+    request: Request,
+    file: UploadFile = File(..., description="Attack graph definition (TOML, JSON or YAML)"),
+    style: AttackGraphStyle = Query(
+        default=AttackGraphStyle.DEFAULT, description="SVG engine style preset (sv_*); default sv_default"
+    ),
+    group_by: Optional[str] = Query(
+        default=None,
+        max_length=64,
+        description="Cluster hosts by this host field (e.g. zone), or by network with ip/N or ip6/N (e.g. ip/24). "
+        "Overrides graph.group_by in the file.",
+    ),
+    collapse: Optional[str] = Query(
+        default=None,
+        max_length=1000,
+        description="Draw groups as one summary node: none, all, auto (largest first until max_nodes), "
+        "or comma-separated group ids. Overrides graph.collapse in the file.",
+    ),
+    max_nodes: Optional[int] = Query(
+        default=None, ge=1, le=10000, description="Node target for collapse=auto (default 300)"
+    ),
+    details: DetailLevel = Query(
+        default=DetailLevel.FULL, description="full, or minimal: labels, kinds, severity and structure only"
+    ),
+):
+    """
+    Render the attack graph with the SVG engine and return the picture
+    with its interactive model: every drawn node, edge and group by the ids the
+    SVG carries, with details, filter facets and overlay views. One render, so
+    the model always matches the picture.
+    """
+    temps = TempFiles()
+    with handle_errors(temps, _CLIENT_ERRORS):
+        validate_config_file_extension(file.filename)
+        input_path = temps.add(save_upload_file(file))
+        input_path = resolve_images_to_temp(input_path, temps, request_api_key(request))
+        styleid = "" if style == AttackGraphStyle.DEFAULT else style.value
+        return await interactive_response(
+            lambda: AttackGraphs(
+                input_path,
+                "unused",
+                format="svg",
+                styleid=styleid,
+                render_engine="svg",
+                group_by=group_by,
+                collapse=collapse_option(collapse),
+                max_nodes=max_nodes,
+            ),
+            details.value,
+            "attack graph interactive view",
+            temps,
+        )

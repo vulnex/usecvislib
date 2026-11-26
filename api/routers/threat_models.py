@@ -29,12 +29,15 @@ from ..helpers import (
     file_response,
     handle_errors,
     in_worker,
+    interactive_response,
     resolve_images_to_temp,
     run_sync_with_timeout,
     save_upload_file,
     validate_config_file_extension,
 )
 from ..schemas import (
+    DetailLevel,
+    InteractiveResponse,
     ModelStats,
     OutputFormat,
     RenderEngine,
@@ -224,4 +227,41 @@ def analyze_stride(
             information_disclosure=[convert_threat(t) for t in threats.get("Information Disclosure", [])],
             denial_of_service=[convert_threat(t) for t in threats.get("Denial of Service", [])],
             elevation_of_privilege=[convert_threat(t) for t in threats.get("Elevation of Privilege", [])],
+        )
+
+
+@router.post(
+    "/interactive/threat-model",
+    response_model=InteractiveResponse,
+    response_model_exclude_none=True,
+    summary="Threat model picture and its interactive model",
+)
+@limiter.limit(RATE_LIMIT_VISUALIZE)
+async def interactive_threat_model(
+    request: Request,
+    file: UploadFile = File(..., description="Threat model definition (TOML, JSON or YAML)"),
+    style: ThreatModelStyle = Query(
+        default=ThreatModelStyle.DEFAULT, description="SVG engine style preset (sv_*); default sv_default"
+    ),
+    details: DetailLevel = Query(
+        default=DetailLevel.FULL, description="full, or minimal: labels, kinds, severity and structure only"
+    ),
+):
+    """
+    Render the threat model with the SVG engine and return the picture
+    with its interactive model: every drawn node, edge and group by the ids the
+    SVG carries, with details, filter facets and overlay views. One render, so
+    the model always matches the picture.
+    """
+    temps = TempFiles()
+    with handle_errors(temps, _CLIENT_ERRORS):
+        validate_config_file_extension(file.filename)
+        input_path = temps.add(save_upload_file(file))
+        input_path = resolve_images_to_temp(input_path, temps, request_api_key(request))
+        styleid = "" if style == ThreatModelStyle.DEFAULT else style.value
+        return await interactive_response(
+            lambda: ThreatModeling(input_path, "unused", format="svg", styleid=styleid, render_engine="svg"),
+            details.value,
+            "threat model interactive view",
+            temps,
         )

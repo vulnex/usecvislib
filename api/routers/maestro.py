@@ -30,11 +30,14 @@ from ..helpers import (
     file_response,
     handle_errors,
     in_worker,
+    interactive_response,
     run_sync_with_timeout,
     save_upload_file,
     validate_config_file_extension,
 )
 from ..schemas import (
+    DetailLevel,
+    InteractiveResponse,
     MaestroCatalogResponse,
     MaestroExportFormat,
     MaestroExportResponse,
@@ -403,4 +406,42 @@ def export_maestro(
             target_framework=target.value,
             catalog_version=catalog_version,
             payload=payload,
+        )
+
+
+@router.post(
+    "/interactive/maestro",
+    response_model=InteractiveResponse,
+    response_model_exclude_none=True,
+    summary="MAESTRO threat model picture and its interactive model",
+)
+@limiter.limit(RATE_LIMIT_VISUALIZE)
+async def interactive_maestro(
+    request: Request,
+    file: UploadFile = File(..., description="MAESTRO threat model definition (TOML, JSON or YAML)"),
+    style: MaestroStyle = Query(
+        default=MaestroStyle.DEFAULT, description="SVG engine style preset (sv_*); default sv_default"
+    ),
+    details: DetailLevel = Query(
+        default=DetailLevel.FULL, description="full, or minimal: labels, kinds, severity and structure only"
+    ),
+):
+    """
+    Render the MAESTRO threat model with the SVG engine (MAESTRO: the agent-centric graph view, the one the SVG engine paints) and return the picture
+    with its interactive model: every drawn node, edge and group by the ids the
+    SVG carries, with details, filter facets and overlay views. One render, so
+    the model always matches the picture.
+    """
+    temps = TempFiles()
+    with handle_errors(temps, _CLIENT_ERRORS):
+        validate_config_file_extension(file.filename)
+        input_path = temps.add(save_upload_file(file))
+        styleid = "" if style == MaestroStyle.DEFAULT else style.value
+        return await interactive_response(
+            lambda: MaestroThreatModel(
+                input_path, "unused", format="svg", styleid=styleid, render_engine="svg", view="graph"
+            ),
+            details.value,
+            "MAESTRO threat model interactive view",
+            temps,
         )
