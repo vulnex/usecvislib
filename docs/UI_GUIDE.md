@@ -296,6 +296,28 @@ Each visualization panel contains:
    - STRIDE analysis (threat models)
    - Attack paths (attack graphs)
 
+## Interactive View (SVG Engine)
+
+With **Render Engine** set to *SVG (modern)* and **Format** to *SVG*, the
+preview of the ten SVG-engine modules is interactive:
+
+- **Details**: hover for a tooltip, click a node, connection or group for the
+  details panel (fields, threats, CVEs, incidents, mitigations...).
+- **Search** (`/`, Enter steps through matches), **Filters** (kind, severity,
+  group and module dimensions such as zone, coverage, lane, STRIDE).
+- **Neighbours** / **2 hops** from the details panel.
+- **Overlays**: STRIDE, coverage, impact, critical nodes, inversions, cycles,
+  cross-layer chains, timeline response metrics.
+- **Attack paths** (Attack Graphs): precomputed pairs, or any pair via the API.
+- **Folding** (Attack Trees): fold to a depth, collapse / expand a node.
+- **Export HTML** / **minimal**: download the interactive page.
+- **Keyboard**: arrow keys move between nodes, Enter selects, Esc clears.
+
+A Graphviz or raster preview shows a tip pointing to the SVG engine. Full
+reference: [INTERACTIVE_GUIDE.md](INTERACTIVE_GUIDE.md).
+
+---
+
 ## Node Icons and Images
 
 USecVisLib supports adding icons and images to nodes in Attack Trees, Attack Graphs, and Threat Models.
