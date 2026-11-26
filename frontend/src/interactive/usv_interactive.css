@@ -76,11 +76,29 @@
   stroke-width: 2.5px;
 }
 
+/* Folded subtrees (attack trees): hidden in place, the layout never moves */
+.usv-svg.usv-interactive .usv-hidden {
+  display: none;
+}
+
+/* Runtime badges: overlay values (STRIDE letters, scores) and "+N" folded */
+.usv-svg.usv-interactive .usv-ov-badge rect {
+  fill: var(--usv-accent);
+}
+
+.usv-svg.usv-interactive .usv-ov-badge text {
+  fill: #ffffff;
+  font: bold 10px sans-serif;
+  pointer-events: none;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .usv-svg.usv-interactive .usv-node,
   .usv-svg.usv-interactive .usv-edge,
   .usv-svg.usv-interactive .usv-rail,
-  .usv-svg.usv-interactive .usv-cluster {
+  .usv-svg.usv-interactive .usv-cluster,
+  .usv-svg.usv-interactive .usv-badge,
+  .usv-svg.usv-interactive .usv-edge-label {
     transition: opacity 120ms ease;
   }
 }
