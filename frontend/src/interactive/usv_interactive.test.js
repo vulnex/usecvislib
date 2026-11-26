@@ -331,7 +331,17 @@ group('views', () => {
     ctl.search('data') // a new search leaves the path
     expect(ctl.state().path).toBeNull()
     ctl.reset()
-    expect(ctl.state()).toEqual({ query: '', filters: {}, focus: null, depth: 1, path: null, matches: null })
+    expect(ctl.state()).toEqual({
+      query: '',
+      filters: {},
+      focus: null,
+      depth: 1,
+      path: null,
+      overlay: null,
+      collapsed: [],
+      badges: {},
+      matches: null
+    })
     expect(svg.querySelector('.usv-dim, .usv-hl')).toBeNull()
     expect(states.length).toBe(4)
   })
@@ -351,5 +361,165 @@ group('deep links', () => {
     expect(formatHash({ node: 'x', path: ['a', 'b'] })).toBe('#node=x&path=a%2Cb')
     expect(parseHash(formatHash({ node: 'x', path: ['a', 'b'] }))).toEqual({ node: 'x', path: ['a', 'b'] })
     expect(formatHash({})).toBe('')
+  })
+})
+
+// ------------------------------------------------------- overlays and folding [IV3.1, IV3.3]
+
+group('overlays', () => {
+  const OV_MODEL = {
+    ...VIEW_MODEL,
+    views: {
+      stride: { S: ['web', 'inet>web#0'], T: ['web', 'db'] },
+      critical: [{ id: 'app', score: 7 }, { id: 'ghost', score: 1 }],
+      cycles: [['web', 'app']],
+      chains: [{ id: 'C1', severity: 'high', path: ['inet', 'web'] }, { id: 'C2', severity: 'low', path: ['app', 'db'] }],
+      attack_paths: [{ source: 'inet', target: 'db', paths: [['inet', 'web', 'app', 'db']] }],
+      metrics: { time_to_detect_min: 5 }
+    }
+  }
+
+  beforeEach(() => {
+    document.body.innerHTML = VIEW_SVG
+    svg = document.querySelector('svg')
+    ctl = attach(svg, OV_MODEL)
+  })
+
+  it('lists the model views usable as overlays', () => {
+    expect(ctl.overlays()).toEqual([
+      { name: 'stride', title: 'STRIDE', keys: ['S', 'T'] },
+      { name: 'critical', title: 'Critical nodes', keys: [] },
+      { name: 'cycles', title: 'Cycles', keys: [] },
+      { name: 'chains', title: 'Cross-layer chains', keys: ['C1', 'C2'] }
+    ])
+  })
+
+  it('STRIDE: lights nodes and edges for the chosen letters, badges the letters', () => {
+    ctl.overlay('stride', ['S'])
+    expect(lit(svg)).toEqual(['web'])
+    expect(svg.querySelector('.usv-edge[data-to="web"]').classList.contains('usv-hl')).toBe(true)
+    expect(dimmed(svg)).toContain('app')
+    expect(ctl.state().badges).toEqual({ web: 'S' })
+    ctl.overlay('stride', [])
+    expect(ctl.state().badges).toEqual({ web: 'ST', db: 'T' })
+  })
+
+  it('scores, cycles and chains', () => {
+    ctl.overlay('critical')
+    expect(lit(svg)).toEqual(['app'])
+    expect(ctl.state().badges).toEqual({ app: '7' })
+    ctl.overlay('cycles')
+    expect(lit(svg).sort()).toEqual(['app', 'web'])
+    ctl.overlay('chains', ['C2'])
+    expect(lit(svg).sort()).toEqual(['app', 'db'])
+    expect(svg.querySelector('.usv-edge[data-from="app"]').classList.contains('usv-hl')).toBe(true)
+  })
+
+  it('chains light only their own edges when parallel ones join the same nodes', () => {
+    document.body.innerHTML = VIEW_SVG.replace(
+      '<g class="usv-edge" data-from="app" data-to="db">',
+      '<g class="usv-edge" data-from="app" data-to="db"><path d="M0 0"/></g><g class="usv-edge" data-from="app" data-to="db">'
+    )
+    svg = document.querySelector('svg')
+    ctl.destroy()
+    const model = {
+      ...OV_MODEL,
+      views: {
+        chains: [
+          { id: 'C1', path: ['app', 'db'], edges: ['app>db#0'] },
+          { id: 'C2', path: ['app', 'db'], edges: ['app>db#1'] }
+        ]
+      }
+    }
+    ctl = attach(svg, model)
+    const litPairs = () => [...svg.querySelectorAll('g.usv-edge.usv-hl')].map((e) => [...svg.querySelectorAll('g.usv-edge')].indexOf(e))
+    ctl.overlay('chains', ['C2'])
+    expect(litPairs()).toEqual([3])
+    ctl.overlay('chains', ['C1', 'C2'])
+    expect(litPairs()).toEqual([2, 3])
+  })
+
+  it('a search replaces the overlay; reset clears it', () => {
+    ctl.overlay('critical')
+    ctl.search('web')
+    expect(ctl.state().overlay).toBeNull()
+    ctl.overlay('critical')
+    ctl.reset()
+    expect(ctl.state().overlay).toBeNull()
+    expect(ctl.state().badges).toEqual({})
+  })
+})
+
+const TREE_SVG = `
+<svg xmlns="http://www.w3.org/2000/svg" class="usv-svg usv-attacktrees" data-usv-engine="svg" data-usv-module="attacktrees">
+  <g class="usv-rail" data-edges="R>A R>B"><path d="M0 0"/></g>
+  <g class="usv-edge usv-edge--tree" data-from="R" data-to="A"><path d="M0 0"/></g>
+  <g class="usv-edge usv-edge--tree" data-from="R" data-to="B"><path d="M0 0"/></g>
+  <g class="usv-edge usv-edge--tree" data-from="A" data-to="C"><path d="M0 0"/></g>
+  <g class="usv-edge usv-edge--tree" data-from="A" data-to="D"><path d="M0 0"/></g>
+  <g class="usv-edge usv-edge--tree" data-from="B" data-to="D"><path d="M0 0"/></g>
+  <g class="usv-node" data-node-id="R" data-label="Root" data-kind="root"><rect/></g>
+  <g class="usv-node" data-node-id="A" data-label="A" data-kind="node"><rect/></g>
+  <g class="usv-node" data-node-id="B" data-label="B" data-kind="node"><rect/></g>
+  <g class="usv-node" data-node-id="C" data-label="C" data-kind="node"><rect/></g>
+  <g class="usv-node" data-node-id="D" data-label="D" data-kind="node"><rect/></g>
+  <g class="usv-badge" data-ref="C" data-value="9.8"><rect/></g>
+  <g class="usv-edge-label" data-from="A" data-to="C"><text>OR</text></g>
+</svg>`
+
+const hiddenIds = (root) =>
+  [...root.querySelectorAll('.usv-hidden')].map((el) =>
+    el.classList.contains('usv-hit')
+      ? `hit:${el.getAttribute('data-edge-ref')}`
+      : el.classList.contains('usv-badge')
+        ? `badge:${el.getAttribute('data-ref')}`
+        : el.classList.contains('usv-edge-label')
+          ? `label:${el.getAttribute('data-from')}>${el.getAttribute('data-to')}`
+          : el.getAttribute('data-node-id') || `${el.getAttribute('data-from')}>${el.getAttribute('data-to')}`
+  )
+
+group('folding', () => {
+  beforeEach(() => {
+    document.body.innerHTML = TREE_SVG
+    svg = document.querySelector('svg')
+    ctl = attach(svg, null)
+  })
+
+  it('hides what only the folded node reaches, with its edges, hits, badges and labels', () => {
+    expect(ctl.canCollapse('A')).toBe(true)
+    expect(ctl.canCollapse('C')).toBe(false)
+    ctl.collapse('A')
+    const gone = hiddenIds(svg)
+    expect(gone).toEqual(expect.arrayContaining(['C', 'A>C', 'A>D', 'hit:A>C#0', 'badge:C', 'label:A>C']))
+    expect(gone).not.toContain('D') // still reached through B
+    expect(gone).not.toContain('A')
+    expect(ctl.state().badges).toEqual({ A: '+1' })
+    ctl.collapse('B')
+    expect(hiddenIds(svg)).toContain('D')
+    expect(ctl.state().badges).toEqual({ A: '+2', B: '+1' })
+  })
+
+  it('keeps a shared rail while any edge it carries is shown', () => {
+    ctl.collapse('R')
+    expect(svg.querySelector('.usv-rail').classList.contains('usv-hidden')).toBe(true)
+    expect(hiddenIds(svg).sort()).toEqual(expect.arrayContaining(['A', 'B', 'C', 'D']))
+    ctl.expand('R')
+    expect(svg.querySelector('.usv-hidden')).toBeNull()
+  })
+
+  it('folds to a depth and expands everything', () => {
+    ctl.collapseToDepth(1)
+    expect(ctl.state().collapsed.sort()).toEqual(['A', 'B'])
+    ctl.collapseToDepth(0)
+    expect(ctl.state().collapsed).toEqual(['R'])
+    ctl.expandAll()
+    expect(ctl.state().collapsed).toEqual([])
+    expect(svg.querySelector('.usv-hidden')).toBeNull()
+  })
+
+  it('badges and labels dim with their element', () => {
+    ctl.search('B')
+    expect(svg.querySelector('.usv-badge').classList.contains('usv-dim')).toBe(true) // C is dimmed
+    expect(svg.querySelector('.usv-edge-label').classList.contains('usv-dim')).toBe(true)
   })
 })

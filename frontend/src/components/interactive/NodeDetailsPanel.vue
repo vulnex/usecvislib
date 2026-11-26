@@ -34,9 +34,10 @@
       <span v-if="details.members !== null" class="chip chip-muted">{{ details.members }} members</span>
     </div>
 
-    <div v-if="details.type === 'node' && canFocus" class="actions">
-      <button class="action-btn" @click="$emit('neighbours', 1)">Neighbours</button>
-      <button class="action-btn" @click="$emit('neighbours', 2)">2 hops</button>
+    <div v-if="details.type === 'node' && (canFocus || canFold)" class="actions">
+      <button v-if="canFocus" class="action-btn" @click="$emit('neighbours', 1)">Neighbours</button>
+      <button v-if="canFocus" class="action-btn" @click="$emit('neighbours', 2)">2 hops</button>
+      <button v-if="canFold" class="action-btn" @click="$emit('toggle-fold')">{{ folded ? 'Expand' : 'Collapse' }}</button>
     </div>
 
     <p v-if="showEnds" class="edge-ends">{{ details.from }} → {{ details.to }}</p>
@@ -76,9 +77,11 @@ import { safeHref } from '../../interactive/usv_interactive.js'
 
 const props = defineProps({
   details: { type: Object, required: true }, // describe() result
-  canFocus: { type: Boolean, default: true }
+  canFocus: { type: Boolean, default: true },
+  canFold: { type: Boolean, default: false },
+  folded: { type: Boolean, default: false }
 })
-defineEmits(['close', 'neighbours'])
+defineEmits(['close', 'neighbours', 'toggle-fold'])
 
 const typeLabel = computed(() => ({ node: 'Node', edge: 'Connection', group: 'Group' })[props.details.type] || '')
 

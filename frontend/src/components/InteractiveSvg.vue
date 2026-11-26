@@ -18,7 +18,8 @@
   adds zoom/pan, and drives the shared interaction core
   (../interactive/usv_interactive.js) with the picture's interactive model:
   hover tooltips and a details panel for nodes, edges and groups [IV1.7];
-  search, filters, neighbour focus and attack paths [IV2.4, IV2.5].
+  search, filters, neighbour focus and attack paths [IV2.4, IV2.5];
+  module overlays and attack-tree folding [IV3.2-IV3.7].
   Without a model (older API) it still selects through the SVG contract.
   Raster formats and Graphviz-engine SVG keep using ZoomableImage.
 -->
@@ -51,6 +52,15 @@
       @path="onPath"
       @reset="onReset"
     />
+    <OverlayToggles
+      v-if="viewState"
+      :overlays="overlayList"
+      :state="viewState"
+      :metrics="model && model.views ? model.views.metrics : null"
+      :can-fold="canFold"
+      @overlay="onOverlay"
+      @fold="onFold"
+    />
     <PathPicker
       v-if="model && (model.views?.attack_paths || pathProvider)"
       ref="pathPicker"
@@ -78,19 +88,23 @@
         :details="details"
         @close="clearSelection"
         @neighbours="(depth) => focusNeighbours(depth)"
+        :can-fold="canFold && details.type === 'node' && !!controllerRef && controllerRef.canCollapse(details.id)"
+        :folded="viewState && viewState.collapsed.includes(details.id)"
+        @toggle-fold="controllerRef && controllerRef.toggleCollapse(details.id)"
       />
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import DOMPurify from 'dompurify'
 import { attach } from '../interactive/usv_interactive.js'
 import '../interactive/usv_interactive.css'
 import GraphToolbar from './interactive/GraphToolbar.vue'
 import NodeDetailsPanel from './interactive/NodeDetailsPanel.vue'
 import NodeTooltip from './interactive/NodeTooltip.vue'
+import OverlayToggles from './interactive/OverlayToggles.vue'
 import PathPicker from './interactive/PathPicker.vue'
 
 const props = defineProps({
@@ -121,6 +135,10 @@ const viewState = ref(null)
 const cursor = ref(-1)
 const toolbar = ref(null)
 const pathPicker = ref(null)
+const overlayList = ref([])
+const canFold = ref(false)
+// shallowRef: the template reads controller.canCollapse(), the controller itself isn't reactive state
+const controllerRef = shallowRef(null)
 let controller = null
 let dragMoved = false
 
@@ -204,6 +222,9 @@ function detach() {
   tooltip.value = null
   viewState.value = null
   cursor.value = -1
+  overlayList.value = []
+  canFold.value = false
+  controllerRef.value = null
 }
 
 // Centre a node in the viewport (Enter on a search match, a new path)
@@ -247,6 +268,17 @@ function onPath(ids) {
   if (ids && ids.length) panTo(ids[0])
 }
 
+function onOverlay(name, keys) {
+  cursor.value = -1
+  controller.overlay(name, keys)
+}
+
+// depth: fold everything below that depth; null: expand all
+function onFold(depth) {
+  if (depth) controller.collapseToDepth(depth)
+  else controller.expandAll()
+}
+
 function onReset() {
   cursor.value = -1
   controller.reset()
@@ -267,7 +299,11 @@ async function connect() {
   const svg = stage.value && stage.value.querySelector('svg')
   if (!svg || svg.getAttribute('data-usv-engine') !== 'svg') return
   controller = attach(svg, props.model)
+  controllerRef.value = controller
   viewState.value = controller.state()
+  overlayList.value = controller.overlays()
+  // Folding suits trees: parent -> child edges with nothing drawn sideways
+  canFold.value = svg.getAttribute('data-usv-module') === 'attacktrees'
   controller.on('view', (state) => {
     viewState.value = state
   })

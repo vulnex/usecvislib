@@ -10,7 +10,7 @@
  * Copyright (c) 2026 VULNEX. All rights reserved.
  * https://www.vulnex.com
  *
- * Interaction core for SVG-engine pictures [IV1.1, IV1.2, IV2.1-IV2.3].
+ * Interaction core for SVG-engine pictures [IV1.1, IV1.2, IV2.1-IV2.3, IV3.1, IV3.3].
  *
  * One framework-free ES module shared by the web UI and the interactive
  * HTML export. Canonical copy: src/usecvislib/svgengine/static/ (package
@@ -30,6 +30,18 @@ export const MODEL_VERSION = 1
 const SVG_NS = 'http://www.w3.org/2000/svg'
 const GROUP_SELECTOR = '.usv-cluster[data-group-id], .usv-group[data-group-id], .usv-phase[data-group-id]'
 const HIT_WIDTH = 12 // px: edges are 1-2px strokes, too thin to point at
+
+// Model views shown as overlays (attack_paths has the path picker, metrics is numbers)
+const OVERLAY_TITLES = {
+  stride: 'STRIDE',
+  coverage: 'Coverage',
+  impact: 'Impact',
+  critical: 'Critical nodes',
+  inversions: 'Inversions',
+  cycles: 'Cycles',
+  chains: 'Cross-layer chains'
+}
+const NOT_OVERLAYS = new Set(['attack_paths', 'metrics'])
 
 /** A reference to a drawn element: {type: 'node' | 'edge' | 'group', id}. */
 function ref(type, id) {
@@ -181,7 +193,8 @@ export function attach(svg, model, options = {}) {
   // highlight what is in it. One mode at a time: path, else neighbours, else
   // search/filters.
 
-  const view = { query: '', filters: {}, focus: null, depth: 1, path: null }
+  const view = { query: '', filters: {}, focus: null, depth: 1, path: null, overlay: null }
+  const collapsed = new Set() // node ids whose subtree is folded
   const ends = new Map() // edge id -> [from, to]
   const adjacency = new Map() // node id -> Set of [neighbour id, edge id]
   const edgesByPair = new Map() // "from>to" -> edge ids
@@ -196,6 +209,19 @@ export function attach(svg, model, options = {}) {
       adjacency.get(a).add([b, id])
     }
   }
+  // Directed structure for collapsing (attack trees: parent -> child)
+  const children = new Map()
+  const parents = new Map()
+  for (const [from, to] of ends.values()) {
+    if (!children.has(from)) children.set(from, new Set())
+    if (!parents.has(to)) parents.set(to, new Set())
+    children.get(from).add(to)
+    parents.get(to).add(from)
+  }
+  // Decorations painted in their own layers name their element
+  const badges = [...svg.querySelectorAll('g.usv-badge[data-ref]')]
+  const edgeLabels = [...svg.querySelectorAll('g.usv-edge-label[data-from][data-to]')]
+  const hitPaths = [...svg.querySelectorAll('.usv-hit')]
   // Shared attack-tree rails list the edges they carry ("a>b c>d")
   const rails = [...svg.querySelectorAll('g.usv-rail[data-edges]')].map((el) => ({
     el,
@@ -285,6 +311,74 @@ export function attach(svg, model, options = {}) {
     return lit
   }
 
+  /** Nodes, edges and badges of one overlay (a model view) for some of its keys. */
+  function overlayParts(name, keys) {
+    const data = usable && usable.views ? usable.views[name] : null
+    const out = { nodes: new Set(), edges: new Set(), badges: new Map() }
+    const add = (ref) => (edges.has(ref) ? out.edges : nodes.has(ref) ? out.nodes : null)?.add(ref)
+    // ownEdges: the item's own edges when parallel ones join the same nodes (MAESTRO chains)
+    const addPath = (ids, ownEdges = null) => {
+      const drawn = ids.filter((id) => nodes.has(id))
+      drawn.forEach((id) => out.nodes.add(id))
+      const lit = Array.isArray(ownEdges) ? ownEdges.filter((id) => edges.has(id)) : pathEdges(drawn)
+      lit.forEach((id) => out.edges.add(id))
+    }
+    if (Array.isArray(data)) {
+      for (const item of data) {
+        if (Array.isArray(item)) addPath([...item, item[0]]) // a cycle closes on itself
+        else if (item && Array.isArray(item.path)) {
+          if (keys.length && !keys.includes(item.id)) continue
+          addPath(item.path, item.edges)
+        } else if (item && item.id) {
+          add(item.id)
+          if (typeof item.score === 'number' && nodes.has(item.id)) out.badges.set(item.id, String(item.score))
+        }
+      }
+    } else if (data && typeof data === 'object') {
+      for (const key of keys.length ? keys : Object.keys(data)) {
+        for (const ref of data[key] || []) {
+          add(ref)
+          // STRIDE: each node lists the selected letters it carries
+          if (name === 'stride' && nodes.has(ref)) out.badges.set(ref, `${out.badges.get(ref) || ''}${key}`)
+        }
+      }
+    }
+    return out
+  }
+
+  /** Nodes hidden by collapsing: every parent hidden or collapsed (a shared child stays while one parent is open). */
+  function hiddenNodes() {
+    const hidden = new Set()
+    if (!collapsed.size) return hidden
+    let changed = true
+    while (changed) {
+      changed = false
+      for (const id of nodes.keys()) {
+        if (hidden.has(id)) continue
+        const ps = parents.get(id)
+        if (ps && ps.size && [...ps].every((p) => hidden.has(p) || collapsed.has(p))) {
+          hidden.add(id)
+          changed = true
+        }
+      }
+    }
+    return hidden
+  }
+
+  function foldedUnder(id, hidden) {
+    const seen = new Set()
+    const stack = [...(children.get(id) || [])]
+    while (stack.length) {
+      const c = stack.pop()
+      if (seen.has(c) || !hidden.has(c)) continue
+      seen.add(c)
+      stack.push(...(children.get(c) || []))
+    }
+    return seen.size
+  }
+
+  let lastBadges = {}
+
   function state() {
     return {
       query: view.query,
@@ -292,7 +386,46 @@ export function attach(svg, model, options = {}) {
       focus: view.focus,
       depth: view.depth,
       path: view.path ? [...view.path] : null,
+      overlay: view.overlay ? { name: view.overlay.name, keys: [...view.overlay.keys] } : null,
+      collapsed: [...collapsed],
+      badges: { ...lastBadges },
       matches: filtering() ? matching() : null
+    }
+  }
+
+  // Runtime badges (overlay values, "+N" on folded nodes), placed from each node's box
+  let badgeLayer = null
+  function drawBadges(entries) {
+    if (badgeLayer) badgeLayer.remove()
+    badgeLayer = null
+    if (!entries.size) return
+    badgeLayer = layer('badges')
+    for (const [id, text] of entries) {
+      const el = nodes.get(id)
+      if (!el || typeof el.getBBox !== 'function') continue
+      let box
+      try {
+        box = el.getBBox()
+      } catch {
+        continue
+      }
+      const g = document.createElementNS(SVG_NS, 'g')
+      g.setAttribute('class', 'usv-ov-badge')
+      g.setAttribute('data-ref', id)
+      const width = 8 + 6.5 * text.length
+      const rect = document.createElementNS(SVG_NS, 'rect')
+      rect.setAttribute('x', String(box.x - width / 2 + 4))
+      rect.setAttribute('y', String(box.y - 9))
+      rect.setAttribute('width', String(width))
+      rect.setAttribute('height', '16')
+      rect.setAttribute('rx', '8')
+      const label = document.createElementNS(SVG_NS, 'text')
+      label.setAttribute('x', String(box.x + 4))
+      label.setAttribute('y', String(box.y + 3))
+      label.setAttribute('text-anchor', 'middle')
+      label.textContent = text
+      g.append(rect, label)
+      badgeLayer.appendChild(g)
     }
   }
 
@@ -300,6 +433,8 @@ export function attach(svg, model, options = {}) {
     let shown = null // nodes left undimmed (null: everything)
     let lit = null // nodes highlighted
     let litEdges = null // edges highlighted (null: follow their ends)
+    let overlayBadges = new Map()
+    const hidden = hiddenNodes()
     if (view.path) {
       shown = new Set(view.path)
       lit = shown
@@ -307,26 +442,51 @@ export function attach(svg, model, options = {}) {
     } else if (view.focus) {
       ;[shown, litEdges] = neighbourhood(view.focus, view.depth)
       lit = shown
+    } else if (view.overlay) {
+      const parts = overlayParts(view.overlay.name, view.overlay.keys)
+      shown = new Set(parts.nodes)
+      for (const id of parts.edges) ends.get(id).forEach((n) => shown.add(n))
+      lit = parts.nodes
+      litEdges = parts.edges.size ? parts.edges : null
+      overlayBadges = parts.badges
     } else if (filtering()) {
       shown = new Set(matching())
       lit = view.query ? shown : null
     }
     for (const [id, el] of nodes) {
+      el.classList.toggle('usv-hidden', hidden.has(id))
       el.classList.toggle('usv-dim', shown !== null && !shown.has(id))
       el.classList.toggle('usv-hl', lit !== null && lit.has(id))
     }
     const edgeOn = new Map()
+    const edgeHidden = new Map()
     for (const [id, el] of edges) {
       const [from, to] = ends.get(id)
+      const gone = hidden.has(from) || hidden.has(to) || collapsed.has(from)
       const on = litEdges ? litEdges.has(id) : shown === null || (shown.has(from) && shown.has(to))
       edgeOn.set(id, on)
+      edgeHidden.set(id, gone)
+      el.classList.toggle('usv-hidden', gone)
       el.classList.toggle('usv-dim', !on)
       el.classList.toggle('usv-hl', !!litEdges && litEdges.has(id))
     }
-    // A shared rail dims only when every edge it carries does, lights when any does
+    for (const hit of hitPaths) hit.classList.toggle('usv-hidden', !!edgeHidden.get(hit.getAttribute('data-edge-ref')))
+    // A shared rail dims (hides) only when every edge it carries does, lights when any does
     for (const rail of rails) {
+      rail.el.classList.toggle('usv-hidden', rail.ids.length > 0 && rail.ids.every((id) => edgeHidden.get(id)))
       rail.el.classList.toggle('usv-dim', rail.ids.length > 0 && rail.ids.every((id) => !edgeOn.get(id)))
       rail.el.classList.toggle('usv-hl', !!litEdges && rail.ids.some((id) => litEdges.has(id)))
+    }
+    // Badges follow their node, edge labels their edge(s)
+    for (const el of badges) {
+      const id = el.getAttribute('data-ref')
+      el.classList.toggle('usv-hidden', hidden.has(id))
+      el.classList.toggle('usv-dim', shown !== null && !shown.has(id))
+    }
+    for (const el of edgeLabels) {
+      const ids = edgesByPair.get(`${el.getAttribute('data-from')}>${el.getAttribute('data-to')}`) || []
+      el.classList.toggle('usv-hidden', ids.length > 0 && ids.every((id) => edgeHidden.get(id)))
+      el.classList.toggle('usv-dim', ids.length > 0 && ids.every((id) => !edgeOn.get(id)))
     }
     // A group dims when none of its (nested) members is shown
     if (usable) {
@@ -340,6 +500,14 @@ export function attach(svg, model, options = {}) {
       for (const [id, el] of groups) el.classList.toggle('usv-dim', shown !== null && !live.has(id))
     }
     svg.classList.toggle('usv-filtered', shown !== null)
+    // Overlay values, and "+N" on folded nodes
+    const runtimeBadges = new Map(overlayBadges)
+    for (const id of collapsed) {
+      const n = foldedUnder(id, hidden)
+      if (n && !hidden.has(id)) runtimeBadges.set(id, `+${n}`)
+    }
+    lastBadges = Object.fromEntries(runtimeBadges)
+    drawBadges(runtimeBadges)
     emit('view', state())
   }
 
@@ -386,6 +554,7 @@ export function attach(svg, model, options = {}) {
       view.query = String(text || '').trim()
       view.focus = null
       view.path = null
+      view.overlay = null
       apply()
       return state().matches || []
     },
@@ -397,6 +566,7 @@ export function attach(svg, model, options = {}) {
       else delete view.filters[name]
       view.focus = null
       view.path = null
+      view.overlay = null
       apply()
       return state().matches || []
     },
@@ -417,12 +587,78 @@ export function attach(svg, model, options = {}) {
       apply()
     },
 
-    /** Clear search, filters, neighbour focus and path (selection is kept). */
+    /** Model views that can be shown as overlays: [{name, title, keys}] (keys empty: on / off). */
+    overlays() {
+      if (!usable || !usable.views) return []
+      return Object.entries(usable.views)
+        .filter(([name, data]) => !NOT_OVERLAYS.has(name) && data && (Array.isArray(data) ? data.length : Object.keys(data).length))
+        .map(([name, data]) => ({
+          name,
+          title: OVERLAY_TITLES[name] || name,
+          keys: Array.isArray(data)
+            ? data.filter((item) => item && Array.isArray(item.path)).map((item) => item.id)
+            : Object.keys(data)
+        }))
+    },
+
+    /** Show an overlay for some of its keys (all when empty); a null name clears it. */
+    overlay(name, keys = []) {
+      view.overlay = name ? { name, keys: [].concat(keys || []).map(String) } : null
+      view.focus = null
+      view.path = null
+      apply()
+    },
+
+    /** Fold / unfold a node's subtree (nodes reached only through it hide; layout never moves). */
+    collapse(id) {
+      if (nodes.has(id) && children.has(id)) collapsed.add(id)
+      apply()
+    },
+    expand(id) {
+      collapsed.delete(id)
+      apply()
+    },
+    toggleCollapse(id) {
+      if (collapsed.has(id)) collapsed.delete(id)
+      else if (nodes.has(id) && children.has(id)) collapsed.add(id)
+      apply()
+    },
+    /** True when a node has children to fold. */
+    canCollapse(id) {
+      return children.has(id) && children.get(id).size > 0
+    },
+    /** Fold every node at `depth` hops below the roots (1: the roots' children). */
+    collapseToDepth(depth) {
+      collapsed.clear()
+      let level = [...nodes.keys()].filter((id) => !(parents.get(id) || new Set()).size)
+      const seen = new Set(level)
+      for (let d = 0; d < depth && level.length; d++) {
+        const next = []
+        for (const id of level) {
+          for (const c of children.get(id) || []) {
+            if (!seen.has(c)) {
+              seen.add(c)
+              next.push(c)
+            }
+          }
+        }
+        level = next
+      }
+      for (const id of level) if (children.has(id)) collapsed.add(id)
+      apply()
+    },
+    expandAll() {
+      collapsed.clear()
+      apply()
+    },
+
+    /** Clear search, filters, neighbour focus, path and overlay (selection and folding are kept). */
     reset() {
       view.query = ''
       view.filters = {}
       view.focus = null
       view.path = null
+      view.overlay = null
       apply()
     },
 
@@ -443,7 +679,9 @@ export function attach(svg, model, options = {}) {
       svg.removeEventListener('pointerleave', onLeave)
       mark(selected, 'usv-selected', false)
       mark(hovered, 'usv-hover', false)
-      for (const el of svg.querySelectorAll('.usv-dim, .usv-hl')) el.classList.remove('usv-dim', 'usv-hl')
+      for (const el of svg.querySelectorAll('.usv-dim, .usv-hl, .usv-hidden')) {
+        el.classList.remove('usv-dim', 'usv-hl', 'usv-hidden')
+      }
       svg.classList.remove('usv-interactive', 'usv-has-selection', 'usv-filtered')
       for (const g of runtime) g.remove()
       runtime.length = 0
