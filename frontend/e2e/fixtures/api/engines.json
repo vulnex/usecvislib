@@ -1,0 +1,12 @@
+{
+ "default": "usecvislib",
+ "descriptions": {
+  "pytm": "OWASP PyTM framework for comprehensive threat analysis",
+  "usecvislib": "Native USecVisLib engine with custom styling support"
+ },
+ "engines": [
+  "usecvislib",
+  "pytm"
+ ],
+ "pytm_available": true
+}

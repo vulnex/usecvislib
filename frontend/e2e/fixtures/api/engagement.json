@@ -1,0 +1,1174 @@
+{
+ "description": "Exposure, attack paths and intrusion timeline for CVE-2021-44228",
+ "links": [
+  {
+   "key": "cve:CVE-2021-44228",
+   "kind": "cve",
+   "refs": [
+    {
+     "id": "log4j-core",
+     "picture": "dependencies",
+     "type": "node"
+    },
+    {
+     "id": "log4shell",
+     "picture": "attack_paths",
+     "type": "node"
+    },
+    {
+     "id": "T1190",
+     "picture": "intrusion",
+     "type": "node"
+    }
+   ],
+   "value": "CVE-2021-44228"
+  },
+  {
+   "key": "cwe:CWE-502",
+   "kind": "cwe",
+   "refs": [
+    {
+     "id": "log4j-core",
+     "picture": "dependencies",
+     "type": "node"
+    },
+    {
+     "id": "log4shell",
+     "picture": "attack_paths",
+     "type": "node"
+    }
+   ],
+   "value": "CWE-502"
+  },
+  {
+   "key": "attack:T1078",
+   "kind": "attack",
+   "refs": [
+    {
+     "id": "db_login",
+     "picture": "attack_paths",
+     "type": "node"
+    },
+    {
+     "id": "T1078",
+     "picture": "intrusion",
+     "type": "node"
+    }
+   ],
+   "value": "T1078"
+  },
+  {
+   "key": "attack:T1190",
+   "kind": "attack",
+   "refs": [
+    {
+     "id": "exploit_log4shell",
+     "picture": "attack_paths",
+     "type": "node"
+    },
+    {
+     "id": "T1190",
+     "picture": "intrusion",
+     "type": "node"
+    }
+   ],
+   "value": "T1190"
+  },
+  {
+   "key": "label:payments-svc",
+   "kind": "label",
+   "refs": [
+    {
+     "id": "payments-svc",
+     "picture": "dependencies",
+     "type": "node"
+    },
+    {
+     "id": "payments_svc",
+     "picture": "attack_paths",
+     "type": "node"
+    }
+   ],
+   "value": "payments-svc"
+  }
+ ],
+ "name": "Log4Shell response: payments-svc",
+ "pictures": [
+  {
+   "id": "dependencies",
+   "model": {
+    "edges": [
+     {
+      "from": "payments-svc",
+      "id": "payments-svc>spring-boot#0",
+      "kind": "dep",
+      "to": "spring-boot"
+     },
+     {
+      "from": "spring-boot",
+      "id": "spring-boot>spring-boot-logging#0",
+      "kind": "dep",
+      "to": "spring-boot-logging"
+     },
+     {
+      "from": "spring-boot-logging",
+      "id": "spring-boot-logging>log4j-core#0",
+      "kind": "dep",
+      "to": "log4j-core"
+     }
+    ],
+    "facets": {
+     "kind": [
+      "package"
+     ],
+     "severity": [
+      "critical",
+      "none"
+     ]
+    },
+    "groups": {},
+    "module": "vulntree",
+    "nodes": {
+     "log4j-core": {
+      "cvss": 10.0,
+      "fields": [
+       {
+        "label": "Package",
+        "value": "log4j-core"
+       },
+       {
+        "label": "Version",
+        "value": "2.14.1"
+       },
+       {
+        "label": "Direct",
+        "value": "no"
+       }
+      ],
+      "kind": "package",
+      "label": "log4j-core",
+      "lists": [
+       {
+        "items": [
+         "CVE-2021-44228 (CVSS 10.0, critical, exploited, fixed in 2.17.1, CWE-502)",
+         "CVE-2021-45046 (CVSS 9.0, high, fixed in 2.17.1, CWE-917)"
+        ],
+        "label": "Vulnerabilities"
+       },
+       {
+        "items": [
+         "CVE-2021-44228: upgrade to 2.17.1",
+         "CVE-2021-45046: upgrade to 2.17.1"
+        ],
+        "label": "Remediation"
+       }
+      ],
+      "severity": "critical"
+     },
+     "payments-svc": {
+      "fields": [
+       {
+        "label": "Package",
+        "value": "payments-svc"
+       },
+       {
+        "label": "Version",
+        "value": "3.1.0"
+       },
+       {
+        "label": "Direct",
+        "value": "yes"
+       }
+      ],
+      "kind": "package",
+      "label": "payments-svc",
+      "severity": "none"
+     },
+     "spring-boot": {
+      "fields": [
+       {
+        "label": "Package",
+        "value": "spring-boot-starter"
+       },
+       {
+        "label": "Version",
+        "value": "2.4.0"
+       },
+       {
+        "label": "Direct",
+        "value": "yes"
+       }
+      ],
+      "kind": "package",
+      "label": "spring-boot-starter",
+      "severity": "none"
+     },
+     "spring-boot-logging": {
+      "fields": [
+       {
+        "label": "Package",
+        "value": "spring-boot-starter-logging"
+       },
+       {
+        "label": "Version",
+        "value": "2.4.0"
+       },
+       {
+        "label": "Direct",
+        "value": "no"
+       }
+      ],
+      "kind": "package",
+      "label": "spring-boot-starter-logging",
+      "severity": "none"
+     }
+    },
+    "title": "payments-svc - Log4Shell exposure",
+    "version": 1,
+    "views": {
+     "impact": {
+      "critical_path": [
+       "payments-svc",
+       "spring-boot",
+       "spring-boot-logging",
+       "log4j-core"
+      ],
+      "exploited": [
+       "log4j-core"
+      ]
+     }
+    }
+   },
+   "module": "vuln_tree",
+   "svg": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"337.28\" height=\"546.8\" viewBox=\"-44 -44 337.28 546.8\" preserveAspectRatio=\"xMidYMid meet\" class=\"usv-svg usv-vulntree\" data-usv-engine=\"svg\" data-usv-module=\"vulntree\" data-usv-theme=\"sv_default\"><defs><filter id=\"usv-shadow-0\" x=\"-20%\" y=\"-20%\" width=\"140%\" height=\"140%\"><feDropShadow dx=\"0\" dy=\"1.2\" stdDeviation=\"2.2\" flood-color=\"#0f172a\" flood-opacity=\"0.28\" /></filter><marker id=\"usv-arrow-1\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 9 5 L 0 9 z\" fill=\"#94a3b8\" /></marker><marker id=\"usv-arrow-2\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 9 5 L 0 9 z\" fill=\"#0f172a\" /></marker></defs><style type=\"text/css\">\n.usv-vulntree text { font-family: Helvetica Neue, Helvetica, Arial, sans-serif; }\n.usv-vulntree .usv-node:hover rect { stroke-width: 2.2; }\n</style><rect x=\"-44\" y=\"-44\" width=\"337.28\" height=\"546.8\" rx=\"0\" fill=\"#f8fafc\" stroke=\"none\" stroke-width=\"0\" /><g class=\"usv-edge usv-edge--dep\" data-from=\"payments-svc\" data-to=\"spring-boot\"><path d=\"M 124.64 57.7 L 124.64 133.7\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--dep\" data-from=\"spring-boot\" data-to=\"spring-boot-logging\"><path d=\"M 124.64 191.4 L 124.64 267.4\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--dep usv-edge--exploited\" data-from=\"spring-boot-logging\" data-to=\"log4j-core\"><path d=\"M 124.64 325.1 L 124.64 401.1\" fill=\"none\" stroke=\"#0f172a\" stroke-width=\"2.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-2)\" /></g><g class=\"usv-node usv-node--package usv-sev--none usv-node--direct\" data-direct=\"true\" data-kind=\"package\" data-label=\"payments-svc\" data-node-id=\"payments-svc\"><rect x=\"42.13\" y=\"0\" width=\"165.02\" height=\"57.7\" rx=\"10\" fill=\"#2e7d32\" stroke=\"#1e293b\" stroke-width=\"2.2\" filter=\"url(#usv-shadow-0)\" /><text x=\"124.64\" y=\"23\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">payments-svc@3.1.0</text><text x=\"124.64\" y=\"41.85\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">no known CVEs</text></g><g class=\"usv-node usv-node--package usv-sev--none usv-node--direct\" data-direct=\"true\" data-kind=\"package\" data-label=\"spring-boot-starter\" data-node-id=\"spring-boot\"><rect x=\"26.02\" y=\"133.7\" width=\"197.24\" height=\"57.7\" rx=\"10\" fill=\"#2e7d32\" stroke=\"#1e293b\" stroke-width=\"2.2\" filter=\"url(#usv-shadow-0)\" /><text x=\"124.64\" y=\"156.7\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">spring-boot-starter@2.4.0</text><text x=\"124.64\" y=\"175.55\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">no known CVEs</text></g><g class=\"usv-node usv-node--package usv-sev--none\" data-direct=\"false\" data-kind=\"package\" data-label=\"spring-boot-starter-logging\" data-node-id=\"spring-boot-logging\"><rect x=\"0\" y=\"267.4\" width=\"249.28\" height=\"57.7\" rx=\"10\" fill=\"#2e7d32\" stroke=\"#94a3b8\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"124.64\" y=\"290.4\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">spring-boot-starter-logging@2.4.0</text><text x=\"124.64\" y=\"309.25\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">no known CVEs</text></g><g class=\"usv-node usv-node--package usv-sev--critical\" data-cvss=\"10.0\" data-direct=\"false\" data-exploited=\"true\" data-kind=\"package\" data-label=\"log4j-core\" data-node-id=\"log4j-core\" data-severity=\"critical\"><rect x=\"43.36\" y=\"401.1\" width=\"162.56\" height=\"57.7\" rx=\"10\" fill=\"#7b1fa2\" stroke=\"#94a3b8\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"124.64\" y=\"424.1\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">log4j-core@2.14.1</text><text x=\"124.64\" y=\"442.95\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">2 CVEs · critical 10.0</text></g><g class=\"usv-badge usv-badge--cvss\" data-value=\"10.0\" data-ref=\"log4j-core\"><rect x=\"184.65\" y=\"392.99\" width=\"34.54\" height=\"16.22\" rx=\"8.11\" fill=\"#0f172a\" stroke=\"#f8fafc\" stroke-width=\"1.62\" /><text x=\"201.92\" y=\"404.75\" text-anchor=\"middle\" font-size=\"10.14\" font-weight=\"bold\" fill=\"#ffffff\">10.0</text></g><text x=\"-22\" y=\"-19.8\" text-anchor=\"start\" font-size=\"15\" font-weight=\"600\" fill=\"#111827\" opacity=\"0.65\" letter-spacing=\"0.4\">payments-svc - Log4Shell exposure</text></svg>",
+   "title": "How log4j-core gets in"
+  },
+  {
+   "id": "attack_paths",
+   "model": {
+    "edges": [
+     {
+      "from": "internet",
+      "id": "internet>payments_svc#0",
+      "kind": "network",
+      "label": "HTTPS",
+      "to": "payments_svc"
+     },
+     {
+      "from": "payments_svc",
+      "id": "payments_svc>ldap_proxy#0",
+      "kind": "network",
+      "label": "LDAP",
+      "to": "ldap_proxy"
+     },
+     {
+      "from": "payments_svc",
+      "id": "payments_svc>payments_db#0",
+      "kind": "network",
+      "label": "PostgreSQL",
+      "to": "payments_db"
+     },
+     {
+      "from": "internet",
+      "id": "internet>exploit_log4shell#0",
+      "kind": "exploit",
+      "to": "exploit_log4shell"
+     },
+     {
+      "from": "exploit_log4shell",
+      "id": "exploit_log4shell>svc_shell#0",
+      "kind": "exploit",
+      "to": "svc_shell"
+     },
+     {
+      "from": "svc_shell",
+      "id": "svc_shell>dump_env#0",
+      "kind": "exploit",
+      "to": "dump_env"
+     },
+     {
+      "from": "dump_env",
+      "id": "dump_env>db_creds#0",
+      "kind": "exploit",
+      "to": "db_creds"
+     },
+     {
+      "from": "svc_shell",
+      "id": "svc_shell>enum_ldap#0",
+      "kind": "exploit",
+      "to": "enum_ldap"
+     },
+     {
+      "from": "enum_ldap",
+      "id": "enum_ldap>directory_read#0",
+      "kind": "exploit",
+      "to": "directory_read"
+     },
+     {
+      "from": "db_creds",
+      "id": "db_creds>db_login#0",
+      "kind": "exploit",
+      "to": "db_login"
+     },
+     {
+      "from": "db_login",
+      "id": "db_login>db_access#0",
+      "kind": "exploit",
+      "to": "db_access"
+     },
+     {
+      "from": "payments_svc",
+      "id": "payments_svc>log4shell#0",
+      "kind": "structural",
+      "to": "log4shell"
+     },
+     {
+      "from": "payments_svc",
+      "id": "payments_svc>db_creds_in_env#0",
+      "kind": "structural",
+      "to": "db_creds_in_env"
+     },
+     {
+      "from": "ldap_proxy",
+      "id": "ldap_proxy>ldap_anon_bind#0",
+      "kind": "structural",
+      "to": "ldap_anon_bind"
+     }
+    ],
+    "facets": {
+     "kind": [
+      "host",
+      "vulnerability",
+      "privilege",
+      "exploit"
+     ],
+     "severity": [
+      "critical",
+      "medium"
+     ],
+     "zone": [
+      "external",
+      "dmz",
+      "internal",
+      "restricted"
+     ]
+    },
+    "groups": {},
+    "metadata": {
+     "description": "From the internet to the payments database through payments-svc"
+    },
+    "module": "attackgraph",
+    "nodes": {
+     "db_access": {
+      "fields": [
+       {
+        "label": "Level",
+        "value": "admin"
+       },
+       {
+        "label": "Host",
+        "value": "payments_db"
+       }
+      ],
+      "kind": "privilege",
+      "label": "Payments Data Access"
+     },
+     "db_creds": {
+      "fields": [
+       {
+        "label": "Level",
+        "value": "user"
+       },
+       {
+        "label": "Host",
+        "value": "payments_svc"
+       }
+      ],
+      "kind": "privilege",
+      "label": "Database Credentials"
+     },
+     "db_creds_in_env": {
+      "cvss": 5.5,
+      "description": "payments-svc reads the database password from its environment",
+      "fields": [
+       {
+        "label": "CVSS",
+        "value": "5.5"
+       },
+       {
+        "label": "CVSS vector",
+        "value": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N"
+       },
+       {
+        "label": "Host",
+        "value": "payments_svc"
+       }
+      ],
+      "kind": "vulnerability",
+      "label": "Database Credentials in Environment",
+      "severity": "medium"
+     },
+     "db_login": {
+      "description": "Log in to the database with the stolen credentials",
+      "kind": "exploit",
+      "label": "Valid Accounts (T1078)",
+      "lists": [
+       {
+        "items": [
+         "db_creds"
+        ],
+        "label": "Preconditions"
+       },
+       {
+        "items": [
+         "db_access"
+        ],
+        "label": "Postconditions"
+       }
+      ]
+     },
+     "directory_read": {
+      "fields": [
+       {
+        "label": "Level",
+        "value": "user"
+       },
+       {
+        "label": "Host",
+        "value": "ldap_proxy"
+       }
+      ],
+      "kind": "privilege",
+      "label": "Directory Read"
+     },
+     "dump_env": {
+      "fields": [
+       {
+        "label": "Vulnerability",
+        "value": "db_creds_in_env"
+       }
+      ],
+      "kind": "exploit",
+      "label": "Read Environment Credentials",
+      "lists": [
+       {
+        "items": [
+         "svc_shell"
+        ],
+        "label": "Preconditions"
+       },
+       {
+        "items": [
+         "db_creds"
+        ],
+        "label": "Postconditions"
+       }
+      ]
+     },
+     "enum_ldap": {
+      "fields": [
+       {
+        "label": "Vulnerability",
+        "value": "ldap_anon_bind"
+       }
+      ],
+      "kind": "exploit",
+      "label": "Enumerate Directory",
+      "lists": [
+       {
+        "items": [
+         "svc_shell"
+        ],
+        "label": "Preconditions"
+       },
+       {
+        "items": [
+         "directory_read"
+        ],
+        "label": "Postconditions"
+       }
+      ]
+     },
+     "exploit_log4shell": {
+      "description": "JNDI payload in a logged HTTP header",
+      "fields": [
+       {
+        "label": "Vulnerability",
+        "value": "log4shell"
+       }
+      ],
+      "kind": "exploit",
+      "label": "Exploit Public-Facing Application (T1190)",
+      "lists": [
+       {
+        "items": [
+         "internet"
+        ],
+        "label": "Preconditions"
+       },
+       {
+        "items": [
+         "svc_shell"
+        ],
+        "label": "Postconditions"
+       }
+      ]
+     },
+     "internet": {
+      "facets": {
+       "zone": "external"
+      },
+      "fields": [
+       {
+        "label": "Zone",
+        "value": "external"
+       }
+      ],
+      "kind": "host",
+      "label": "Internet Attacker"
+     },
+     "ldap_anon_bind": {
+      "cvss": 5.3,
+      "description": "Directory readable without credentials",
+      "fields": [
+       {
+        "label": "CVSS",
+        "value": "5.3"
+       },
+       {
+        "label": "CVSS vector",
+        "value": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N"
+       },
+       {
+        "label": "Host",
+        "value": "ldap_proxy"
+       }
+      ],
+      "kind": "vulnerability",
+      "label": "Anonymous LDAP Bind",
+      "severity": "medium"
+     },
+     "ldap_proxy": {
+      "facets": {
+       "zone": "internal"
+      },
+      "fields": [
+       {
+        "label": "IP",
+        "value": "10.0.2.5"
+       },
+       {
+        "label": "Zone",
+        "value": "internal"
+       }
+      ],
+      "kind": "host",
+      "label": "Internal LDAP"
+     },
+     "log4shell": {
+      "cvss": 10.0,
+      "description": "JNDI lookup in logged input (CWE-502), exploited in the wild",
+      "fields": [
+       {
+        "label": "CVSS",
+        "value": "10.0"
+       },
+       {
+        "label": "CVE",
+        "value": "CVE-2021-44228"
+       },
+       {
+        "label": "CVSS vector",
+        "value": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H"
+       },
+       {
+        "label": "Host",
+        "value": "payments_svc"
+       }
+      ],
+      "kind": "vulnerability",
+      "label": "Log4Shell",
+      "severity": "critical"
+     },
+     "payments_db": {
+      "facets": {
+       "zone": "restricted"
+      },
+      "fields": [
+       {
+        "label": "IP",
+        "value": "10.0.3.10"
+       },
+       {
+        "label": "Zone",
+        "value": "restricted"
+       }
+      ],
+      "kind": "host",
+      "label": "Payments Database"
+     },
+     "payments_svc": {
+      "description": "Spring Boot payments API (log4j-core 2.14.1)",
+      "facets": {
+       "zone": "dmz"
+      },
+      "fields": [
+       {
+        "label": "IP",
+        "value": "10.0.1.20"
+       },
+       {
+        "label": "OS",
+        "value": "Linux"
+       },
+       {
+        "label": "Zone",
+        "value": "dmz"
+       }
+      ],
+      "kind": "host",
+      "label": "payments-svc"
+     },
+     "svc_shell": {
+      "description": "Code execution as the payments-svc user",
+      "fields": [
+       {
+        "label": "Level",
+        "value": "user"
+       },
+       {
+        "label": "Host",
+        "value": "payments_svc"
+       }
+      ],
+      "kind": "privilege",
+      "label": "Service Shell"
+     }
+    },
+    "title": "Log4Shell attack paths",
+    "version": 1,
+    "views": {
+     "attack_paths": [
+      {
+       "paths": [
+        [
+         "internet",
+         "exploit_log4shell",
+         "svc_shell"
+        ]
+       ],
+       "source": "internet",
+       "target": "svc_shell"
+      },
+      {
+       "paths": [
+        [
+         "internet",
+         "exploit_log4shell",
+         "svc_shell",
+         "dump_env",
+         "db_creds"
+        ]
+       ],
+       "source": "internet",
+       "target": "db_creds"
+      },
+      {
+       "paths": [
+        [
+         "internet",
+         "exploit_log4shell",
+         "svc_shell",
+         "enum_ldap",
+         "directory_read"
+        ]
+       ],
+       "source": "internet",
+       "target": "directory_read"
+      },
+      {
+       "paths": [
+        [
+         "internet",
+         "exploit_log4shell",
+         "svc_shell",
+         "dump_env",
+         "db_creds",
+         "db_login",
+         "db_access"
+        ]
+       ],
+       "source": "internet",
+       "target": "db_access"
+      }
+     ],
+     "critical": [
+      {
+       "id": "payments_svc",
+       "score": 7.0
+      },
+      {
+       "id": "svc_shell",
+       "score": 4.0
+      },
+      {
+       "id": "ldap_proxy",
+       "score": 3.0
+      },
+      {
+       "id": "db_creds",
+       "score": 3.0
+      },
+      {
+       "id": "internet",
+       "score": 2.0
+      },
+      {
+       "id": "payments_db",
+       "score": 2.0
+      },
+      {
+       "id": "directory_read",
+       "score": 2.0
+      },
+      {
+       "id": "db_access",
+       "score": 2.0
+      },
+      {
+       "id": "exploit_log4shell",
+       "score": 2.0
+      },
+      {
+       "id": "dump_env",
+       "score": 2.0
+      }
+     ],
+     "entries": [
+      "internet"
+     ],
+     "implied": [
+      [
+       "svc_shell",
+       "payments_svc"
+      ],
+      [
+       "db_creds",
+       "payments_svc"
+      ],
+      [
+       "directory_read",
+       "ldap_proxy"
+      ],
+      [
+       "db_access",
+       "payments_db"
+      ]
+     ],
+     "requires": {
+      "dump_env": [
+       "db_creds_in_env"
+      ],
+      "enum_ldap": [
+       "ldap_anon_bind"
+      ],
+      "exploit_log4shell": [
+       "log4shell"
+      ]
+     }
+    }
+   },
+   "module": "attack_graph",
+   "svg": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1835.72\" height=\"603.7\" viewBox=\"-43.92 -43.85 1835.72 603.7\" preserveAspectRatio=\"xMidYMid meet\" class=\"usv-svg usv-attackgraph\" data-usv-engine=\"svg\" data-usv-module=\"attackgraph\" data-usv-theme=\"sv_default\"><defs><filter id=\"usv-shadow-0\" x=\"-20%\" y=\"-20%\" width=\"140%\" height=\"140%\"><feDropShadow dx=\"0\" dy=\"1.2\" stdDeviation=\"2.2\" flood-color=\"#0f172a\" flood-opacity=\"0.28\" /></filter><marker id=\"usv-arrow-1\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 9 5 L 0 9 z\" fill=\"#3b82c4\" /></marker><marker id=\"usv-arrow-2\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 9 5 L 0 9 z\" fill=\"#c0392b\" /></marker><marker id=\"usv-arrow-3\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 9 5 L 0 9 z\" fill=\"#94a3b8\" /></marker></defs><style type=\"text/css\">\n.usv-attackgraph text { font-family: Helvetica Neue, Helvetica, Arial, sans-serif; }\n.usv-attackgraph .usv-node:hover rect, .usv-attackgraph .usv-node:hover polygon { stroke-width: 2.2; }\n</style><rect x=\"-43.92\" y=\"-43.85\" width=\"1835.72\" height=\"603.7\" rx=\"0\" fill=\"#f8fafc\" stroke=\"none\" stroke-width=\"0\" /><g class=\"usv-edge usv-edge--network\" data-from=\"internet\" data-to=\"payments_svc\"><path d=\"M 141.21 231.28 C 185.11 220.75 241.56 207.21 285.43 196.69 L 295.16 194.35\" fill=\"none\" stroke=\"#3b82c4\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--network\" data-from=\"payments_svc\" data-to=\"ldap_proxy\"><path d=\"M 395.73 159.37 C 424.5 144.29 464.85 123.65 501 107 C 545.16 86.66 556.85 83.02 602 65 C 610.79 61.49 620.09 57.85 629.25 54.31 L 638.73 50.66\" fill=\"none\" stroke=\"#3b82c4\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--network\" data-from=\"payments_svc\" data-to=\"payments_db\"><path d=\"M 416.77 165.79 C 468.92 153.39 545.31 135.23 604.62 121.13 L 614.36 118.81\" fill=\"none\" stroke=\"#3b82c4\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--exploit\" data-from=\"internet\" data-to=\"exploit_log4shell\"><path d=\"M 141.21 257.59 C 166.73 261.1 196.49 265.19 225.56 269.19 L 235.8 270.6\" fill=\"none\" stroke=\"#c0392b\" stroke-width=\"2.4\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-2)\" /></g><g class=\"usv-edge usv-edge--exploit\" data-from=\"exploit_log4shell\" data-to=\"svc_shell\"><path d=\"M 468.12 317.05 C 520.55 331.23 581.39 347.68 626.63 359.92 L 636.33 362.54\" fill=\"none\" stroke=\"#c0392b\" stroke-width=\"2.4\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-2)\" /></g><g class=\"usv-edge usv-edge--exploit\" data-from=\"svc_shell\" data-to=\"dump_env\"><path d=\"M 752.52 373.09 C 774.89 371.16 801.48 368.88 827.81 366.61 L 837.88 365.74\" fill=\"none\" stroke=\"#c0392b\" stroke-width=\"2.4\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-2)\" /></g><g class=\"usv-edge usv-edge--exploit\" data-from=\"dump_env\" data-to=\"db_creds\"><path d=\"M 1066.1 352.81 C 1079.8 352.42 1093.6 352.03 1106.9 351.66 L 1117 351.37\" fill=\"none\" stroke=\"#c0392b\" stroke-width=\"2.4\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-2)\" /></g><g class=\"usv-edge usv-edge--exploit\" data-from=\"svc_shell\" data-to=\"enum_ldap\"><path d=\"M 752.52 389.38 C 783.84 395.63 823.45 403.54 859.03 410.64 L 868.95 412.62\" fill=\"none\" stroke=\"#c0392b\" stroke-width=\"2.4\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-2)\" /></g><g class=\"usv-edge usv-edge--exploit\" data-from=\"enum_ldap\" data-to=\"directory_read\"><path d=\"M 1035.2 431.98 C 1065.4 433.08 1099.3 434.31 1128.5 435.37 L 1138.6 435.74\" fill=\"none\" stroke=\"#c0392b\" stroke-width=\"2.4\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-2)\" /></g><g class=\"usv-edge usv-edge--exploit\" data-from=\"db_creds\" data-to=\"db_login\"><path d=\"M 1287.2 349 C 1300.4 349 1314.2 349 1327.7 349 L 1337.9 349\" fill=\"none\" stroke=\"#c0392b\" stroke-width=\"2.4\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-2)\" /></g><g class=\"usv-edge usv-edge--exploit\" data-from=\"db_login\" data-to=\"db_access\"><path d=\"M 1519.2 349 C 1532.4 349 1546.1 349 1559.5 349 L 1569.7 349\" fill=\"none\" stroke=\"#c0392b\" stroke-width=\"2.4\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-2)\" /></g><g class=\"usv-edge usv-edge--structural\" data-from=\"payments_svc\" data-to=\"log4shell\"><path d=\"M 416.77 180 C 468.55 180 544.21 180 603.34 180 L 613.43 180\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-dasharray=\"4.8 4\" marker-end=\"url(#usv-arrow-3)\" /></g><g class=\"usv-edge usv-edge--structural\" data-from=\"payments_svc\" data-to=\"db_creds_in_env\"><path d=\"M 416.77 197.59 C 465.33 211.87 534.91 232.34 592.15 249.18 L 601.95 252.07\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-dasharray=\"4.8 4\" marker-end=\"url(#usv-arrow-3)\" /></g><g class=\"usv-edge usv-edge--structural\" data-from=\"ldap_proxy\" data-to=\"ldap_anon_bind\"><path d=\"M 753.8 30 C 783.03 30 819.23 30 852.6 30 L 862.86 30\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-dasharray=\"4.8 4\" marker-end=\"url(#usv-arrow-3)\" /></g><g class=\"usv-node usv-node--host\" data-kind=\"host\" data-label=\"Internet Attacker\" data-node-id=\"internet\"><rect x=\"0.08\" y=\"227.57\" width=\"140.85\" height=\"40.85\" rx=\"10\" fill=\"#3d5a80\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"70.5\" y=\"251.57\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Internet Attacker</text></g><g class=\"usv-node usv-node--host\" data-kind=\"host\" data-label=\"payments-svc\" data-node-id=\"payments_svc\"><rect x=\"295.5\" y=\"159.57\" width=\"121\" height=\"40.85\" rx=\"10\" fill=\"#3d5a80\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"356\" y=\"183.57\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">payments-svc</text></g><g class=\"usv-node usv-node--host\" data-kind=\"host\" data-label=\"Internal LDAP\" data-node-id=\"ldap_proxy\"><rect x=\"635.36\" y=\"9.58\" width=\"118.27\" height=\"40.85\" rx=\"10\" fill=\"#3d5a80\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"694.5\" y=\"33.58\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Internal LDAP</text></g><g class=\"usv-node usv-node--host\" data-kind=\"host\" data-label=\"Payments Database\" data-node-id=\"payments_db\"><rect x=\"614.56\" y=\"79.58\" width=\"159.88\" height=\"40.85\" rx=\"10\" fill=\"#3d5a80\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"694.5\" y=\"103.58\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Payments Database</text></g><g class=\"usv-node usv-node--vulnerability usv-sev--critical\" data-cvss=\"10.0\" data-kind=\"vulnerability\" data-label=\"Log4Shell\" data-node-id=\"log4shell\" data-severity=\"critical\"><rect x=\"613.52\" y=\"150.15\" width=\"161.97\" height=\"59.7\" rx=\"10\" fill=\"#8b0000\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"694.5\" y=\"174.15\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Log4Shell</text><text x=\"694.5\" y=\"193\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">CVSS 10.0* · Critical</text></g><g class=\"usv-node usv-node--vulnerability usv-sev--medium\" data-cvss=\"5.5\" data-kind=\"vulnerability\" data-label=\"Database Credentials in Environment\" data-node-id=\"db_creds_in_env\" data-severity=\"medium\"><rect x=\"601.78\" y=\"239.72\" width=\"185.44\" height=\"78.55\" rx=\"10\" fill=\"#f39c12\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"694.5\" y=\"263.73\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">Database Credentials in</text><text x=\"694.5\" y=\"282.58\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">Environment</text><text x=\"694.5\" y=\"301.43\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">CVSS 5.5* · Medium</text></g><g class=\"usv-node usv-node--vulnerability usv-sev--medium\" data-cvss=\"5.3\" data-kind=\"vulnerability\" data-label=\"Anonymous LDAP Bind\" data-node-id=\"ldap_anon_bind\" data-severity=\"medium\"><rect x=\"862.8\" y=\"0.15\" width=\"178.41\" height=\"59.7\" rx=\"10\" fill=\"#f39c12\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"952\" y=\"24.15\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">Anonymous LDAP Bind</text><text x=\"952\" y=\"43\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">CVSS 5.3* · Medium</text></g><g class=\"usv-node usv-node--privilege\" data-kind=\"privilege\" data-label=\"Service Shell\" data-node-id=\"svc_shell\"><rect x=\"636.5\" y=\"348.15\" width=\"116\" height=\"59.7\" rx=\"29.85\" fill=\"#e08e0b\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"694.5\" y=\"372.15\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">Service Shell</text><text x=\"694.5\" y=\"391\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">[user]</text></g><g class=\"usv-node usv-node--privilege\" data-kind=\"privilege\" data-label=\"Database Credentials\" data-node-id=\"db_creds\"><rect x=\"1117.04\" y=\"319.15\" width=\"169.93\" height=\"59.7\" rx=\"29.85\" fill=\"#e08e0b\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"1202\" y=\"343.15\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">Database Credentials</text><text x=\"1202\" y=\"362\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">[user]</text></g><g class=\"usv-node usv-node--privilege\" data-kind=\"privilege\" data-label=\"Directory Read\" data-node-id=\"directory_read\"><rect x=\"1138.88\" y=\"408.15\" width=\"126.25\" height=\"59.7\" rx=\"29.85\" fill=\"#e08e0b\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"1202\" y=\"432.15\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">Directory Read</text><text x=\"1202\" y=\"451\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">[user]</text></g><g class=\"usv-node usv-node--privilege\" data-kind=\"privilege\" data-label=\"Payments Data Access\" data-node-id=\"db_access\"><rect x=\"1570.21\" y=\"319.15\" width=\"177.58\" height=\"59.7\" rx=\"29.85\" fill=\"#e08e0b\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"1659\" y=\"343.15\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">Payments Data Access</text><text x=\"1659\" y=\"362\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">[admin]</text></g><g class=\"usv-node usv-node--exploit\" data-kind=\"exploit\" data-label=\"Exploit Public-Facing Application (T1190)\" data-node-id=\"exploit_log4shell\"><polygon points=\"248.19,257.15 463.81,257.15 475.81,269.15 475.81,304.85 463.81,316.85 248.19,316.85 236.19,304.85 236.19,269.15\" fill=\"#8e44ad\" stroke=\"#1e293b\" stroke-width=\"1\" stroke-linejoin=\"round\" filter=\"url(#usv-shadow-0)\" /><text x=\"356\" y=\"281.15\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Exploit Public-Facing Application</text><text x=\"356\" y=\"300\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">(T1190)</text></g><g class=\"usv-node usv-node--exploit\" data-kind=\"exploit\" data-label=\"Read Environment Credentials\" data-node-id=\"dump_env\"><polygon points=\"850.15,335.57 1053.85,335.57 1065.85,347.57 1065.85,364.42 1053.85,376.42 850.15,376.42 838.15,364.42 838.15,347.57\" fill=\"#8e44ad\" stroke=\"#1e293b\" stroke-width=\"1\" stroke-linejoin=\"round\" filter=\"url(#usv-shadow-0)\" /><text x=\"952\" y=\"359.57\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Read Environment Credentials</text></g><g class=\"usv-node usv-node--exploit\" data-kind=\"exploit\" data-label=\"Enumerate Directory\" data-node-id=\"enum_ldap\"><polygon points=\"880.93,408.57 1023.07,408.57 1035.07,420.57 1035.07,437.42 1023.07,449.42 880.93,449.42 868.93,437.42 868.93,420.57\" fill=\"#8e44ad\" stroke=\"#1e293b\" stroke-width=\"1\" stroke-linejoin=\"round\" filter=\"url(#usv-shadow-0)\" /><text x=\"952\" y=\"432.57\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Enumerate Directory</text></g><g class=\"usv-node usv-node--exploit\" data-kind=\"exploit\" data-label=\"Valid Accounts (T1078)\" data-node-id=\"db_login\"><polygon points=\"1350.1,328.57 1506.9,328.57 1518.9,340.57 1518.9,357.42 1506.9,369.42 1350.1,369.42 1338.1,357.42 1338.1,340.57\" fill=\"#8e44ad\" stroke=\"#1e293b\" stroke-width=\"1\" stroke-linejoin=\"round\" filter=\"url(#usv-shadow-0)\" /><text x=\"1428.5\" y=\"352.57\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Valid Accounts (T1078)</text></g><g class=\"usv-badge usv-badge--cvss\" data-value=\"10.0\" data-ref=\"log4shell\"><rect x=\"754.21\" y=\"142.04\" width=\"34.54\" height=\"16.22\" rx=\"8.11\" fill=\"#0f172a\" stroke=\"#f8fafc\" stroke-width=\"1.62\" /><text x=\"771.48\" y=\"153.8\" text-anchor=\"middle\" font-size=\"10.14\" font-weight=\"bold\" fill=\"#ffffff\">10.0</text></g><g class=\"usv-badge usv-badge--cvss\" data-value=\"5.5\" data-ref=\"db_creds_in_env\"><rect x=\"769.41\" y=\"231.61\" width=\"27.63\" height=\"16.22\" rx=\"8.11\" fill=\"#0f172a\" stroke=\"#f8fafc\" stroke-width=\"1.62\" /><text x=\"783.22\" y=\"243.38\" text-anchor=\"middle\" font-size=\"10.14\" font-weight=\"bold\" fill=\"#ffffff\">5.5</text></g><g class=\"usv-badge usv-badge--cvss\" data-value=\"5.3\" data-ref=\"ldap_anon_bind\"><rect x=\"1023.44\" y=\"-7.96\" width=\"27.53\" height=\"16.22\" rx=\"8.11\" fill=\"#0f172a\" stroke=\"#f8fafc\" stroke-width=\"1.62\" /><text x=\"1037.2\" y=\"3.8\" text-anchor=\"middle\" font-size=\"10.14\" font-weight=\"bold\" fill=\"#ffffff\">5.3</text></g><text x=\"-21.92\" y=\"-19.65\" text-anchor=\"start\" font-size=\"15\" font-weight=\"600\" fill=\"#111827\" opacity=\"0.65\" letter-spacing=\"0.4\">Log4Shell attack paths</text><g class=\"usv-edge-label\" data-from=\"internet\" data-to=\"payments_svc\"><text x=\"188.5\" y=\"213.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">HTTPS</text><text x=\"188.5\" y=\"213.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#64748b\">HTTPS</text></g><g class=\"usv-edge-label\" data-from=\"payments_svc\" data-to=\"ldap_proxy\"><text x=\"539\" y=\"72.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">LDAP</text><text x=\"539\" y=\"72.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#64748b\">LDAP</text></g><g class=\"usv-edge-label\" data-from=\"payments_svc\" data-to=\"payments_db\"><text x=\"539\" y=\"125.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">PostgreSQL</text><text x=\"539\" y=\"125.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#64748b\">PostgreSQL</text></g><g class=\"usv-legend\"><rect x=\"0.08\" y=\"523.26\" width=\"17.68\" height=\"11.05\" rx=\"3\" fill=\"#3d5a80\" stroke=\"#1e293b\" stroke-width=\"1.2\" /><text x=\"23.28\" y=\"532.65\" text-anchor=\"start\" font-size=\"11.05\" fill=\"#111827\">Host</text><rect x=\"71.09\" y=\"523.26\" width=\"17.68\" height=\"11.05\" rx=\"3\" fill=\"#e08e0b\" stroke=\"#1e293b\" stroke-width=\"1.2\" /><text x=\"94.3\" y=\"532.65\" text-anchor=\"start\" font-size=\"11.05\" fill=\"#111827\">Privilege</text><rect x=\"164\" y=\"523.26\" width=\"17.68\" height=\"11.05\" rx=\"3\" fill=\"#8e44ad\" stroke=\"#1e293b\" stroke-width=\"1.2\" /><text x=\"187.2\" y=\"532.65\" text-anchor=\"start\" font-size=\"11.05\" fill=\"#111827\">Exploit</text><rect x=\"247.62\" y=\"523.26\" width=\"17.68\" height=\"11.05\" rx=\"3\" fill=\"#8b0000\" stroke=\"#1e293b\" stroke-width=\"1.2\" /><text x=\"270.83\" y=\"532.65\" text-anchor=\"start\" font-size=\"11.05\" fill=\"#111827\">Critical vulnerability</text><rect x=\"404.86\" y=\"523.26\" width=\"17.68\" height=\"11.05\" rx=\"3\" fill=\"#f39c12\" stroke=\"#1e293b\" stroke-width=\"1.2\" /><text x=\"428.07\" y=\"532.65\" text-anchor=\"start\" font-size=\"11.05\" fill=\"#111827\">Medium vulnerability</text><path d=\"M 567.18 528.78 L 595.91 528.78\" fill=\"none\" stroke=\"#c0392b\" stroke-width=\"2.4\" stroke-linecap=\"round\" /><text x=\"601.43\" y=\"532.65\" text-anchor=\"start\" font-size=\"11.05\" fill=\"#111827\">Attack step</text><path d=\"M 687.43 528.78 L 716.16 528.78\" fill=\"none\" stroke=\"#3b82c4\" stroke-width=\"1.6\" stroke-linecap=\"round\" /><text x=\"721.69\" y=\"532.65\" text-anchor=\"start\" font-size=\"11.05\" fill=\"#111827\">Network path</text><path d=\"M 818.44 528.78 L 847.17 528.78\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-dasharray=\"4.8 4\" /><text x=\"852.69\" y=\"532.65\" text-anchor=\"start\" font-size=\"11.05\" fill=\"#111827\">Runs on host</text><text x=\"946.93\" y=\"532.65\" text-anchor=\"start\" font-size=\"11.05\" fill=\"#111827\">* CVSS computed from the vector</text></g></svg>",
+   "title": "From the internet to the payments database"
+  },
+  {
+   "id": "intrusion",
+   "model": {
+    "edges": [
+     {
+      "fields": [
+       {
+        "label": "Incident",
+        "value": "payments-svc compromise"
+       }
+      ],
+      "from": "T1595",
+      "id": "T1595>T1190#0",
+      "kind": "incident",
+      "to": "T1190"
+     },
+     {
+      "fields": [
+       {
+        "label": "Incident",
+        "value": "payments-svc compromise"
+       }
+      ],
+      "from": "T1190",
+      "id": "T1190>T1059#0",
+      "kind": "incident",
+      "to": "T1059"
+     },
+     {
+      "fields": [
+       {
+        "label": "Incident",
+        "value": "payments-svc compromise"
+       }
+      ],
+      "from": "T1059",
+      "id": "T1059>T1071#0",
+      "kind": "incident",
+      "to": "T1071"
+     },
+     {
+      "fields": [
+       {
+        "label": "Incident",
+        "value": "payments-svc compromise"
+       }
+      ],
+      "from": "T1071",
+      "id": "T1071>T1552#0",
+      "kind": "incident",
+      "to": "T1552"
+     },
+     {
+      "fields": [
+       {
+        "label": "Incident",
+        "value": "payments-svc compromise"
+       }
+      ],
+      "from": "T1552",
+      "id": "T1552>T1078#0",
+      "kind": "incident",
+      "to": "T1078"
+     }
+    ],
+    "facets": {
+     "coverage": [
+      "covered",
+      "partial",
+      "gap"
+     ],
+     "group": [
+      "Reconnaissance",
+      "Exploitation",
+      "Installation",
+      "Command_and_Control",
+      "Actions_on_Objectives"
+     ],
+     "kind": [
+      "technique"
+     ],
+     "severity": [
+      "critical",
+      "high",
+      "low"
+     ]
+    },
+    "groups": {
+     "Actions_on_Objectives": {
+      "kind": "phase",
+      "label": "Actions on Objectives",
+      "members": [
+       "T1552",
+       "T1078"
+      ]
+     },
+     "Command_and_Control": {
+      "kind": "phase",
+      "label": "Command and Control",
+      "members": [
+       "T1071"
+      ]
+     },
+     "Exploitation": {
+      "kind": "phase",
+      "label": "Exploitation",
+      "members": [
+       "T1190"
+      ]
+     },
+     "Installation": {
+      "kind": "phase",
+      "label": "Installation",
+      "members": [
+       "T1059"
+      ]
+     },
+     "Reconnaissance": {
+      "kind": "phase",
+      "label": "Reconnaissance",
+      "members": [
+       "T1595"
+      ]
+     }
+    },
+    "module": "killchain",
+    "nodes": {
+     "T1059": {
+      "facets": {
+       "coverage": "partial"
+      },
+      "fields": [
+       {
+        "label": "Technique",
+        "value": "T1059"
+       },
+       {
+        "label": "Phase",
+        "value": "Installation"
+       },
+       {
+        "label": "Severity",
+        "value": "high"
+       },
+       {
+        "label": "Detected",
+        "value": "yes"
+       },
+       {
+        "label": "Mitigated",
+        "value": "no"
+       }
+      ],
+      "group": "Installation",
+      "kind": "technique",
+      "label": "Command and Scripting Interpreter",
+      "lists": [
+       {
+        "items": [
+         "payments-svc compromise"
+        ],
+        "label": "Incidents"
+       }
+      ],
+      "severity": "high"
+     },
+     "T1071": {
+      "facets": {
+       "coverage": "covered"
+      },
+      "fields": [
+       {
+        "label": "Technique",
+        "value": "T1071"
+       },
+       {
+        "label": "Phase",
+        "value": "Command and Control"
+       },
+       {
+        "label": "Severity",
+        "value": "high"
+       },
+       {
+        "label": "Detected",
+        "value": "yes"
+       },
+       {
+        "label": "Mitigated",
+        "value": "yes"
+       }
+      ],
+      "group": "Command_and_Control",
+      "kind": "technique",
+      "label": "Application Layer Protocol",
+      "lists": [
+       {
+        "items": [
+         "payments-svc compromise"
+        ],
+        "label": "Incidents"
+       }
+      ],
+      "severity": "high"
+     },
+     "T1078": {
+      "facets": {
+       "coverage": "gap"
+      },
+      "fields": [
+       {
+        "label": "Technique",
+        "value": "T1078"
+       },
+       {
+        "label": "Phase",
+        "value": "Actions on Objectives"
+       },
+       {
+        "label": "Severity",
+        "value": "critical"
+       },
+       {
+        "label": "Detected",
+        "value": "no"
+       },
+       {
+        "label": "Mitigated",
+        "value": "no"
+       }
+      ],
+      "group": "Actions_on_Objectives",
+      "kind": "technique",
+      "label": "Valid Accounts",
+      "lists": [
+       {
+        "items": [
+         "payments-svc compromise"
+        ],
+        "label": "Incidents"
+       }
+      ],
+      "severity": "critical"
+     },
+     "T1190": {
+      "description": "CVE-2021-44228 in payments-svc",
+      "facets": {
+       "coverage": "gap"
+      },
+      "fields": [
+       {
+        "label": "Technique",
+        "value": "T1190"
+       },
+       {
+        "label": "Phase",
+        "value": "Exploitation"
+       },
+       {
+        "label": "Severity",
+        "value": "critical"
+       },
+       {
+        "label": "Detected",
+        "value": "no"
+       },
+       {
+        "label": "Mitigated",
+        "value": "no"
+       }
+      ],
+      "group": "Exploitation",
+      "kind": "technique",
+      "label": "Exploit Public-Facing Application",
+      "lists": [
+       {
+        "items": [
+         "payments-svc compromise"
+        ],
+        "label": "Incidents"
+       }
+      ],
+      "severity": "critical"
+     },
+     "T1552": {
+      "description": "Database password read from the payments-svc environment",
+      "facets": {
+       "coverage": "gap"
+      },
+      "fields": [
+       {
+        "label": "Technique",
+        "value": "T1552"
+       },
+       {
+        "label": "Phase",
+        "value": "Actions on Objectives"
+       },
+       {
+        "label": "Severity",
+        "value": "high"
+       },
+       {
+        "label": "Detected",
+        "value": "no"
+       },
+       {
+        "label": "Mitigated",
+        "value": "no"
+       }
+      ],
+      "group": "Actions_on_Objectives",
+      "kind": "technique",
+      "label": "Unsecured Credentials",
+      "lists": [
+       {
+        "items": [
+         "payments-svc compromise"
+        ],
+        "label": "Incidents"
+       }
+      ],
+      "severity": "high"
+     },
+     "T1595": {
+      "facets": {
+       "coverage": "partial"
+      },
+      "fields": [
+       {
+        "label": "Technique",
+        "value": "T1595"
+       },
+       {
+        "label": "Phase",
+        "value": "Reconnaissance"
+       },
+       {
+        "label": "Severity",
+        "value": "low"
+       },
+       {
+        "label": "Detected",
+        "value": "yes"
+       },
+       {
+        "label": "Mitigated",
+        "value": "no"
+       }
+      ],
+      "group": "Reconnaissance",
+      "kind": "technique",
+      "label": "Active Scanning",
+      "lists": [
+       {
+        "items": [
+         "payments-svc compromise"
+        ],
+        "label": "Incidents"
+       }
+      ],
+      "severity": "low"
+     }
+    },
+    "title": "Log4Shell intrusion",
+    "version": 1,
+    "views": {
+     "coverage": {
+      "detected": [
+       "T1595",
+       "T1059",
+       "T1071"
+      ],
+      "gap": [
+       "T1190",
+       "T1552",
+       "T1078"
+      ],
+      "mitigated": [
+       "T1071"
+      ]
+     }
+    }
+   },
+   "module": "kill_chain",
+   "svg": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1111.85\" height=\"337.73\" viewBox=\"-44 -44 1111.85 337.73\" preserveAspectRatio=\"xMidYMid meet\" class=\"usv-svg usv-killchain\" data-usv-engine=\"svg\" data-usv-module=\"killchain\" data-usv-theme=\"sv_default\"><defs><filter id=\"usv-shadow-0\" x=\"-20%\" y=\"-20%\" width=\"140%\" height=\"140%\"><feDropShadow dx=\"0\" dy=\"1.2\" stdDeviation=\"2.2\" flood-color=\"#0f172a\" flood-opacity=\"0.28\" /></filter><marker id=\"usv-arrow-1\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 9 5 L 0 9 z\" fill=\"#64748b\" /></marker><marker id=\"usv-arrow-2\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 9 5 L 0 9 z\" fill=\"#94a3b8\" /></marker></defs><style type=\"text/css\">\n.usv-killchain text { font-family: Helvetica Neue, Helvetica, Arial, sans-serif; }\n.usv-killchain .usv-node:hover rect { stroke-width: 2.2; }\n</style><rect x=\"-44\" y=\"-44\" width=\"1111.85\" height=\"337.73\" rx=\"0\" fill=\"#f8fafc\" stroke=\"none\" stroke-width=\"0\" /><g class=\"usv-flow\" data-from=\"Reconnaissance\" data-to=\"Exploitation\"><path d=\"M 160.45 16.24 L 186.45 16.24\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"2\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-flow\" data-from=\"Exploitation\" data-to=\"Installation\"><path d=\"M 347.23 16.24 L 373.23 16.24\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"2\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-flow\" data-from=\"Installation\" data-to=\"Command_and_Control\"><path d=\"M 558.67 16.24 L 584.67 16.24\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"2\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-flow\" data-from=\"Command_and_Control\" data-to=\"Actions_on_Objectives\"><path d=\"M 792.99 16.24 L 818.99 16.24\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"2\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--incident\" data-from=\"T1595\" data-incident=\"INC-2026-031\" data-to=\"T1190\"><path d=\"M 146.73 81.33 C 166.59 81.33 166.59 81.33 186.45 81.33\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-2)\" /></g><g class=\"usv-edge usv-edge--incident\" data-from=\"T1190\" data-incident=\"INC-2026-031\" data-to=\"T1059\"><path d=\"M 347.23 90.75 C 360.23 90.75 360.23 90.75 373.23 90.75\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-2)\" /></g><g class=\"usv-edge usv-edge--incident\" data-from=\"T1059\" data-incident=\"INC-2026-031\" data-to=\"T1071\"><path d=\"M 558.67 81.33 C 574.2 81.33 574.2 81.33 589.73 81.33\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-2)\" /></g><g class=\"usv-edge usv-edge--incident\" data-from=\"T1071\" data-incident=\"INC-2026-031\" data-to=\"T1552\"><path d=\"M 787.93 81.33 C 810.86 81.33 810.86 81.33 833.79 81.33\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-2)\" /></g><g class=\"usv-edge usv-edge--incident\" data-from=\"T1552\" data-incident=\"INC-2026-031\" data-to=\"T1078\"><path d=\"M 833.79 98.64 L 825.79 98.64 Q 819.79 98.64 819.79 104.64 L 819.79 163.88 Q 819.79 169.88 825.79 169.88 L 855.42 169.88\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-2)\" /></g><g class=\"usv-phase\" data-group-id=\"Reconnaissance\" data-kind=\"phase\" data-label=\"Reconnaissance\" data-phase=\"Reconnaissance\"><rect x=\"0\" y=\"0\" width=\"160.45\" height=\"32.48\" rx=\"16.24\" fill=\"#1e3a5f\" stroke=\"#1e3a5f\" stroke-width=\"0\" filter=\"url(#usv-shadow-0)\" /><text x=\"80.22\" y=\"19.76\" text-anchor=\"middle\" font-size=\"12.8\" fill=\"#ffffff\" font-weight=\"bold\">Reconnaissance</text></g><g class=\"usv-phase\" data-group-id=\"Exploitation\" data-kind=\"phase\" data-label=\"Exploitation\" data-phase=\"Exploitation\"><rect x=\"186.45\" y=\"0\" width=\"160.78\" height=\"32.48\" rx=\"16.24\" fill=\"#1e3a5f\" stroke=\"#1e3a5f\" stroke-width=\"0\" filter=\"url(#usv-shadow-0)\" /><text x=\"266.84\" y=\"19.76\" text-anchor=\"middle\" font-size=\"12.8\" fill=\"#ffffff\" font-weight=\"bold\">Exploitation</text></g><g class=\"usv-phase\" data-group-id=\"Installation\" data-kind=\"phase\" data-label=\"Installation\" data-phase=\"Installation\"><rect x=\"373.23\" y=\"0\" width=\"185.44\" height=\"32.48\" rx=\"16.24\" fill=\"#1e3a5f\" stroke=\"#1e3a5f\" stroke-width=\"0\" filter=\"url(#usv-shadow-0)\" /><text x=\"465.95\" y=\"19.76\" text-anchor=\"middle\" font-size=\"12.8\" fill=\"#ffffff\" font-weight=\"bold\">Installation</text></g><g class=\"usv-phase\" data-group-id=\"Command_and_Control\" data-kind=\"phase\" data-label=\"Command and Control\" data-phase=\"Command and Control\"><rect x=\"584.67\" y=\"0\" width=\"208.33\" height=\"32.48\" rx=\"16.24\" fill=\"#1e3a5f\" stroke=\"#1e3a5f\" stroke-width=\"0\" filter=\"url(#usv-shadow-0)\" /><text x=\"688.83\" y=\"19.76\" text-anchor=\"middle\" font-size=\"12.8\" fill=\"#ffffff\" font-weight=\"bold\">Command and Control</text></g><g class=\"usv-phase\" data-group-id=\"Actions_on_Objectives\" data-kind=\"phase\" data-label=\"Actions on Objectives\" data-phase=\"Actions on Objectives\"><rect x=\"818.99\" y=\"0\" width=\"204.86\" height=\"32.48\" rx=\"16.24\" fill=\"#1e3a5f\" stroke=\"#1e3a5f\" stroke-width=\"0\" filter=\"url(#usv-shadow-0)\" /><text x=\"921.42\" y=\"19.76\" text-anchor=\"middle\" font-size=\"12.8\" fill=\"#ffffff\" font-weight=\"bold\">Actions on Objectives</text></g><g class=\"usv-node usv-node--technique usv-cover--partial usv-sev--low\" data-coverage=\"partial\" data-detected=\"true\" data-kind=\"technique\" data-label=\"Active Scanning\" data-mitigated=\"false\" data-node-id=\"T1595\" data-phase=\"Reconnaissance\"><rect x=\"13.72\" y=\"52.48\" width=\"133.01\" height=\"57.7\" rx=\"10\" fill=\"#e0a53f\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"80.22\" y=\"75.48\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">T1595</text><text x=\"80.22\" y=\"94.33\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">Active Scanning</text></g><g class=\"usv-node usv-node--technique usv-cover--gap usv-sev--critical\" data-coverage=\"gap\" data-detected=\"false\" data-kind=\"technique\" data-label=\"Exploit Public-Facing Application\" data-mitigated=\"false\" data-node-id=\"T1190\" data-phase=\"Exploitation\"><rect x=\"186.45\" y=\"52.48\" width=\"160.78\" height=\"76.55\" rx=\"10\" fill=\"#e74c3c\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"266.84\" y=\"75.48\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">T1190</text><text x=\"266.84\" y=\"94.33\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Exploit Public-Facing</text><text x=\"266.84\" y=\"113.18\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Application</text></g><g class=\"usv-node usv-node--technique usv-cover--partial usv-sev--high\" data-coverage=\"partial\" data-detected=\"true\" data-kind=\"technique\" data-label=\"Command and Scripting Interpreter\" data-mitigated=\"false\" data-node-id=\"T1059\" data-phase=\"Installation\"><rect x=\"373.23\" y=\"52.48\" width=\"185.44\" height=\"76.55\" rx=\"10\" fill=\"#e0a53f\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"465.95\" y=\"75.48\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">T1059</text><text x=\"465.95\" y=\"94.33\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">Command and Scripting</text><text x=\"465.95\" y=\"113.18\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">Interpreter</text></g><g class=\"usv-node usv-node--technique usv-cover--covered usv-sev--high\" data-coverage=\"covered\" data-detected=\"true\" data-kind=\"technique\" data-label=\"Application Layer Protocol\" data-mitigated=\"true\" data-node-id=\"T1071\" data-phase=\"Command and Control\"><rect x=\"589.73\" y=\"52.48\" width=\"198.21\" height=\"57.7\" rx=\"10\" fill=\"#27ae60\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"688.83\" y=\"75.48\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">T1071</text><text x=\"688.83\" y=\"94.33\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Application Layer Protocol</text></g><g class=\"usv-node usv-node--technique usv-cover--gap usv-sev--high\" data-coverage=\"gap\" data-detected=\"false\" data-kind=\"technique\" data-label=\"Unsecured Credentials\" data-mitigated=\"false\" data-node-id=\"T1552\" data-phase=\"Actions on Objectives\"><rect x=\"833.79\" y=\"52.48\" width=\"175.26\" height=\"57.7\" rx=\"10\" fill=\"#e74c3c\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"921.42\" y=\"75.48\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">T1552</text><text x=\"921.42\" y=\"94.33\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Unsecured Credentials</text></g><g class=\"usv-node usv-node--technique usv-cover--gap usv-sev--critical\" data-coverage=\"gap\" data-detected=\"false\" data-kind=\"technique\" data-label=\"Valid Accounts\" data-mitigated=\"false\" data-node-id=\"T1078\" data-phase=\"Actions on Objectives\"><rect x=\"855.42\" y=\"141.03\" width=\"132\" height=\"57.7\" rx=\"10\" fill=\"#e74c3c\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"921.42\" y=\"164.03\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">T1078</text><text x=\"921.42\" y=\"182.88\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Valid Accounts</text></g><g class=\"usv-badge usv-badge--coverage\" data-value=\"D·\" data-ref=\"T1595\"><rect x=\"132.83\" y=\"102.69\" width=\"19.81\" height=\"14.98\" rx=\"7.49\" fill=\"#0f172a\" stroke=\"#f8fafc\" stroke-width=\"1.5\" /><text x=\"142.73\" y=\"113.55\" text-anchor=\"middle\" font-size=\"9.36\" font-weight=\"bold\" fill=\"#ffffff\">D·</text></g><g class=\"usv-badge usv-badge--coverage\" data-value=\"··\" data-ref=\"T1190\"><rect x=\"335.48\" y=\"121.54\" width=\"15.5\" height=\"14.98\" rx=\"7.49\" fill=\"#0f172a\" stroke=\"#f8fafc\" stroke-width=\"1.5\" /><text x=\"343.23\" y=\"132.4\" text-anchor=\"middle\" font-size=\"9.36\" font-weight=\"bold\" fill=\"#ffffff\">··</text></g><g class=\"usv-badge usv-badge--coverage\" data-value=\"D·\" data-ref=\"T1059\"><rect x=\"544.76\" y=\"121.54\" width=\"19.81\" height=\"14.98\" rx=\"7.49\" fill=\"#0f172a\" stroke=\"#f8fafc\" stroke-width=\"1.5\" /><text x=\"554.67\" y=\"132.4\" text-anchor=\"middle\" font-size=\"9.36\" font-weight=\"bold\" fill=\"#ffffff\">D·</text></g><g class=\"usv-badge usv-badge--coverage\" data-value=\"DM\" data-ref=\"T1071\"><rect x=\"771.1\" y=\"102.69\" width=\"25.66\" height=\"14.98\" rx=\"7.49\" fill=\"#0f172a\" stroke=\"#f8fafc\" stroke-width=\"1.5\" /><text x=\"783.93\" y=\"113.55\" text-anchor=\"middle\" font-size=\"9.36\" font-weight=\"bold\" fill=\"#ffffff\">DM</text></g><g class=\"usv-badge usv-badge--coverage\" data-value=\"··\" data-ref=\"T1552\"><rect x=\"997.3\" y=\"102.69\" width=\"15.5\" height=\"14.98\" rx=\"7.49\" fill=\"#0f172a\" stroke=\"#f8fafc\" stroke-width=\"1.5\" /><text x=\"1005.05\" y=\"113.55\" text-anchor=\"middle\" font-size=\"9.36\" font-weight=\"bold\" fill=\"#ffffff\">··</text></g><g class=\"usv-badge usv-badge--coverage\" data-value=\"··\" data-ref=\"T1078\"><rect x=\"975.67\" y=\"191.24\" width=\"15.5\" height=\"14.98\" rx=\"7.49\" fill=\"#0f172a\" stroke=\"#f8fafc\" stroke-width=\"1.5\" /><text x=\"983.42\" y=\"202.1\" text-anchor=\"middle\" font-size=\"9.36\" font-weight=\"bold\" fill=\"#ffffff\">··</text></g><text x=\"-22\" y=\"-19.8\" text-anchor=\"start\" font-size=\"15\" font-weight=\"600\" fill=\"#111827\" opacity=\"0.65\" letter-spacing=\"0.4\">Log4Shell intrusion</text><g class=\"usv-legend\"><rect x=\"0\" y=\"228.41\" width=\"16.64\" height=\"10.4\" rx=\"3\" fill=\"#27ae60\" stroke=\"none\" stroke-width=\"0\" /><text x=\"20.8\" y=\"236.73\" text-anchor=\"start\" font-size=\"10.4\" fill=\"#111827\">Detected + Mitigated</text><rect x=\"152.72\" y=\"228.41\" width=\"16.64\" height=\"10.4\" rx=\"3\" fill=\"#e0a53f\" stroke=\"none\" stroke-width=\"0\" /><text x=\"173.52\" y=\"236.73\" text-anchor=\"start\" font-size=\"10.4\" fill=\"#111827\">Partial coverage</text><rect x=\"278.22\" y=\"228.41\" width=\"16.64\" height=\"10.4\" rx=\"3\" fill=\"#e74c3c\" stroke=\"none\" stroke-width=\"0\" /><text x=\"299.02\" y=\"236.73\" text-anchor=\"start\" font-size=\"10.4\" fill=\"#111827\">No coverage</text><text x=\"385.18\" y=\"236.73\" text-anchor=\"start\" font-size=\"10.4\" fill=\"#111827\">Chips: D = detected, M = mitigated, · = no</text></g></svg>",
+   "title": "The intrusion, phase by phase"
+  }
+ ]
+}
