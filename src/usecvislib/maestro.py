@@ -1670,14 +1670,13 @@ class MaestroThreatModel(VisualizationBase):
             ]
             if not path:
                 continue
-            chains.append({"id": clt.id, "severity": clt.severity, "path": path})
-            hops = list(itertools.pairwise(path)) or [(path[0], path[0])]  # one agent: the chain's self-loop
-            for src, dst in hops:
-                for edge in model.edges_between(src, dst):
-                    if edge.kind == "chain":
-                        edge.severity = edge.severity or clt.severity
-                        edge.add_field("Cross-layer threat", f"{clt.id}: {clt.name}")
-                        edge.set_description(clt.description)
+            # Chains sharing two agents draw parallel edges: data-chain names each one's
+            edges = [e for e in model.edges if e.kind == "chain" and e.attrs.get("chain") == clt.id]
+            chains.append({"id": clt.id, "severity": clt.severity, "path": path, "edges": [e.id for e in edges]})
+            for edge in edges:
+                edge.severity = edge.severity or clt.severity
+                edge.add_field("Cross-layer threat", f"{clt.id}: {clt.name}")
+                edge.set_description(clt.description)
         if chains:
             model.views["chains"] = chains
 
