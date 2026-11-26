@@ -311,6 +311,7 @@ def render_svg(viz) -> str:
                     text_color=theme["badges"]["text"],
                     size=badge_size,
                     ring=page["background"],
+                    ref=node.id,
                 ),
             )
 

@@ -285,17 +285,22 @@ def badge(
     size: float,
     ring: str = "",
     variant: str = "cvss",
+    ref: Optional[str] = None,
 ) -> ET.Element:
     """Small pill badge (e.g. a CVSS score) centered at (center_x, center_y).
 
     ``ring`` draws a cutout stroke in the page background color, so a badge
     docked on a card corner reads as a floating chip. ``variant`` names the
     badge kind in its CSS class (cvss score chip, AND/OR gate chip, ...).
+    ``ref`` names the node the badge belongs to (``data-ref``), so the
+    interactive layer dims / hides it with its node.
     """
     pad = size * 0.55
     height = size * 1.6
     width = label_width + 2 * pad
     g = ET.Element("g", {"class": f"usv-badge usv-badge--{variant}", "data-value": label})
+    if ref is not None:
+        g.set("data-ref", utils.sanitize_node_id(ref))
     rect_attrs = {
         "x": fmt(center_x - width / 2),
         "y": fmt(center_y - height / 2),
@@ -324,7 +329,16 @@ def badge(
     return g
 
 
-def edge_label(x: float, y: float, text: str, size: float, fill: str, halo: str) -> ET.Element:
+def edge_label(
+    x: float,
+    y: float,
+    text: str,
+    size: float,
+    fill: str,
+    halo: str,
+    src: Optional[str] = None,
+    dst: Optional[str] = None,
+) -> ET.Element:
     """Small edge annotation centered on the line it labels.
 
     ``halo`` (the page background color) is painted as a stroked copy of
@@ -334,6 +348,9 @@ def edge_label(x: float, y: float, text: str, size: float, fill: str, halo: str)
     fill, leaving an invisible page-colored blob that breaks the line.
     """
     g = ET.Element("g", {"class": "usv-edge-label"})
+    if src is not None and dst is not None:  # the edge it labels, for the interactive layer
+        g.set("data-from", utils.sanitize_node_id(src))
+        g.set("data-to", utils.sanitize_node_id(dst))
     base = {
         "x": fmt(x),
         "y": fmt(y + size * 0.36),

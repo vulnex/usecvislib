@@ -393,6 +393,7 @@ def render_svg(viz) -> str:
                     text_color=theme["badges"]["text"],
                     size=chip_size,
                     ring=page["background"],
+                    ref=node.id,
                     variant="coverage",
                 ),
             )
