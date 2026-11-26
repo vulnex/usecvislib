@@ -23,8 +23,14 @@ import re
 import xml.etree.ElementTree as ET
 from typing import Optional
 
+from .. import utils
 from .canvas import fmt
 from .metrics import LINE_HEIGHT
+
+# data-* keys holding element ids of the interactivity contract. group()
+# sanitizes them the way node ids are, so an edge or group always names a
+# node or group by the same id the node carries.
+CONTRACT_ID_KEYS = frozenset({"node-id", "from", "to", "group-id"})
 
 # Arrows, math operators, technical symbols, geometric shapes, misc symbols,
 # dingbats: glyphs many text fonts lack (Carlito has no U+26A0). cairosvg does
@@ -44,10 +50,17 @@ def set_text(element: ET.Element, text: str) -> ET.Element:
 
 
 def group(classes: list[str], data: Optional[dict[str, str]] = None) -> ET.Element:
-    """Build a <g> carrying the interactivity contract (classes + data-*)."""
+    """Build a <g> carrying the interactivity contract (classes + data-*).
+
+    Values of :data:`CONTRACT_ID_KEYS` pass through ``utils.sanitize_node_id``
+    (idempotent), so ids match across nodes, edges and groups.
+    """
     g = ET.Element("g", {"class": " ".join(classes)})
     for key in sorted(data or {}):
-        g.set(f"data-{key}", str((data or {})[key]))
+        value = (data or {})[key]
+        if key in CONTRACT_ID_KEYS:
+            value = utils.sanitize_node_id(value)
+        g.set(f"data-{key}", str(value))
     return g
 
 

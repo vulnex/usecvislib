@@ -112,6 +112,7 @@ def _build_scene(viz, theme):
                     data={
                         "node-id": utils.sanitize_node_id(tech.id),
                         "label": tech.name,
+                        "kind": "technique",
                         "phase": tech.phase,
                         "coverage": _coverage_kind(tech),
                         "detected": "true" if tech.detected else "false",
@@ -288,7 +289,7 @@ def render_svg(viz) -> str:
     # Phase headers
     for phase in phases:
         cx, col_w, _ = boxes[phase]
-        g = shapes.group(["usv-phase"], {"phase": phase})
+        g = shapes.group(["usv-phase"], {"phase": phase, "group-id": phase, "label": phase, "kind": "phase"})
         g.append(
             shapes.card(cx - col_w / 2, 0.0, col_w, header_h, header_h / 2, phase_fill, phase_fill, 0.0, shadow_url)
         )

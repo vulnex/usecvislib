@@ -322,7 +322,7 @@ def _paint_clusters(scene: Scene, canvas: SvgCanvas, theme: dict[str, Any]) -> N
         stroke_width = 1.6 if grp.dashed else 1.2
         label = grp.label
         classes = ["usv-cluster"]
-        data = {"cluster-id": grp.id, "label": grp.label or grp.id, **grp.data}
+        data = {"cluster-id": grp.id, "group-id": grp.id, "label": grp.label or grp.id, **grp.data}
         if grp.diff:
             # Drift: the border takes the change color, the label its sign
             classes.append(f"usv-diff--{grp.diff}")
