@@ -10,7 +10,7 @@
  * Copyright (c) 2026 VULNEX. All rights reserved.
  * https://www.vulnex.com
  *
- * Interaction core for SVG-engine pictures [IV1.1, IV1.2, IV2.1-IV2.3, IV3.1, IV3.3, IV5.1, IV6.4, IV6.5].
+ * Interaction core for SVG-engine pictures [IV1.1, IV1.2, IV2.1-IV2.3, IV3.1, IV3.3, IV5.1, IV6.4, IV6.5, IV7.3].
  *
  * One framework-free ES module shared by the web UI and the interactive
  * HTML export. Canonical copy: src/usecvislib/svgengine/static/ (package
@@ -41,7 +41,7 @@ const OVERLAY_TITLES = {
   cycles: 'Cycles',
   chains: 'Cross-layer chains'
 }
-const NOT_OVERLAYS = new Set(['attack_paths', 'metrics'])
+const NOT_OVERLAYS = new Set(['attack_paths', 'metrics', 'implied'])
 
 /** A reference to a drawn element: {type: 'node' | 'edge' | 'group', id}. */
 function ref(type, id) {
@@ -191,10 +191,10 @@ export function attach(svg, model, options = {}) {
 
   // ---------------------------------------------------------------- views
   // Search, filters, neighbour focus and paths dim what is out of view and
-  // highlight what is in it. One mode at a time: path, else neighbours, else
-  // search/filters.
+  // highlight what is in it. One mode at a time: path, else reachability,
+  // else neighbours, else overlay, else search/filters.
 
-  const view = { query: '', filters: {}, focus: null, depth: 1, path: null, overlay: null }
+  const view = { query: '', filters: {}, focus: null, depth: 1, path: null, overlay: null, reach: null }
   const collapsed = new Set() // node ids whose subtree is folded
   const ends = new Map() // edge id -> [from, to]
   const adjacency = new Map() // node id -> Set of [neighbour id, edge id]
@@ -219,6 +219,45 @@ export function attach(svg, model, options = {}) {
     children.get(from).add(to)
     parents.get(to).add(from)
   }
+  // Directed links for reachability: drawn edges, plus links the module's
+  // analysis follows without drawing them (views.implied: [from, to])
+  const forward = new Map() // node id -> Map(next id -> edge ids)
+  const backward = new Map()
+  function link(from, to, edgeId) {
+    for (const [index, a, b] of [[forward, from, to], [backward, to, from]]) {
+      if (!index.has(a)) index.set(a, new Map())
+      if (!index.get(a).has(b)) index.get(a).set(b, [])
+      if (edgeId) index.get(a).get(b).push(edgeId)
+    }
+  }
+  for (const [id, [from, to]] of ends) link(from, to, id)
+  const implied = usable && usable.views && Array.isArray(usable.views.implied) ? usable.views.implied : []
+  for (const pair of implied) {
+    if (Array.isArray(pair) && nodes.has(pair[0]) && nodes.has(pair[1])) link(pair[0], pair[1], null)
+  }
+
+  /** Breadth-first search along (out) or against (in) the links: hops per node, edges walked. */
+  function reachFrom(start, direction, depth) {
+    const index = direction === 'in' ? backward : forward
+    const hops = new Map([[start, 0]])
+    const walked = new Set()
+    let frontier = [start]
+    for (let d = 1; frontier.length && d <= depth; d++) {
+      const next = []
+      for (const id of frontier) {
+        for (const [other, edgeIds] of index.get(id) || []) {
+          edgeIds.forEach((e) => walked.add(e))
+          if (!hops.has(other)) {
+            hops.set(other, d)
+            next.push(other)
+          }
+        }
+      }
+      frontier = next
+    }
+    return { hops, walked }
+  }
+
   // Decorations painted in their own layers name their element
   const badges = [...svg.querySelectorAll('g.usv-badge[data-ref]')]
   const edgeLabels = [...svg.querySelectorAll('g.usv-edge-label[data-from][data-to]')]
@@ -387,6 +426,7 @@ export function attach(svg, model, options = {}) {
       focus: view.focus,
       depth: view.depth,
       path: view.path ? [...view.path] : null,
+      reach: view.reach ? { ...view.reach, hops: Object.fromEntries(reachFrom(view.reach.id, view.reach.direction, view.reach.depth).hops) } : null,
       overlay: view.overlay ? { name: view.overlay.name, keys: [...view.overlay.keys] } : null,
       collapsed: [...collapsed],
       badges: { ...lastBadges },
@@ -440,6 +480,13 @@ export function attach(svg, model, options = {}) {
       shown = new Set(view.path)
       lit = shown
       litEdges = pathEdges(view.path)
+    } else if (view.reach) {
+      const { hops, walked } = reachFrom(view.reach.id, view.reach.direction, view.reach.depth)
+      shown = new Set(hops.keys())
+      lit = shown
+      litEdges = walked
+      // Hop counts on every node reached
+      for (const [id, n] of hops) if (n > 0) overlayBadges.set(id, String(n))
     } else if (view.focus) {
       ;[shown, litEdges] = neighbourhood(view.focus, view.depth)
       lit = shown
@@ -640,6 +687,7 @@ export function attach(svg, model, options = {}) {
       view.focus = null
       view.path = null
       view.overlay = null
+      view.reach = null
       apply()
       return state().matches || []
     },
@@ -652,6 +700,7 @@ export function attach(svg, model, options = {}) {
       view.focus = null
       view.path = null
       view.overlay = null
+      view.reach = null
       apply()
       return state().matches || []
     },
@@ -661,7 +710,28 @@ export function attach(svg, model, options = {}) {
       view.focus = id && nodes.has(id) ? id : null
       view.depth = Math.max(1, depth)
       view.path = null
+      view.reach = null
       apply()
+    },
+
+    /**
+     * Show what a node reaches ('out') or what reaches it ('in'), following
+     * the links in their direction, with hop counts (null clears). Returns
+     * {node id: hops}.
+     */
+    reach(id, { direction = 'out', depth = Infinity } = {}) {
+      view.reach = id && nodes.has(id) ? { id, direction: direction === 'in' ? 'in' : 'out', depth: Math.max(1, depth) } : null
+      view.focus = null
+      view.path = null
+      view.overlay = null
+      apply()
+      return view.reach ? Object.fromEntries(reachFrom(view.reach.id, view.reach.direction, view.reach.depth).hops) : {}
+    },
+
+    /** Nodes a node has links to ('out') or from ('in'), drawn or implied: whether reach() has anything to show. */
+    canReach(id, direction = 'out') {
+      const index = direction === 'in' ? backward : forward
+      return !!index.get(id) && index.get(id).size > 0
     },
 
     /** Highlight a path given as node ids (null clears). */
@@ -669,6 +739,7 @@ export function attach(svg, model, options = {}) {
       const path = (ids || []).filter((id) => nodes.has(id))
       view.path = path.length ? path : null
       view.focus = null
+      view.reach = null
       apply()
     },
 
@@ -691,6 +762,7 @@ export function attach(svg, model, options = {}) {
       view.overlay = name ? { name, keys: [].concat(keys || []).map(String) } : null
       view.focus = null
       view.path = null
+      view.reach = null
       apply()
     },
 
@@ -744,6 +816,7 @@ export function attach(svg, model, options = {}) {
       view.focus = null
       view.path = null
       view.overlay = null
+      view.reach = null
       apply()
     },
 

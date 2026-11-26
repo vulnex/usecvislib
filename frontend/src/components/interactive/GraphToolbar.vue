@@ -64,6 +64,11 @@
         Neighbours of {{ labelOf(state.focus) }} ({{ state.depth }} hop{{ state.depth > 1 ? 's' : '' }})
         <button class="chip-x" title="Clear" @click="$emit('neighbours', null)">×</button>
       </span>
+      <span v-if="state.reach" class="mode-chip">
+        {{ state.reach.direction === 'in' ? 'Can reach' : 'Reachable from' }} {{ labelOf(state.reach.id) }}:
+        {{ Object.keys(state.reach.hops).length - 1 }} node{{ Object.keys(state.reach.hops).length === 2 ? '' : 's' }}
+        <button class="chip-x" title="Clear" @click="$emit('reach', null)">×</button>
+      </span>
       <span v-if="state.path" class="mode-chip">
         Path: {{ state.path.length - 1 }} step{{ state.path.length === 2 ? '' : 's' }}
         <button class="chip-x" title="Clear" @click="$emit('path', null)">×</button>
@@ -101,7 +106,7 @@ const props = defineProps({
   open: { type: String, default: null } // the panel open below the bar
 })
 
-const emit = defineEmits(['search', 'filter', 'cycle', 'neighbours', 'path', 'reset', 'toggle'])
+const emit = defineEmits(['search', 'filter', 'cycle', 'neighbours', 'reach', 'path', 'reset', 'toggle'])
 
 const showFilters = ref(false)
 const searchInput = ref(null)
@@ -123,7 +128,9 @@ const dimensions = computed(() => {
 })
 
 const activeFilterCount = computed(() => Object.values(props.state.filters).reduce((n, v) => n + v.length, 0))
-const anyActive = computed(() => props.state.query || activeFilterCount.value || props.state.focus || props.state.path)
+const anyActive = computed(
+  () => props.state.query || activeFilterCount.value || props.state.focus || props.state.reach || props.state.path
+)
 
 function isOn(name, value) {
   return (props.state.filters[name] || []).includes(value)

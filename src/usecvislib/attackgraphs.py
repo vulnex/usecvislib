@@ -939,6 +939,18 @@ class AttackGraphs(DriftStylingMixin, VisualizationBase):
         ]
         if critical:
             model.views["critical"] = critical
+        # Links the path search follows but the picture does not draw (a
+        # privilege on a host lets the attacker act from it): reachability
+        # in the browser follows them too
+        drawn_pairs = {(e.source, e.target) for e in model.edges}
+        implied = []
+        for source in self._adjacency:
+            for target in sorted(self._adjacency[source]):
+                a, b = model.node(source), model.node(target)
+                if a is not None and b is not None and a.id != b.id and (a.id, b.id) not in drawn_pairs:
+                    implied.append([a.id, b.id])
+        if implied:
+            model.views["implied"] = implied
 
     def _validate_impl(self) -> list[str]:
         """Validate the attack graph structure.

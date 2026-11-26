@@ -41,9 +41,15 @@
       <span v-if="details.members !== null" class="chip chip-muted">{{ details.members }} members</span>
     </div>
 
-    <div v-if="details.type === 'node' && (canFocus || canFold)" class="actions">
+    <div v-if="details.type === 'node' && (canFocus || canFold || reach.out || reach.in)" class="actions">
       <button v-if="canFocus" class="action-btn" @click="$emit('neighbours', 1)">Neighbours</button>
       <button v-if="canFocus" class="action-btn" @click="$emit('neighbours', 2)">2 hops</button>
+      <button v-if="reach.out" class="action-btn" title="Everything this node leads to, with hop counts" @click="$emit('reach', 'out')">
+        Reaches →
+      </button>
+      <button v-if="reach.in" class="action-btn" title="Everything that leads to this node, with hop counts" @click="$emit('reach', 'in')">
+        ← Reached from
+      </button>
       <button v-if="canFold" class="action-btn" @click="$emit('toggle-fold')">{{ folded ? 'Expand' : 'Collapse' }}</button>
     </div>
 
@@ -113,9 +119,10 @@ const props = defineProps({
   details: { type: Object, required: true }, // describe() result
   canFocus: { type: Boolean, default: true },
   canFold: { type: Boolean, default: false },
-  folded: { type: Boolean, default: false }
+  folded: { type: Boolean, default: false },
+  reach: { type: Object, default: () => ({ out: false, in: false }) } // directions reach() can follow
 })
-defineEmits(['close', 'neighbours', 'toggle-fold', 'navigate'])
+defineEmits(['close', 'neighbours', 'reach', 'toggle-fold', 'navigate'])
 
 const refBlocks = computed(() =>
   [
