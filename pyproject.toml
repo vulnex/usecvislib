@@ -65,7 +65,7 @@ usecvis = "usecvislib.usecvis:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-usecvislib = ["models/*.tml", "models/*.json", "shapes/gallery/*.toml"]
+usecvislib = ["models/*.tml", "models/*.json", "shapes/gallery/*.toml", "svgengine/static/*.js", "svgengine/static/*.css"]
 
 [tool.ruff]
 target-version = "py310"
