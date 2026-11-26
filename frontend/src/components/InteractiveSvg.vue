@@ -118,6 +118,8 @@
         :reach="reachable"
         :what-if="whatIfInfo"
         :threats="threatList"
+        :also-in="alsoInList"
+        @also-in="(item) => emit('also-in', item)"
         @mitigate="(id) => controllerRef && controllerRef.toggleMitigated(id)"
         @what-if="controllerRef && controllerRef.toggleWhatIf({ type: details.type, id: details.id })"
         @navigate="navigateTo"
@@ -145,10 +147,13 @@ const props = defineProps({
   svgText: { type: String, required: true },
   model: { type: Object, default: null }, // interactive model from /interactive/<module>
   pathProvider: { type: Function, default: null }, // (source, target) => Promise<node-id paths> (attack graphs)
-  exportHtml: { type: Function, default: null } // (details) => Promise<Blob>: the interactive HTML page
+  exportHtml: { type: Function, default: null }, // (details) => Promise<Blob>: the interactive HTML page
+  // Engagements [IV7.11]: the same thing in other pictures, (ref) => [{picture, title, id, type, label, kind}]
+  alsoIn: { type: Function, default: null },
+  focusRef: { type: Object, default: null } // select and show this element once the picture is ready
 })
 
-const emit = defineEmits(['node-click', 'select'])
+const emit = defineEmits(['node-click', 'select', 'also-in'])
 
 // Zoom/pan state (same model as ZoomableImage)
 const zoom = ref(1)
@@ -469,7 +474,18 @@ async function connect() {
     const box = viewport.value.getBoundingClientRect()
     tooltip.value = { details: info, x: at.clientX - box.left, y: at.clientY - box.top }
   })
+  if (props.focusRef) navigateTo(props.focusRef)
 }
+
+// A cross-picture link landing on this picture while it is already shown
+watch(
+  () => props.focusRef,
+  (r) => {
+    if (r && controller) navigateTo(r)
+  }
+)
+
+const alsoInList = computed(() => (props.alsoIn && details.value ? props.alsoIn({ type: details.value.type, id: details.value.id }) : []))
 
 watch(
   () => [props.svgText, props.model],

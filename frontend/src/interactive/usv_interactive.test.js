@@ -16,7 +16,7 @@
  */
 
 import { afterEach, beforeEach, describe as group, expect, it } from 'vitest'
-import { MODEL_VERSION, attach, describe, formatHash, linkify, parseHash, safeHref } from './usv_interactive.js'
+import { MODEL_VERSION, attach, crossReferences, describe, formatHash, linkify, parseHash, safeHref } from './usv_interactive.js'
 
 // The canvas paints groups, edges, nodes, badges, labels as direct children
 const SVG = `
@@ -882,5 +882,22 @@ group('what-if deep links [IV7.8]', () => {
     expect(parseHash('#node=web').whatIf).toBeNull()
     expect(parseHash('#whatif=x:1,n:%E0%A4%A,n:ok').whatIf).toEqual({ removeNodes: ['ok'], removeEdges: [], mitigate: [] })
     expect(formatHash({ whatIf: { removeNodes: [] } })).toBe('')
+  })
+})
+
+group('engagement cross-references [IV7.11]', () => {
+  const links = [
+    { key: 'cve:CVE-1', kind: 'cve', value: 'CVE-1', refs: [{ picture: 'a', type: 'node', id: 'x' }, { picture: 'b', type: 'node', id: 'y' }, { picture: 'c', type: 'node', id: 'z' }] },
+    { key: 'label:web', kind: 'label', value: 'Web', refs: [{ picture: 'a', type: 'node', id: 'x' }, { picture: 'b', type: 'node', id: 'y' }] },
+    { key: 'cwe:CWE-2', kind: 'cwe', value: 'CWE-2', refs: [{ picture: 'b', type: 'node', id: 'q' }, { picture: 'c', type: 'node', id: 'z' }] }
+  ]
+
+  it('lists the elements of other pictures that share something, with why', () => {
+    expect(crossReferences(links, 'a', { type: 'node', id: 'x' })).toEqual([
+      { picture: 'b', type: 'node', id: 'y', reasons: ['CVE-1', 'same name'] },
+      { picture: 'c', type: 'node', id: 'z', reasons: ['CVE-1'] }
+    ])
+    expect(crossReferences(links, 'a', { type: 'edge', id: 'x' })).toEqual([])
+    expect(crossReferences(null, 'a', { type: 'node', id: 'x' })).toEqual([])
   })
 })
