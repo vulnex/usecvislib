@@ -159,6 +159,27 @@ async def main():
 stats = asyncio.run(main())
 ```
 
+### Interactive Model and HTML Export
+
+SVG-engine pictures (`render_engine="svg"`) have an interactive model: every
+drawn node, edge and group with its details, filter facets and overlay views.
+`format="html"` writes the interactive page (one offline file).
+
+```python
+from usecvislib import ThreatModeling
+
+tm = ThreatModeling("model.tml", "model", format="svg", render_engine="svg")
+model = tm.interactive_model()                     # dict; paints in memory
+minimal = tm.interactive_model(details="minimal")  # labels, kinds, severity, structure
+
+page = ThreatModeling("model.tml", "model", format="html", render_engine="svg")
+page.interactive_details = "full"  # or "minimal"
+page.build()                       # writes model.html
+```
+
+Schema: `usecvislib/models/interactive_model.schema.json`. See the
+[Interactive Guide](INTERACTIVE_GUIDE.md).
+
 ---
 
 ## Module Reference

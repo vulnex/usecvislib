@@ -107,7 +107,7 @@ usecvis [options]
 | `-h` | `--help` | Show help message | No |
 | `-i` | `--ifile <file>` | Input file path | Yes |
 | `-o` | `--ofile <file>` | Output file path (without extension) | Yes |
-| `-f` | `--format <format>` | Output format: `png`, `pdf`, `svg`, `dot` | No (default: `png`) |
+| `-f` | `--format <format>` | Output format: `png`, `pdf`, `svg`, `dot`, `html` (interactive page; needs `--render-engine svg`) | No (default: `png`) |
 | `-m` | `--mode <mode>` | Visualization mode (0-3) | No (default: `0`) |
 | `-s` | `--styleid <id>` | Style identifier from config | No |
 | `-S` | `--stylefile <file>` | Custom style file path | No |
@@ -116,6 +116,7 @@ usecvis [options]
 | `-p` | `--paths <src,tgt>` | Find attack paths | No (mode 3 only) |
 | `-c` | `--critical` | Analyze critical nodes | No (mode 3 only) |
 | | `--render-engine <eng>` | Rendering engine: `graphviz` (default) or `svg` | No |
+| | `--details <level>` | `-f html` only: `full` (default) or `minimal` (labels, kinds, severity and structure, for sharing) | No |
 | | `--shine` | Modernize Graphviz SVG output (fonts, shadows) | No (requires `-f svg`) |
 
 ### Visualization Modes
@@ -140,6 +141,7 @@ usecvis [options]
 | `pdf` | Portable Document Format | Documentation, printing |
 | `svg` | Scalable Vector Graphics | Web, high-quality scaling |
 | `dot` | Graphviz DOT language | Further processing, editing |
+| `html` | Interactive page (SVG engine only) | Sharing an explorable picture; works offline. See [INTERACTIVE_GUIDE.md](INTERACTIVE_GUIDE.md) |
 
 ### Rendering Engines
 
@@ -148,7 +150,7 @@ USecVisLib has two rendering engines, selected with `--render-engine`:
 | Engine | Description |
 |--------|-------------|
 | `graphviz` | Default. Classic Graphviz rendering; all modes, all formats, all existing styles. |
-| `svg` | Modern hand-painted SVG: gradient cards, drop shadows, CVSS badges, hover-ready output. Formats: `png`, `pdf`, `svg` (not `dot`). Currently supports mode 0 (Attack Trees). |
+| `svg` | Modern hand-painted SVG: gradient cards, drop shadows, CVSS badges, interactive in the web UI and as `-f html`. Formats: `png`, `pdf`, `svg`, `html` (not `dot`). Modes 0, 1, 3, 6, 7, 8, 9, 10, 11 and 12 (MAESTRO graph view). |
 
 The SVG engine uses its own style presets: `sv_default`, `sv_dark`, `sv_neon`,
 `sv_corporate`, `sv_minimal`. Graphviz presets (`at_*`) and SVG presets are not
@@ -161,6 +163,10 @@ usecvis -i attack.toml -o output -m 0 -f svg --render-engine svg -s sv_dark
 
 # Quick polish for classic Graphviz SVG output (any Graphviz mode)
 usecvis -i attack.toml -o output -m 0 -f svg --shine
+
+# Interactive HTML page (details, search, filters, overlays; works offline)
+usecvis -i attack.toml -o output -m 0 -f html --render-engine svg
+usecvis -i model.tml -o model -m 1 -f html --render-engine svg --details minimal
 ```
 
 ---
