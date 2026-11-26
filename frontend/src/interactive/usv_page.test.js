@@ -200,3 +200,33 @@ describe('what-if [IV7.5]', () => {
     expect(line.hidden).toBe(true)
   })
 })
+
+describe('what-if on threat models [IV7.7]', () => {
+  const tm = {
+    svg: SVG.replace('usv-attacktrees', 'usv-dfd').replace('data-usv-module="attacktrees"', 'data-usv-module="dfd"'),
+    model: {
+      ...MODEL,
+      module: 'dfd',
+      nodes: { ...MODEL.nodes, B: { label: 'Payload', kind: 'process', lists: [{ label: 'Threats', items: ['S · Spoof (CVSS 7.5)', 'D · Flood'] }] } },
+      views: { stride: { S: ['B'], D: ['B'] }, threats: [{ id: 'S-1', category: 'S', ref: 'B', cvss: 7.5 }, { id: 'D-1', category: 'D', ref: 'B' }] }
+    }
+  }
+
+  it('mitigates a threat from its line in the details', () => {
+    mount('', tm)
+    ctl.select({ type: 'node', id: 'B' })
+    const first = parts.details.querySelector('ul li')
+    ;[...first.querySelectorAll('button')].find((b) => b.textContent === 'Mitigate').click()
+    expect(ctl.state().whatIf.mitigate).toEqual(['S-1'])
+    expect(parts.details.querySelector('ul li').classList.contains('mitigated')).toBe(true)
+    expect(parts.bar.querySelector('.scenario').textContent).toContain('Open threats 2 → 1')
+    expect(parts.bar.querySelector('.scenario').textContent).toContain('S 1→0')
+  })
+
+  it('without the threat texts (minimal), lists the ids with the toggles', () => {
+    mount('', { ...tm, model: { ...tm.model, nodes: { ...tm.model.nodes, B: { label: 'Payload', kind: 'process' } } } })
+    ctl.select({ type: 'node', id: 'B' })
+    expect(parts.details.textContent).toContain('S · S-1 (CVSS 7.5)')
+    expect([...parts.details.querySelectorAll('button')].filter((b) => b.textContent === 'Mitigate').length).toBe(2)
+  })
+})

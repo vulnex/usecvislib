@@ -45,7 +45,7 @@ const OVERLAY_TITLES = {
   cycles: 'Cycles',
   chains: 'Cross-layer chains'
 }
-const NOT_OVERLAYS = new Set(['attack_paths', 'metrics', 'implied', 'entries', 'requires'])
+const NOT_OVERLAYS = new Set(['attack_paths', 'metrics', 'implied', 'entries', 'requires', 'threats'])
 
 // What-if actions per module: on node kinds, and on any edge
 const WHAT_IF_ACTIONS = {
@@ -332,6 +332,25 @@ export function attach(svg, model, options = {}) {
     return found
   }
 
+  // Threat models: every threat with its STRIDE letter and target (views.threats);
+  // a mitigated one leaves the STRIDE overlay, badges and counts
+  const threatItems = (usable && usable.views && Array.isArray(usable.views.threats) ? usable.views.threats : []).filter(
+    (t) => t && t.id != null && (nodes.has(t.ref) || edges.has(t.ref))
+  )
+  function openThreats(applyScenario = true) {
+    return threatItems.filter((t) => !applyScenario || !scenario.mitigated.has(String(t.id)))
+  }
+  /** views.stride as the open threats leave it (letters kept, so overlay keys stay). */
+  function strideNow() {
+    const out = {}
+    const original = (usable && usable.views && usable.views.stride) || {}
+    const open = openThreats()
+    for (const letter of Object.keys(original)) {
+      out[letter] = original[letter].filter((ref) => open.some((t) => t.category === letter && t.ref === ref))
+    }
+    return out
+  }
+
   function edgeOut(id) {
     const [from, to] = ends.get(id)
     return scenario.edges.has(id) || removed.has(from) || removed.has(to)
@@ -371,10 +390,21 @@ export function attach(svg, model, options = {}) {
       const left = inversions.filter((id) => !applyScenario || !edgeOut(id))
       return { paths, open, reached, zones: [...zones].sort(), inversions: left }
     }
+    const threatCounts = (applyScenario) => {
+      const counts = {}
+      for (const t of openThreats(applyScenario)) counts[t.category] = (counts[t.category] || 0) + 1
+      return counts
+    }
     const inversions = (Array.isArray(views.inversions) ? views.inversions : []).map((i) => i && i.id).filter((id) => edges.has(id))
     const before = side(false)
     const after = side(true)
+    const [byBefore, byAfter] = [threatCounts(false), threatCounts(true)]
     return {
+      threats: {
+        before: openThreats(false).length,
+        after: openThreats(true).length,
+        byCategory: Object.fromEntries(Object.keys(byBefore).map((letter) => [letter, { before: byBefore[letter], after: byAfter[letter] || 0 }]))
+      },
       inversions: { before: before.inversions.length, after: after.inversions.length },
       zones: { before: before.zones, after: after.zones },
       paths: { before: before.paths, after: after.paths },
@@ -481,7 +511,7 @@ export function attach(svg, model, options = {}) {
 
   /** Nodes, edges and badges of one overlay (a model view) for some of its keys. */
   function overlayParts(name, keys) {
-    const data = usable && usable.views ? usable.views[name] : null
+    const data = name === 'stride' && threatItems.length ? strideNow() : usable && usable.views ? usable.views[name] : null
     const out = { nodes: new Set(), edges: new Set(), badges: new Map() }
     const add = (ref) => (edges.has(ref) ? out.edges : nodes.has(ref) ? out.nodes : null)?.add(ref)
     // ownEdges: the item's own edges when parallel ones join the same nodes (MAESTRO chains)
@@ -953,6 +983,22 @@ export function attach(svg, model, options = {}) {
         removeEdges: key === 'edges' ? [...next] : [...scenario.edges],
         mitigate: [...scenario.mitigated]
       })
+    },
+
+    /** Threats on an element (threat models), in the order of its "Threats" list: [{id, category, cvss, mitigated}]. */
+    threatsOf(r) {
+      if (!r) return []
+      return threatItems
+        .filter((t) => t.ref === r.id && (r.type === 'edge' ? edges.has(r.id) : nodes.has(r.id)))
+        .map((t) => ({ id: String(t.id), category: t.category, cvss: typeof t.cvss === 'number' ? t.cvss : null, mitigated: scenario.mitigated.has(String(t.id)) }))
+    },
+    /** Mark a threat mitigated in the scenario, or take the mark back. */
+    toggleMitigated(id) {
+      const next = new Set(scenario.mitigated)
+      if (next.has(String(id))) next.delete(String(id))
+      else if (threatItems.some((t) => String(t.id) === String(id))) next.add(String(id))
+      else return scenarioSummary
+      return this.whatIf({ removeNodes: [...scenario.nodes], removeEdges: [...scenario.edges], mitigate: [...next] })
     },
 
     /** Simple paths from source to target under the scenario, within the library's limits. */

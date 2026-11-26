@@ -65,6 +65,8 @@ header p { margin: 2px 0 0; font-size: 12px; color: #94a3b8; }
 #bar .scenario .metric { background: #fee2e2; }
 #bar .scenario .metric.better { background: #dcfce7; color: #14532d; }
 #details .btn.whatif-on { border-color: #f87171; color: #fca5a5; }
+#details .btn.small { margin-left: 6px; padding: 0 6px; font-size: 11px; }
+#details li.mitigated { text-decoration: line-through; color: #94a3b8; }
 main { display: flex; height: calc(100vh - 130px); min-height: 360px; }
 #view { position: relative; flex: 1; min-width: 0; overflow: hidden; background: #fff; cursor: grab; }
 #stage { transform-origin: 0 0; padding: 16px; }

@@ -97,11 +97,25 @@
     <section v-for="(list, i) in details.lists" :key="`l${i}`" class="list">
       <h5>{{ list.label }} <span class="count">{{ list.items.length }}</span></h5>
       <ul>
-        <li v-for="(item, j) in list.items" :key="j">
+        <li v-for="(item, j) in list.items" :key="j" :class="{ mitigated: threatAt(list, j)?.mitigated }">
           <template v-for="(part, k) in linkify(item)" :key="k">
             <a v-if="part.href" :href="part.href" target="_blank" rel="noopener noreferrer">{{ part.text }}</a>
             <template v-else>{{ part.text }}</template>
           </template>
+          <button v-if="threatAt(list, j)" class="mitigate-btn" @click="$emit('mitigate', threatAt(list, j).id)">
+            {{ threatAt(list, j).mitigated ? 'Undo' : 'Mitigate' }}
+          </button>
+        </li>
+      </ul>
+    </section>
+
+    <!-- What-if on threat models: without the threat texts (minimal model), the ids [IV7.7] -->
+    <section v-if="threats.length && !details.lists.some((l) => l.label === 'Threats')" class="list">
+      <h5>Threats <span class="count">{{ threats.length }}</span></h5>
+      <ul>
+        <li v-for="t in threats" :key="t.id" :class="{ mitigated: t.mitigated }">
+          {{ t.category }} · {{ t.id }}<template v-if="t.cvss !== null"> (CVSS {{ t.cvss.toFixed(1) }})</template>
+          <button class="mitigate-btn" @click="$emit('mitigate', t.id)">{{ t.mitigated ? 'Undo' : 'Mitigate' }}</button>
         </li>
       </ul>
     </section>
@@ -135,9 +149,15 @@ const props = defineProps({
   canFold: { type: Boolean, default: false },
   folded: { type: Boolean, default: false },
   reach: { type: Object, default: () => ({ out: false, in: false }) }, // directions reach() can follow
-  whatIf: { type: Object, default: null } // {label, state} from whatIfAction() / whatIfState()
+  whatIf: { type: Object, default: null }, // {label, state} from whatIfAction() / whatIfState()
+  threats: { type: Array, default: () => [] } // threatsOf(): same order as the "Threats" list
 })
-defineEmits(['close', 'neighbours', 'reach', 'what-if', 'toggle-fold', 'navigate'])
+defineEmits(['close', 'neighbours', 'reach', 'what-if', 'mitigate', 'toggle-fold', 'navigate'])
+
+// The threat behind a "Threats" line, when the model lists one per line
+function threatAt(list, index) {
+  return list.label === 'Threats' && props.threats.length === list.items.length ? props.threats[index] : null
+}
 
 const refBlocks = computed(() =>
   [
@@ -252,6 +272,23 @@ const hasDetails = computed(
   color: var(--text-primary);
   cursor: pointer;
   font-size: 0.75rem;
+}
+
+.list li.mitigated {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.mitigate-btn {
+  margin-left: 0.4rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  font-size: 0.7rem;
+  cursor: pointer;
+  text-decoration: none;
 }
 
 .action-btn.whatif-on {

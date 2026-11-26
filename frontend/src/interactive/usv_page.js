@@ -331,6 +331,11 @@ export function mountPage({ stage, viewport, bar, details, tip, model }) {
       metric(`Targets reachable ${s.pairs.before} → ${s.pairs.after} of ${s.pairs.total}`, s.pairs.after < s.pairs.before)
     }
     if (s && s.entries.length) metric(`Reachable from entry points ${s.reachable.before} → ${s.reachable.after}`, s.reachable.after < s.reachable.before)
+    if (s && s.threats.before) {
+      metric(`Open threats ${s.threats.before} → ${s.threats.after}`, s.threats.after < s.threats.before)
+      const changed = Object.entries(s.threats.byCategory).filter(([, n]) => n.after !== n.before)
+      if (changed.length) scenarioLine.append(el('span', 'muted', changed.map(([letter, n]) => `${letter} ${n.before}→${n.after}`).join(' · ')))
+    }
     if (s && s.inversions.before) metric(`Inversions ${s.inversions.before} → ${s.inversions.after}`, s.inversions.after < s.inversions.before)
     if (s && s.entries.length && s.zones.before.length) {
       metric(`Zones reachable ${s.zones.before.length} → ${s.zones.after.length}`, s.zones.after.length < s.zones.before.length)
@@ -445,10 +450,34 @@ export function mountPage({ stage, viewport, bar, details, tip, model }) {
       }
       details.append(dl)
     }
+    // Threat models: a Mitigate toggle per threat (what-if) [IV7.7]
+    const threats = ctl.threatsOf(selected)
+    const mitigate = (li, t) => {
+      li.classList.toggle('mitigated', t.mitigated)
+      li.append(button(t.mitigated ? 'Undo' : 'Mitigate', () => {
+        ctl.toggleMitigated(t.id)
+        renderDetails(ctl.selected)
+      }, 'btn small'))
+    }
     for (const list of info.lists) {
       details.append(el('h3', null, `${list.label} (${list.items.length})`))
       const ul = el('ul')
-      for (const item of list.items) ul.append(linked('li', null, item))
+      const paired = list.label === 'Threats' && threats.length === list.items.length
+      list.items.forEach((item, i) => {
+        const li = linked('li', null, item)
+        if (paired) mitigate(li, threats[i])
+        ul.append(li)
+      })
+      details.append(ul)
+    }
+    if (threats.length && !info.lists.some((l) => l.label === 'Threats')) {
+      details.append(el('h3', null, `Threats (${threats.length})`))
+      const ul = el('ul')
+      for (const t of threats) {
+        const li = el('li', null, `${t.category} · ${t.id}${t.cvss !== null ? ` (CVSS ${t.cvss.toFixed(1)})` : ''}`)
+        mitigate(li, t)
+        ul.append(li)
+      }
       details.append(ul)
     }
     // Cross-references: follow a connection or a member [IV6.4]

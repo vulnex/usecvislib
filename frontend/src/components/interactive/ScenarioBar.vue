@@ -30,6 +30,10 @@
       <span v-if="summary.entries.length" class="metric" :class="{ better: summary.reachable.after < summary.reachable.before }">
         Reachable from entry points {{ summary.reachable.before }} → {{ summary.reachable.after }}
       </span>
+      <span v-if="summary.threats.before" class="metric" :class="{ better: summary.threats.after < summary.threats.before }">
+        Open threats {{ summary.threats.before }} → {{ summary.threats.after }}
+      </span>
+      <span v-if="strideText" class="stride">{{ strideText }}</span>
       <span v-if="summary.inversions.before" class="metric" :class="{ better: summary.inversions.after < summary.inversions.before }">
         Inversions {{ summary.inversions.before }} → {{ summary.inversions.after }}
       </span>
@@ -80,6 +84,16 @@ const lostZones = computed(() =>
         .filter((z) => !summary.value.zones.after.includes(z))
         .map(groupLabel)
         .join(', ')
+    : ''
+)
+
+// STRIDE letters whose count changed: "S 6→4 · R 12→11"
+const strideText = computed(() =>
+  summary.value
+    ? Object.entries(summary.value.threats.byCategory)
+        .filter(([, n]) => n.after !== n.before)
+        .map(([letter, n]) => `${letter} ${n.before}→${n.after}`)
+        .join(' · ')
     : ''
 )
 
