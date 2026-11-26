@@ -41,7 +41,7 @@ A comprehensive Python library, REST API and web application for creating securi
 - **Interactive visualizations** - SVG-engine pictures are explorable in the web UI and as a single offline HTML file (`-f html`): details on click, search, filters, neighbours, overlays (STRIDE, coverage, critical nodes, attack paths...), attack-tree folding, keyboard navigation. Each picture also has a JSON interactive model (`interactive_model()`, `POST /interactive/<module>`). See the [Interactive Guide](docs/INTERACTIVE_GUIDE.md)
 - **Drift and comparison** - `render_diff()` draws what changed between two versions of an attack graph or privilege gradient (added / removed / modified, new and fixed inversions); `compare_files()` and `compare_series()` diff any module
 - **Batch processing** - Render many files at once, from the library, CLI, API or web UI
-- **MCP server** - [usecvislib-mcp](https://github.com/vulnex/usecvislib-mcp) exposes the library to AI assistants (65 tools, see [MCP tools](docs/MCP_TOOLS.md))
+- **MCP server** - [usecvislib-mcp](https://github.com/vulnex/usecvislib-mcp) exposes the library to AI assistants (66 tools, see [MCP tools](docs/MCP_TOOLS.md))
 - **REST API** - FastAPI-based API (100 routes) with OpenAPI documentation
 - **Web Frontend** - Vue.js 3 application with dark theme UI ([UI Guide](docs/UI_GUIDE.md))
 - **Multi-Format Support** - TOML, JSON, and YAML configuration files
