@@ -34,6 +34,7 @@ class OutputFormat(str, Enum):
     PNG = "png"
     PDF = "pdf"
     SVG = "svg"
+    HTML = "html"  # interactive page of an SVG-engine picture (render_engine=svg only)
 
 
 class DetailLevel(str, Enum):

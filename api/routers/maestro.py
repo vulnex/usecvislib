@@ -93,6 +93,10 @@ async def visualize_maestro(
         default=RenderEngine.GRAPHVIZ,
         description="Rendering engine: graphviz (default) or svg (modern cards; MAESTRO 'graph' view only)",
     ),
+    details: DetailLevel = Query(
+        default=DetailLevel.FULL,
+        description="format=html only: full, or minimal (labels, kinds, severity and structure, for sharing)",
+    ),
 ):
     """
     Generate a MAESTRO threat model visualization from an uploaded configuration file.
@@ -138,6 +142,7 @@ async def visualize_maestro(
             view=view_value,
             render_engine=render_engine.value,
         )
+        mm.interactive_details = details.value  # format=html
         await run_sync_with_timeout(
             mm.build,
             REQUEST_TIMEOUT_VISUALIZE,

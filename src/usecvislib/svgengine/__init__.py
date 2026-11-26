@@ -95,7 +95,8 @@ def paint(viz, outputfile: str) -> str:
     """Paint a visualization instance with the SVG engine.
 
     Writes ``<outputfile>.<format>``: SVG natively, PNG/PDF via cairosvg
-    conversion of the same bytes.
+    conversion of the same bytes, HTML as the interactive page
+    (``html_export``; detail level from ``viz.interactive_details``).
 
     Args:
         viz: A loaded visualization instance (``render_engine="svg"``).
@@ -109,9 +110,9 @@ def paint(viz, outputfile: str) -> str:
             format is Graphviz-specific ("dot") / unknown.
     """
     _require_painter(viz)
-    if viz.format not in ("svg", "png", "pdf"):
+    if viz.format not in ("svg", "png", "pdf", "html"):
         raise EngineNotSupportedError(
-            f"Format '{viz.format}' is not supported by render_engine='svg'. Use svg, png, or pdf."
+            f"Format '{viz.format}' is not supported by render_engine='svg'. Use svg, png, pdf, or html."
         )
 
     svg_text = render_svg_text(viz)
@@ -119,6 +120,12 @@ def paint(viz, outputfile: str) -> str:
     out_path = Path(f"{outputfile}.{viz.format}")
     if viz.format == "svg":
         out_path.write_text(svg_text, encoding="utf-8")
+    elif viz.format == "html":
+        # Interactive page: the picture, its model and the interaction core in one offline file
+        from . import html_export
+
+        details = getattr(viz, "interactive_details", None) or "full"
+        out_path.write_text(html_export.build(viz, svg_text, details), encoding="utf-8")
     else:
         try:
             import cairosvg

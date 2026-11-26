@@ -29,7 +29,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 SOURCE = REPO / "src" / "usecvislib" / "svgengine" / "static"
 TARGET = REPO / "frontend" / "src" / "interactive"
-FILES = ("usv_interactive.js", "usv_interactive.css")
+FILES = ("usv_interactive.js", "usv_interactive.css", "usv_page.js")
 
 
 def stale() -> list[str]:

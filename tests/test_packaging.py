@@ -39,7 +39,7 @@ def test_package_data_covers_every_data_file():
 
 def test_frontend_copy_of_the_interaction_core_is_in_sync():
     """frontend/src/interactive/ holds a copy of svgengine/static/ (the frontend image only sees frontend/)."""
-    for name in ("usv_interactive.js", "usv_interactive.css"):
+    for name in ("usv_interactive.js", "usv_interactive.css", "usv_page.js"):
         canonical = PACKAGE / "svgengine" / "static" / name
         copy = ROOT / "frontend" / "src" / "interactive" / name
         assert copy.exists() and copy.read_bytes() == canonical.read_bytes(), (

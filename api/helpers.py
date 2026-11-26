@@ -495,6 +495,7 @@ def get_content_type(format: OutputFormat) -> str:
         OutputFormat.PNG: "image/png",
         OutputFormat.PDF: "application/pdf",
         OutputFormat.SVG: "image/svg+xml",
+        OutputFormat.HTML: "text/html; charset=utf-8",
     }
     return content_types.get(format, "application/octet-stream")
 
@@ -745,6 +746,15 @@ async def interactive_response(
     return await run_sync_with_timeout(
         _interactive_payload, REQUEST_TIMEOUT_VISUALIZE, operation, build, details, on_abandon=temps.cleanup
     )
+
+
+def reject_html(format: OutputFormat, what: str) -> None:
+    """400 for format=html on output that has no SVG-engine picture (the interactive page needs one)."""
+    if format == OutputFormat.HTML:
+        raise HTTPException(
+            status_code=400,
+            detail=f"format=html is the interactive page of an SVG-engine picture; {what} has no SVG engine",
+        )
 
 
 def resolve_images_to_temp(input_path: str, temps: TempFiles, api_key: Optional[str] = None) -> str:

@@ -1,0 +1,127 @@
+/*
+ * VULNEX -Universal Security Visualization Library-
+ *
+ * File: usv_page.test.js
+ * Author: Simon Roses Femerling
+ * Created: 2026-11-26
+ * Last Modified: 2026-11-26
+ * Version: 0.7.0
+ * License: Apache-2.0
+ * Copyright (c) 2026 VULNEX. All rights reserved.
+ * https://www.vulnex.com
+ *
+ * The HTML export's page UI [IV4.2], on a small tree picture.
+ */
+
+import { beforeEach, describe, expect, it } from 'vitest'
+import { MODEL_VERSION } from './usv_interactive.js'
+import { mountPage } from './usv_page.js'
+
+const SVG = `
+<svg xmlns="http://www.w3.org/2000/svg" class="usv-svg usv-attacktrees" data-usv-engine="svg" data-usv-module="attacktrees">
+  <g class="usv-edge usv-edge--tree" data-from="R" data-to="A"><path d="M0 0"/></g>
+  <g class="usv-edge usv-edge--tree" data-from="A" data-to="B"><path d="M0 0"/></g>
+  <g class="usv-node" data-node-id="R" data-label="Root" data-kind="root"><rect/></g>
+  <g class="usv-node" data-node-id="A" data-label="Phish" data-kind="node"><rect/></g>
+  <g class="usv-node" data-node-id="B" data-label="Payload" data-kind="node"><rect/></g>
+</svg>`
+
+const MODEL = {
+  version: MODEL_VERSION,
+  module: 'attacktrees',
+  title: 'T',
+  nodes: {
+    R: { label: 'Root', kind: 'root' },
+    A: {
+      label: 'Phish',
+      kind: 'node',
+      severity: 'high',
+      fields: [{ label: 'Ref', value: 'https://attack.mitre.org/techniques/T1566/' }, { label: 'Evil', value: 'javascript:alert(1)' }],
+      lists: [{ label: 'Notes', items: ['<img src=x onerror=alert(1)>'] }]
+    },
+    B: { label: 'Payload', kind: 'node', severity: 'medium' }
+  },
+  edges: [
+    { id: 'R>A#0', from: 'R', to: 'A', kind: 'tree' },
+    { id: 'A>B#0', from: 'A', to: 'B', kind: 'tree' }
+  ],
+  groups: {},
+  facets: { kind: ['root', 'node'], severity: ['high', 'medium'] },
+  views: { metrics: { time_to_detect_min: 95 } }
+}
+
+let parts
+let ctl
+
+function mount(hash = '') {
+  history.replaceState(null, '', `/${hash}`)
+  document.body.innerHTML = `<div id="bar"></div><div id="view"><div id="stage">${SVG}</div></div><aside id="details" hidden></aside><div id="tip" hidden></div>`
+  parts = {
+    stage: document.getElementById('stage'),
+    viewport: document.getElementById('view'),
+    bar: document.getElementById('bar'),
+    details: document.getElementById('details'),
+    tip: document.getElementById('tip'),
+    model: MODEL
+  }
+  ctl = mountPage(parts)
+}
+
+describe('page UI', () => {
+  beforeEach(() => mount())
+
+  it('builds the toolbar from the model: filters, metrics, folding', () => {
+    const text = parts.bar.textContent
+    expect(text).toContain('Filters')
+    expect(text).toContain('Time to detect 1h 35m')
+    expect(text).toContain('depth 1')
+    expect([...parts.bar.querySelectorAll('[data-facet="severity"]')].map((c) => c.textContent)).toEqual(['high', 'medium'])
+  })
+
+  it('search counts and Enter selects the next match', () => {
+    const search = parts.bar.querySelector('.search')
+    search.value = 'p'
+    search.dispatchEvent(new Event('input'))
+    expect(parts.bar.querySelector('.count').textContent).toBe('2 matches')
+    search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+    expect(ctl.selected).toEqual({ type: 'node', id: 'A' })
+    expect(parts.bar.querySelector('.count').textContent).toBe('2 matches · 1/2')
+  })
+
+  it('details render as text; only http(s) values become links', () => {
+    ctl.select({ type: 'node', id: 'A' })
+    expect(parts.details.hidden).toBe(false)
+    const links = [...parts.details.querySelectorAll('a')]
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['https://attack.mitre.org/techniques/T1566/'])
+    expect(links[0].rel).toBe('noopener noreferrer')
+    expect(parts.details.querySelector('img')).toBeNull()
+    expect(parts.details.textContent).toContain('<img src=x onerror=alert(1)>')
+    expect(parts.details.textContent).toContain('javascript:alert(1)')
+    expect(location.hash).toBe('#node=A')
+  })
+
+  it('folds from the details panel and the fold row', () => {
+    ctl.select({ type: 'node', id: 'A' })
+    const collapse = [...parts.details.querySelectorAll('button')].find((b) => b.textContent === 'Collapse')
+    collapse.click()
+    expect(ctl.state().collapsed).toEqual(['A'])
+    expect([...parts.details.querySelectorAll('button')].some((b) => b.textContent === 'Expand')).toBe(true)
+    ;[...parts.bar.querySelectorAll('button')].find((b) => b.textContent === 'Expand all').click()
+    expect(ctl.state().collapsed).toEqual([])
+  })
+
+  it('Escape clears the selection', () => {
+    ctl.select({ type: 'node', id: 'B' })
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    expect(ctl.selected).toBeNull()
+    expect(parts.details.hidden).toBe(true)
+  })
+})
+
+describe('deep links', () => {
+  it('selects #node and highlights #path on load', () => {
+    mount('#node=B&path=R,A,B')
+    expect(ctl.selected).toEqual({ type: 'node', id: 'B' })
+    expect(ctl.state().path).toEqual(['R', 'A', 'B'])
+  })
+})

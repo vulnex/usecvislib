@@ -80,6 +80,10 @@ async def visualize_attack_tree(
         default=RenderEngine.GRAPHVIZ,
         description="Rendering engine: graphviz (default) or svg (modern hand-painted output, sv_* styles)",
     ),
+    details: DetailLevel = Query(
+        default=DetailLevel.FULL,
+        description="format=html only: full, or minimal (labels, kinds, severity and structure, for sharing)",
+    ),
 ):
     """
     Generate an attack tree visualization from an uploaded TOML file.
@@ -116,6 +120,7 @@ async def visualize_attack_tree(
         at = AttackTrees(
             input_for_viz, output_base, format=format.value, styleid=styleid, render_engine=render_engine.value
         )
+        at.interactive_details = details.value  # format=html
         await run_sync_with_timeout(
             at.BuildAttackTree, REQUEST_TIMEOUT_VISUALIZE, "attack tree visualization", on_abandon=temps.cleanup
         )

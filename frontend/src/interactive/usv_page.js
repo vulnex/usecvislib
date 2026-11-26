@@ -1,0 +1,408 @@
+/*
+ * VULNEX -Universal Security Visualization Library-
+ *
+ * File: usv_page.js
+ * Author: Simon Roses Femerling
+ * Created: 2026-11-26
+ * Last Modified: 2026-11-26
+ * Version: 0.7.0
+ * License: Apache-2.0
+ * Copyright (c) 2026 VULNEX. All rights reserved.
+ * https://www.vulnex.com
+ *
+ * Page UI of the interactive HTML export [IV4.2]: the web app's interactive
+ * view without Vue. html_export.py inlines usv_interactive.js and this file
+ * as one module script (the import line below is dropped there) under a
+ * CSP that allows only that script. Everything from the model is set as
+ * text (textContent); only http(s) values become links.
+ */
+
+import { attach, formatHash, parseHash, safeHref } from './usv_interactive.js'
+
+const STRIDE_TITLES = {
+  S: 'Spoofing',
+  T: 'Tampering',
+  R: 'Repudiation',
+  I: 'Information disclosure',
+  D: 'Denial of service',
+  E: 'Elevation of privilege'
+}
+const METRIC_LABELS = {
+  time_to_detect_min: 'Time to detect',
+  time_to_contain_min: 'Time to contain',
+  time_to_resolve_min: 'Time to resolve'
+}
+const FACET_TITLES = { kind: 'Kind', severity: 'Severity', group: 'Group' }
+
+/** Create an element with a class and optional text (always text, never HTML). */
+function el(tag, cls, text) {
+  const node = document.createElement(tag)
+  if (cls) node.className = cls
+  if (text !== undefined && text !== null) node.textContent = String(text)
+  return node
+}
+
+function button(text, onClick, cls = 'btn') {
+  const b = el('button', cls, text)
+  b.type = 'button'
+  b.addEventListener('click', onClick)
+  return b
+}
+
+function duration(minutes) {
+  const m = Math.round(minutes)
+  if (m < 60) return `${m}m`
+  const h = Math.floor(m / 60)
+  return h < 48 ? `${h}h ${m % 60}m` : `${Math.floor(h / 24)}d ${h % 24}h`
+}
+
+/**
+ * Mount the page UI.
+ *
+ * @param {object} parts - {stage, viewport, bar, details, tip, model}
+ * @returns {object} the core controller (for tests)
+ */
+export function mountPage({ stage, viewport, bar, details, tip, model }) {
+  const svg = stage.querySelector('svg')
+  const ctl = attach(svg, model)
+  const isTree = svg.getAttribute('data-usv-module') === 'attacktrees'
+
+  // ------------------------------------------------------------ zoom / pan
+  const zoom = { k: 1, x: 0, y: 0 }
+  let drag = null
+  let dragMoved = false
+  const applyZoom = () => {
+    stage.style.transform = `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.k})`
+  }
+  const zoomBy = (f) => {
+    zoom.k = Math.min(5, Math.max(0.25, zoom.k * f))
+    applyZoom()
+  }
+  viewport.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault()
+      zoomBy(e.deltaY > 0 ? 0.9 : 1.1)
+    },
+    { passive: false }
+  )
+  viewport.addEventListener('mousedown', (e) => {
+    drag = { x: e.clientX - zoom.x, y: e.clientY - zoom.y, sx: e.clientX, sy: e.clientY }
+    dragMoved = false
+  })
+  window.addEventListener('mousemove', (e) => {
+    if (!drag) return
+    if (Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) > 3) dragMoved = true
+    zoom.x = e.clientX - drag.x
+    zoom.y = e.clientY - drag.y
+    applyZoom()
+  })
+  window.addEventListener('mouseup', () => {
+    drag = null
+  })
+  // The click that ends a pan is not a selection
+  viewport.addEventListener(
+    'click',
+    (e) => {
+      if (dragMoved) {
+        e.stopPropagation()
+        dragMoved = false
+      }
+    },
+    true
+  )
+  function panTo(id) {
+    const target = ctl.element({ type: 'node', id })
+    if (!target) return
+    const box = target.getBoundingClientRect()
+    const view = viewport.getBoundingClientRect()
+    zoom.x += view.left + view.width / 2 - (box.left + box.width / 2)
+    zoom.y += view.top + view.height / 2 - (box.top + box.height / 2)
+    applyZoom()
+  }
+
+  // --------------------------------------------------------------- toolbar
+  const row = el('div', 'row')
+  const zoomOut = button('−', () => zoomBy(0.8))
+  const zoomIn = button('+', () => zoomBy(1.25))
+  const zoomReset = button('⟲', () => {
+    Object.assign(zoom, { k: 1, x: 0, y: 0 })
+    applyZoom()
+  })
+  zoomOut.title = 'Zoom out'
+  zoomIn.title = 'Zoom in'
+  zoomReset.title = 'Reset view'
+  const search = el('input', 'search')
+  search.type = 'search'
+  search.placeholder = 'Search nodes  ( / )'
+  search.setAttribute('aria-label', 'Search nodes')
+  const count = el('span', 'count')
+  count.setAttribute('aria-live', 'polite')
+  const filtersBtn = button('Filters', () => {
+    filterRows.hidden = !filterRows.hidden
+  })
+  const modeChip = el('span', 'mode-chip')
+  modeChip.hidden = true
+  const clearBtn = button('Clear', () => {
+    cursor = -1
+    search.value = ''
+    ctl.reset()
+    paths = []
+    renderPath()
+  })
+  row.append(zoomOut, zoomIn, zoomReset, search, count, filtersBtn, modeChip, clearBtn)
+  bar.append(row)
+
+  let cursor = -1
+  search.addEventListener('input', () => {
+    cursor = -1
+    ctl.search(search.value)
+  })
+  search.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return
+    e.preventDefault()
+    const matches = ctl.state().matches || []
+    if (!matches.length) return
+    cursor = (cursor + (e.shiftKey ? -1 : 1) + matches.length) % matches.length
+    ctl.select({ type: 'node', id: matches[cursor] })
+    panTo(matches[cursor])
+    renderBar(ctl.state())
+  })
+
+  // Filters: one chip row per facet
+  const filterRows = el('div', 'rows')
+  filterRows.hidden = true
+  const facets = Object.entries((model && model.facets) || {}).filter(([, values]) => values.length > 1)
+  const overlayNames = new Set(ctl.overlays().map((ov) => ov.name))
+  filtersBtn.hidden = !facets.length
+  for (const [name, values] of facets) {
+    const line = el('div', 'line')
+    // A facet that is also an overlay (stride, coverage): say which row filters
+    const title = FACET_TITLES[name] || name.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())
+    line.append(el('span', 'line-title', overlayNames.has(name) ? `${title} filter` : title))
+    for (const value of values) {
+      const label = name === 'group' ? (model.groups[value] || {}).label || value : value
+      const chip = button(label, () => {
+        const current = new Set(ctl.state().filters[name] || [])
+        if (current.has(value)) current.delete(value)
+        else current.add(value)
+        cursor = -1
+        ctl.filter(name, [...current])
+      }, 'chip')
+      chip.dataset.facet = name
+      chip.dataset.value = value
+      line.append(chip)
+    }
+    filterRows.append(line)
+  }
+  bar.append(filterRows)
+
+  // Overlays, response metrics, folding
+  const overlayRows = el('div', 'rows')
+  for (const ov of ctl.overlays()) {
+    const line = el('div', 'line')
+    line.append(el('span', 'line-title', ov.title))
+    if (ov.keys.length) {
+      for (const key of ov.keys) {
+        const chip = button(key.replace(/_/g, ' '), () => {
+          const active = ctl.state().overlay
+          const keys = new Set(active && active.name === ov.name ? active.keys : [])
+          if (keys.has(key)) keys.delete(key)
+          else keys.add(key)
+          ctl.overlay(keys.size ? ov.name : null, [...keys])
+        }, 'chip')
+        chip.title = STRIDE_TITLES[key] || key
+        chip.dataset.overlay = ov.name
+        chip.dataset.key = key
+        line.append(chip)
+      }
+    } else {
+      const chip = button('Off', () => {
+        const active = ctl.state().overlay
+        ctl.overlay(active && active.name === ov.name ? null : ov.name)
+      }, 'chip')
+      chip.dataset.overlay = ov.name
+      line.append(chip)
+    }
+    overlayRows.append(line)
+  }
+  const metrics = (model && model.views && model.views.metrics) || {}
+  const metricEntries = Object.entries(metrics).filter(([, v]) => typeof v === 'number')
+  if (metricEntries.length) {
+    const line = el('div', 'line')
+    line.append(el('span', 'line-title', 'Response'))
+    for (const [key, minutes] of metricEntries) line.append(el('span', 'metric', `${METRIC_LABELS[key] || key} ${duration(minutes)}`))
+    overlayRows.append(line)
+  }
+  if (isTree) {
+    const line = el('div', 'line')
+    line.append(el('span', 'line-title', 'Fold'))
+    for (const depth of [1, 2, 3]) line.append(button(`depth ${depth}`, () => ctl.collapseToDepth(depth), 'chip'))
+    line.append(button('Expand all', () => ctl.expandAll(), 'chip'))
+    overlayRows.append(line)
+  }
+  if (overlayRows.childElementCount) bar.append(overlayRows)
+
+  // Attack paths: the pairs precomputed in the model (no server here)
+  const pairs = (model && model.views && model.views.attack_paths) || []
+  let paths = []
+  let pathIndex = 0
+  const pathLine = el('div', 'line')
+  const pathInfo = el('span', 'count')
+  if (pairs.length) {
+    const select = el('select', 'pairs')
+    select.setAttribute('aria-label', 'Attack path')
+    select.append(new Option('Attack paths…', ''))
+    pairs.forEach((pair, i) => {
+      const name = (id) => (model.nodes[id] || {}).label || id
+      select.append(new Option(`${name(pair.source)} → ${name(pair.target)}`, String(i)))
+    })
+    select.addEventListener('change', () => {
+      paths = select.value === '' ? [] : pairs[Number(select.value)].paths
+      pathIndex = 0
+      renderPath()
+    })
+    const prev = button('‹', () => step(-1))
+    const next = button('›', () => step(1))
+    prev.title = 'Previous path'
+    next.title = 'Next path'
+    pathLine.append(el('span', 'line-title', 'Paths'), select, prev, pathInfo, next)
+    bar.append(pathLine)
+  }
+  function step(d) {
+    pathIndex = Math.min(paths.length - 1, Math.max(0, pathIndex + d))
+    renderPath()
+  }
+  function renderPath() {
+    const path = paths[pathIndex]
+    ctl.showPath(path || null)
+    if (path) panTo(path[0])
+    pathInfo.textContent = path ? `${pathIndex + 1}/${paths.length} · ${path.length - 1} steps` : ''
+  }
+
+  function renderBar(state) {
+    count.textContent = state.matches
+      ? `${state.matches.length} match${state.matches.length === 1 ? '' : 'es'}${cursor >= 0 ? ` · ${cursor + 1}/${state.matches.length}` : ''}`
+      : ''
+    const n = Object.values(state.filters).reduce((a, v) => a + v.length, 0)
+    filtersBtn.textContent = n ? `Filters (${n})` : 'Filters'
+    for (const chip of filterRows.querySelectorAll('.chip')) {
+      chip.classList.toggle('on', (state.filters[chip.dataset.facet] || []).includes(chip.dataset.value))
+    }
+    for (const chip of overlayRows.querySelectorAll('[data-overlay]')) {
+      const on = !!state.overlay && state.overlay.name === chip.dataset.overlay && (!chip.dataset.key || state.overlay.keys.includes(chip.dataset.key))
+      chip.classList.toggle('on', on)
+      if (!chip.dataset.key) chip.textContent = on ? 'On' : 'Off'
+    }
+    const label = (id) => (model && model.nodes[id] && model.nodes[id].label) || id
+    const mode = state.path
+      ? `Path: ${state.path.length - 1} steps`
+      : state.focus
+        ? `Neighbours of ${label(state.focus)}`
+        : ''
+    modeChip.textContent = mode
+    modeChip.hidden = !mode
+    clearBtn.hidden = !(state.query || n || state.focus || state.path || state.overlay)
+  }
+
+  // ------------------------------------------------------- details / tooltip
+  function renderDetails(selected) {
+    details.replaceChildren()
+    const info = selected && ctl.describe(selected)
+    details.hidden = !info
+    if (!info) return
+    const head = el('div', 'head')
+    head.append(el('span', 'type', { node: 'Node', edge: 'Connection', group: 'Group' }[info.type]))
+    head.append(button('×', () => ctl.clear(), 'close'))
+    details.append(head, el('h2', null, info.title))
+    const chips = el('div', 'chips')
+    for (const text of [info.kind, info.severity, info.cvss !== null ? `CVSS ${info.cvss.toFixed(1)}` : null, info.group ? `in ${info.group}` : null]) {
+      if (text) chips.append(el('span', 'tag', text))
+    }
+    details.append(chips)
+    if (info.type === 'node') {
+      const actions = el('div', 'chips')
+      actions.append(button('Neighbours', () => ctl.neighbours(info.id)), button('2 hops', () => ctl.neighbours(info.id, { depth: 2 })))
+      if (isTree && ctl.canCollapse(info.id)) {
+        actions.append(button(ctl.state().collapsed.includes(info.id) ? 'Expand' : 'Collapse', () => {
+          ctl.toggleCollapse(info.id)
+          renderDetails(ctl.selected)
+        }))
+      }
+      details.append(actions)
+    }
+    if (info.type === 'edge' && info.title !== `${info.from} → ${info.to}`) details.append(el('p', 'muted', `${info.from} → ${info.to}`))
+    if (info.description) details.append(el('p', 'desc', info.description))
+    if (info.fields.length) {
+      const dl = el('dl')
+      for (const f of info.fields) {
+        const dd = el('dd')
+        const href = safeHref(f.value)
+        if (href) {
+          const a = el('a', null, f.value)
+          a.href = href
+          a.target = '_blank'
+          a.rel = 'noopener noreferrer'
+          dd.append(a)
+        } else dd.textContent = f.value
+        dl.append(el('dt', null, f.label), dd)
+      }
+      details.append(dl)
+    }
+    for (const list of info.lists) {
+      details.append(el('h3', null, `${list.label} (${list.items.length})`))
+      const ul = el('ul')
+      for (const item of list.items) ul.append(el('li', null, item))
+      details.append(ul)
+    }
+    const facetText = Object.entries(info.facets).map(([k, v]) => `${k}: ${[].concat(v).join(', ')}`)
+    if (facetText.length) details.append(el('p', 'muted', facetText.join(' · ')))
+  }
+
+  ctl.on('select', (selected) => {
+    renderDetails(selected)
+    try {
+      // Deep link to the selection (some browsers refuse on file://)
+      history.replaceState(null, '', formatHash({ node: selected && selected.type === 'node' ? selected.id : null }) || ' ')
+    } catch {
+      // the link just isn't updated
+    }
+  })
+  ctl.on('hover', (hovered, at) => {
+    const info = hovered && at ? ctl.describe(hovered) : null
+    tip.hidden = !info
+    if (!info) return
+    tip.replaceChildren(el('strong', null, info.title), el('span', null, [info.kind, info.severity].filter(Boolean).join(' · ')))
+    tip.style.left = `${at.clientX + 12}px`
+    tip.style.top = `${at.clientY + 12}px`
+  })
+  ctl.on('view', renderBar)
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') ctl.clear()
+    if (e.key === '/' && document.activeElement !== search) {
+      e.preventDefault()
+      search.focus()
+    }
+  })
+
+  // Open fitted to the viewport (large pictures would start off-screen)
+  const viewBox = (svg.getAttribute('viewBox') || '').split(/\s+/).map(Number)
+  if (viewBox.length === 4 && viewBox[2] > 0 && viewport.clientWidth > 0) {
+    const fit = Math.min(1, (viewport.clientWidth - 32) / viewBox[2], (viewport.clientHeight - 32) / viewBox[3])
+    if (fit > 0 && fit < 1) {
+      zoom.k = fit
+      applyZoom()
+    }
+  }
+
+  // Deep link on load: #node=<id> selects, #path=a,b,c highlights
+  const link = parseHash(location.hash)
+  if (link.path) ctl.showPath(link.path)
+  if (link.node) {
+    ctl.select({ type: 'node', id: link.node })
+    panTo(link.node)
+  }
+  renderBar(ctl.state())
+  return ctl
+}

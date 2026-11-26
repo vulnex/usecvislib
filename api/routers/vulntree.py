@@ -75,6 +75,10 @@ async def visualize_vuln_tree(
         default=RenderEngine.GRAPHVIZ,
         description="Rendering engine: graphviz (default) or svg (modern tree, sv_* styles)",
     ),
+    details: DetailLevel = Query(
+        default=DetailLevel.FULL,
+        description="format=html only: full, or minimal (labels, kinds, severity and structure, for sharing)",
+    ),
 ):
     """Generate a vulnerability dependency tree from an uploaded file.
 
@@ -101,6 +105,7 @@ async def visualize_vuln_tree(
             mode=mode.value,
             render_engine=render_engine.value,
         )
+        vt.interactive_details = details.value  # format=html
         await run_sync_with_timeout(
             vt.build, REQUEST_TIMEOUT_VISUALIZE, "vulnerability tree visualization", on_abandon=temps.cleanup
         )

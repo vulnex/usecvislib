@@ -110,6 +110,10 @@ async def visualize_privilege_gradient(
         description="Comma-separated component ids that stay drawn in collapsed groups. "
         "Overrides gradient.keep_ids in the file.",
     ),
+    details: DetailLevel = Query(
+        default=DetailLevel.FULL,
+        description="format=html only: full, or minimal (labels, kinds, severity and structure, for sharing)",
+    ),
 ):
     """
     Generate a privilege gradient graph visualization from an uploaded configuration file.
@@ -143,6 +147,7 @@ async def visualize_privilege_gradient(
             keep=keep,
             keep_ids=keep_ids,
         )
+        pg.interactive_details = details.value  # format=html
         await run_sync_with_timeout(
             pg.BuildPrivilegeGradient,
             REQUEST_TIMEOUT_VISUALIZE,

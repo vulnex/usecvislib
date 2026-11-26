@@ -85,6 +85,10 @@ async def visualize_threat_model(
         default=RenderEngine.GRAPHVIZ,
         description="Rendering engine: graphviz (default) or svg (modern cards over a Graphviz-computed layout, sv_* styles)",
     ),
+    details: DetailLevel = Query(
+        default=DetailLevel.FULL,
+        description="format=html only: full, or minimal (labels, kinds, severity and structure, for sharing)",
+    ),
 ):
     """
     Generate a Data Flow Diagram from an uploaded threat model TOML file.
@@ -123,6 +127,7 @@ async def visualize_threat_model(
             render_engine=render_engine.value,
         )
         # SECURITY: Timeout protection for complex threat models
+        tm.interactive_details = details.value  # format=html
         await run_sync_with_timeout(
             tm.BuildThreatModel, REQUEST_TIMEOUT_VISUALIZE, "threat model visualization", on_abandon=temps.cleanup
         )

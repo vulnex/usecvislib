@@ -57,6 +57,10 @@ class VisualizationBase(ABC, Generic[T]):
         style: Style configuration dictionary.
     """
 
+    # Detail level of the interactive model in html output ("full" | "minimal");
+    # set per instance (API) or as the class default (CLI --details).
+    interactive_details: str = "full"
+
     # Override in subclasses
     STYLE_FILE: str = ""
     DEFAULT_STYLE_ID: str = ""
@@ -109,10 +113,14 @@ class VisualizationBase(ABC, Generic[T]):
                     f"render_engine='svg' does not support {self.__class__.__name__} yet. "
                     f"Supported: {', '.join(svgengine.supported_modules())}"
                 )
-            if (format or "png") not in ("svg", "png", "pdf"):
+            if (format or "png") not in ("svg", "png", "pdf", "html"):
                 raise svgengine.EngineNotSupportedError(
-                    f"Format '{format}' is not supported by render_engine='svg'. Use svg, png, or pdf."
+                    f"Format '{format}' is not supported by render_engine='svg'. Use svg, png, pdf, or html."
                 )
+        elif format == "html":
+            raise utils.ConfigError(
+                "Format 'html' is the interactive page of an SVG-engine picture: use render_engine='svg'."
+            )
 
         # Validate and store paths
         if validate_paths:
