@@ -358,10 +358,10 @@ group('views', () => {
 
 group('deep links', () => {
   it('round-trips node and path', () => {
-    expect(parseHash('#node=web_01&path=a,b,c')).toEqual({ node: 'web_01', path: ['a', 'b', 'c'] })
-    expect(parseHash('')).toEqual({ node: null, path: null })
+    expect(parseHash('#node=web_01&path=a,b,c')).toEqual({ node: 'web_01', path: ['a', 'b', 'c'], whatIf: null })
+    expect(parseHash('')).toEqual({ node: null, path: null, whatIf: null })
     expect(formatHash({ node: 'x', path: ['a', 'b'] })).toBe('#node=x&path=a%2Cb')
-    expect(parseHash(formatHash({ node: 'x', path: ['a', 'b'] }))).toEqual({ node: 'x', path: ['a', 'b'] })
+    expect(parseHash(formatHash({ node: 'x', path: ['a', 'b'] }))).toEqual({ node: 'x', path: ['a', 'b'], whatIf: null })
     expect(formatHash({})).toBe('')
   })
 })
@@ -871,5 +871,16 @@ group('what-if on threat models [IV7.7]', () => {
     ctl.whatIf(null)
     ctl.overlay('stride', ['R'])
     expect(classed('usv-hl')).toEqual(['app>db'])
+  })
+})
+
+group('what-if deep links [IV7.8]', () => {
+  it('round-trips a scenario, ids with separators included', () => {
+    const whatIf = { removeNodes: ['vuln_web'], removeEdges: ['a>b#0'], mitigate: ['S-1', 'odd,id&x'] }
+    const hash = formatHash({ node: 'web', whatIf })
+    expect(parseHash(hash)).toEqual({ node: 'web', path: null, whatIf })
+    expect(parseHash('#node=web').whatIf).toBeNull()
+    expect(parseHash('#whatif=x:1,n:%E0%A4%A,n:ok').whatIf).toEqual({ removeNodes: ['ok'], removeEdges: [], mitigate: [] })
+    expect(formatHash({ whatIf: { removeNodes: [] } })).toBe('')
   })
 })

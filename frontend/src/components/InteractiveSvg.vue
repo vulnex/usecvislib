@@ -87,6 +87,8 @@
       ref="pathPicker"
       :model="model"
       :path-provider="pathProvider"
+      :local-search="localSearch"
+      :scenario-key="scenarioKey"
       @path="onPath"
     />
     <ScenarioBar v-if="viewState && viewState.whatIf" :state="viewState.whatIf" :model="model" @reset="controllerRef && controllerRef.whatIf(null)" />
@@ -329,6 +331,16 @@ const whatIfInfo = computed(() => {
   if (!c || !d || !viewState.value) return null
   const r = { type: d.type, id: d.id }
   return { label: c.whatIfAction(r), state: c.whatIfState(r) }
+})
+
+// Attack paths are searched in the browser, so they follow the what-if scenario
+const localSearch = computed(() => {
+  const c = controllerRef.value
+  return c && props.model && props.model.module === 'attackgraph' ? (s, t) => c.findPaths(s, t) : null
+})
+const scenarioKey = computed(() => {
+  const w = viewState.value && viewState.value.whatIf
+  return w ? JSON.stringify([w.removeNodes, w.removeEdges]) : ''
 })
 
 const threatList = computed(() => {

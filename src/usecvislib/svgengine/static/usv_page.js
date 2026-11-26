@@ -273,14 +273,14 @@ export function mountPage({ stage, viewport, bar, details, tip, model }) {
   viewBtn.hidden = !overlayRows.childElementCount
   if (overlayRows.childElementCount) bar.append(overlayRows)
 
-  // Attack paths: the pairs precomputed in the model (no server here)
+  // Attack paths: the source / target pairs precomputed in the model (no server here)
   const pairs = (model && model.views && model.views.attack_paths) || []
   let paths = []
   let pathIndex = 0
   const pathLine = el('div', 'line')
   const pathInfo = el('span', 'count')
+  const select = el('select', 'pairs')
   if (pairs.length) {
-    const select = el('select', 'pairs')
     select.setAttribute('aria-label', 'Attack path')
     select.append(new Option('Attack paths…', ''))
     pairs.forEach((pair, i) => {
@@ -288,7 +288,7 @@ export function mountPage({ stage, viewport, bar, details, tip, model }) {
       select.append(new Option(`${name(pair.source)} → ${name(pair.target)}`, String(i)))
     })
     select.addEventListener('change', () => {
-      paths = select.value === '' ? [] : pairs[Number(select.value)].paths
+      paths = pathsFor(select.value)
       pathIndex = 0
       renderPath()
     })
@@ -349,6 +349,23 @@ export function mountPage({ stage, viewport, bar, details, tip, model }) {
       renderDetails(ctl.selected)
     }))
   }
+  // Searched in the browser, so they follow the what-if scenario
+  function pathsFor(value) {
+    if (value === '' || !pairs[Number(value)]) return []
+    const pair = pairs[Number(value)]
+    return ctl.findPaths(pair.source, pair.target)
+  }
+  let pathScenario = ''
+  ctl.on('view', (state) => {
+    const key = JSON.stringify(state.whatIf && [state.whatIf.removeNodes, state.whatIf.removeEdges])
+    if (key === pathScenario) return
+    pathScenario = key
+    if (select.value !== '') {
+      paths = pathsFor(select.value)
+      pathIndex = 0
+      renderPath()
+    }
+  })
   function step(d) {
     pathIndex = Math.min(paths.length - 1, Math.max(0, pathIndex + d))
     renderPath()
@@ -357,7 +374,7 @@ export function mountPage({ stage, viewport, bar, details, tip, model }) {
     const path = paths[pathIndex]
     ctl.showPath(path || null)
     if (path) panTo(path[0])
-    pathInfo.textContent = path ? `${pathIndex + 1}/${paths.length} · ${path.length - 1} steps` : ''
+    pathInfo.textContent = path ? `${pathIndex + 1}/${paths.length} · ${path.length - 1} steps` : select.value !== '' ? 'no path' : ''
   }
 
   function renderBar(state) {
@@ -505,15 +522,24 @@ export function mountPage({ stage, viewport, bar, details, tip, model }) {
     if (target.type === 'node') panTo(target.id)
   }
 
-  ctl.on('select', (selected) => {
-    renderDetails(selected)
+  // Deep link to the selection and the what-if scenario (some browsers refuse on file://)
+  let lastHash = null
+  function writeHash() {
+    const selected = ctl.selected
+    const hash = formatHash({ node: selected && selected.type === 'node' ? selected.id : null, whatIf: ctl.state().whatIf }) || ' '
+    if (hash === lastHash) return
+    lastHash = hash
     try {
-      // Deep link to the selection (some browsers refuse on file://)
-      history.replaceState(null, '', formatHash({ node: selected && selected.type === 'node' ? selected.id : null }) || ' ')
+      history.replaceState(null, '', hash)
     } catch {
       // the link just isn't updated
     }
+  }
+  ctl.on('select', (selected) => {
+    renderDetails(selected)
+    writeHash()
   })
+  ctl.on('view', writeHash)
   ctl.on('hover', (hovered, at) => {
     const info = hovered && at ? ctl.describe(hovered) : null
     tip.hidden = !info
@@ -549,8 +575,9 @@ export function mountPage({ stage, viewport, bar, details, tip, model }) {
     }
   }
 
-  // Deep link on load: #node=<id> selects, #path=a,b,c highlights
+  // Deep link on load: #whatif= sets the scenario, #node=<id> selects, #path=a,b,c highlights
   const link = parseHash(location.hash)
+  if (link.whatIf) ctl.whatIf(link.whatIf)
   if (link.path) ctl.showPath(link.path)
   if (link.node) {
     ctl.select({ type: 'node', id: link.node })
