@@ -108,3 +108,11 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      # Exported pages from file:// and the built app with its API answered
+      # from fixtures (scripts/make_e2e_fixtures.py) [IV7.14]
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Run end-to-end tests
+        run: npm run e2e
