@@ -9,12 +9,14 @@
 
 import logging
 import os
+from typing import Optional
 
-from fastapi import APIRouter, BackgroundTasks, File, Query, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 
 from usecvislib import AttackTrees
 from usecvislib.attacktrees import AttackTreeError
+from usecvislib.svgengine.report import ReportOptions
 from usecvislib.utils import ConfigError, FileError
 
 from ..auth import request_api_key
@@ -27,10 +29,12 @@ from ..config import (
 )
 from ..helpers import (
     TempFiles,
+    apply_report,
     file_response,
     handle_errors,
     in_worker,
     interactive_response,
+    report_params,
     resolve_images_to_temp,
     run_sync_with_timeout,
     save_upload_file,
@@ -80,6 +84,7 @@ async def visualize_attack_tree(
         default=RenderEngine.GRAPHVIZ,
         description="Rendering engine: graphviz (default) or svg (modern hand-painted output, sv_* styles)",
     ),
+    report: Optional[ReportOptions] = Depends(report_params),
     details: DetailLevel = Query(
         default=DetailLevel.FULL,
         description="format=html only: full, or minimal (labels, kinds, severity and structure, for sharing)",
@@ -121,6 +126,7 @@ async def visualize_attack_tree(
             input_for_viz, output_base, format=format.value, styleid=styleid, render_engine=render_engine.value
         )
         at.interactive_details = details.value  # format=html
+        apply_report(at, report, format)
         await run_sync_with_timeout(
             at.BuildAttackTree, REQUEST_TIMEOUT_VISUALIZE, "attack tree visualization", on_abandon=temps.cleanup
         )

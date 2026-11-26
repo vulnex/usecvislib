@@ -11,11 +11,12 @@ import logging
 import os
 from typing import Optional
 
-from fastapi import APIRouter, BackgroundTasks, File, HTTPException, Query, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 
 from usecvislib import AttackGraphs
 from usecvislib.attackgraphs import AttackGraphError
+from usecvislib.svgengine.report import ReportOptions
 from usecvislib.utils import ConfigError, FileError, sanitize_node_id
 
 from ..auth import request_api_key
@@ -28,11 +29,13 @@ from ..config import (
 )
 from ..helpers import (
     TempFiles,
+    apply_report,
     collapse_option,
     file_response,
     handle_errors,
     in_worker,
     interactive_response,
+    report_params,
     resolve_images_to_temp,
     run_sync_with_timeout,
     save_upload_file,
@@ -101,6 +104,7 @@ async def visualize_attack_graph(
     max_nodes: Optional[int] = Query(
         default=None, ge=1, le=10000, description="Node target for collapse=auto (default 300)"
     ),
+    report: Optional[ReportOptions] = Depends(report_params),
     details: DetailLevel = Query(
         default=DetailLevel.FULL,
         description="format=html only: full, or minimal (labels, kinds, severity and structure, for sharing)",
@@ -172,6 +176,7 @@ async def visualize_attack_graph(
             max_nodes=max_nodes,
         )
         ag.interactive_details = details.value  # format=html
+        apply_report(ag, report, format)
         await run_sync_with_timeout(
             ag.BuildAttackGraph, REQUEST_TIMEOUT_VISUALIZE, "attack graph visualization", on_abandon=temps.cleanup
         )

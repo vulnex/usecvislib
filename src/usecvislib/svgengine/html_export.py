@@ -53,6 +53,7 @@ header h1 { margin: 0; font-size: 17px; }
 header p { margin: 2px 0 0; font-size: 12px; color: #94a3b8; }
 #bar { padding: 6px 16px; background: #fff; border-bottom: 1px solid #e2e8f0; font-size: 13px; }
 #bar .row, #bar .line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 3px 0; }
+[hidden] { display: none !important; }
 #bar .line-title { min-width: 80px; color: #64748b; }
 #bar .search { width: 220px; padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 4px; }
 #bar .count { color: #64748b; }

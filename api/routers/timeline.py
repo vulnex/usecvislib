@@ -9,10 +9,12 @@
 
 import logging
 import os
+from typing import Optional
 
-from fastapi import APIRouter, BackgroundTasks, File, Query, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 
+from usecvislib.svgengine.report import ReportOptions
 from usecvislib.timeline import IncidentTimeline, TimelineError
 from usecvislib.utils import ConfigError, FileError
 
@@ -25,10 +27,12 @@ from ..config import (
 )
 from ..helpers import (
     TempFiles,
+    apply_report,
     file_response,
     handle_errors,
     in_worker,
     interactive_response,
+    report_params,
     run_sync_with_timeout,
     save_upload_file,
     validate_config_file_extension,
@@ -77,6 +81,7 @@ async def visualize_timeline(
         default=RenderEngine.GRAPHVIZ,
         description="Rendering engine: graphviz (Matplotlib, default) or svg (modern, sv_* styles)",
     ),
+    report: Optional[ReportOptions] = Depends(report_params),
     details: DetailLevel = Query(
         default=DetailLevel.FULL,
         description="format=html only: full, or minimal (labels, kinds, severity and structure, for sharing)",
@@ -107,6 +112,7 @@ async def visualize_timeline(
             render_engine=render_engine.value,
         )
         tl.interactive_details = details.value  # format=html
+        apply_report(tl, report, format)
         await run_sync_with_timeout(
             tl.build, REQUEST_TIMEOUT_VISUALIZE, "timeline visualization", on_abandon=temps.cleanup
         )

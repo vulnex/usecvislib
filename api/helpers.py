@@ -8,9 +8,11 @@
 #
 
 import asyncio
+import base64
 import glob
 import json
 import logging
+import mimetypes
 import os
 import shutil
 import threading
@@ -21,7 +23,7 @@ from functools import partial, wraps
 from pathlib import Path
 from typing import Any, Optional, TypeVar
 
-from fastapi import BackgroundTasks, HTTPException, UploadFile
+from fastapi import BackgroundTasks, File, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
 
 from .config import (
@@ -655,6 +657,58 @@ class TempFiles:
 
 
 INTERNAL_ERROR_DETAIL = "An internal error occurred"
+
+
+# =============================================================================
+# Report export (format=html) [IV7.13]
+# =============================================================================
+
+
+async def report_params(
+    report: bool = Query(default=False, description="format=html: make the page a report (findings, branding)"),
+    report_title: Optional[str] = Query(default=None, max_length=200, description="Report: title"),
+    classification: Optional[str] = Query(
+        default=None, max_length=64, description="Report: classification banner, e.g. CONFIDENTIAL"
+    ),
+    report_footer: Optional[str] = Query(default=None, max_length=500, description="Report: footer text"),
+    redact: Optional[str] = Query(
+        default=None, max_length=1000, description="Report: comma-separated field labels to leave out (e.g. IP,Owner)"
+    ),
+    findings: bool = Query(default=True, description="Report: include the findings tables"),
+    logo: Optional[UploadFile] = File(default=None, description="Report: logo (PNG, JPEG, GIF, SVG or WebP, 512 KB)"),
+) -> Any:
+    """Report options from the request, or None when none is given (a plain interactive page)."""
+    from usecvislib.svgengine.report import LOGO_TYPES, MAX_LOGO_BYTES, ReportOptions
+
+    has_logo = logo is not None and bool(logo.filename)
+    if not (report or report_title or classification or report_footer or redact or has_logo or not findings):
+        return None
+    logo_uri = None
+    if has_logo:
+        data = await logo.read(MAX_LOGO_BYTES + 1)
+        if len(data) > MAX_LOGO_BYTES:
+            raise HTTPException(status_code=413, detail=f"The logo is larger than {MAX_LOGO_BYTES // 1024} KB")
+        mime = mimetypes.guess_type(logo.filename)[0]
+        if mime not in LOGO_TYPES:
+            raise HTTPException(status_code=400, detail="The logo must be PNG, JPEG, GIF, SVG or WebP")
+        logo_uri = f"data:{mime};base64,{base64.b64encode(data).decode('ascii')}"
+    return ReportOptions(
+        title=report_title or None,
+        logo=logo_uri,
+        classification=classification or None,
+        footer=report_footer or None,
+        redact=[part.strip() for part in (redact or "").split(",") if part.strip()],
+        findings=findings,
+    )
+
+
+def apply_report(viz: Any, report: Any, format: OutputFormat) -> None:
+    """Hand report options to a visualization; they need format=html."""
+    if report is None:
+        return
+    if format != OutputFormat.HTML:
+        raise HTTPException(status_code=400, detail="Report options need format=html (and render_engine=svg)")
+    viz.report_options = report
 
 
 def collapse_option(collapse: Optional[str]) -> Any:

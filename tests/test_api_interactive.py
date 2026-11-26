@@ -16,6 +16,7 @@
 Also covers /analyze/attack-paths taking drawn (sanitized) ids.
 """
 
+import json
 import os
 import re
 import shutil
@@ -324,3 +325,57 @@ def test_engagement_rejects(manifest, configs, message):
     response = _engagement(manifest, configs or [("unused.tml", b"")])
     assert response.status_code == 400, response.text
     assert message.lower() in response.json()["detail"].lower()
+
+
+# --- Report export [IV7.13] -------------------------------------------------
+
+
+@requires_dot
+def test_visualize_report():
+    path = TEMPLATES / "attack-graphs" / "simple_network.tml"
+    files = {
+        "file": (path.name, path.read_bytes(), "application/octet-stream"),
+        "logo": ("logo.png", b"\x89PNG\r\n\x1a\nfake", "image/png"),
+    }
+    params = {
+        "format": "html",
+        "render_engine": "svg",
+        "report_title": "ACME <review>",
+        "classification": "Confidential",
+        "report_footer": "Client: ACME",
+        "redact": "Host, CVSS vector",
+    }
+    response = client.post("/visualize/attack-graph", files=files, params=params)
+    assert response.status_code == 200, response.text
+    page = response.text
+    assert "<h1>ACME &lt;review&gt;</h1>" in page
+    assert page.count('<div class="classification">Confidential</div>') == 2
+    assert '<section id="findings"' in page and 'src="data:image/png;base64,' in page
+    model = json.loads(re.search(r'id="usv-model">(.*?)</script>', page, re.S).group(1))
+    assert not {f["label"] for n in model["nodes"].values() for f in n.get("fields", [])} & {"Host", "CVSS vector"}
+
+
+def test_report_needs_html():
+    response = _visualize("kill-chain", "kill-chains/apt_intrusion.tml", format="svg", render_engine="svg", report=True)
+    assert response.status_code == 400
+    assert "format=html" in response.json()["detail"]
+
+
+@pytest.mark.parametrize(
+    "logo,status",
+    [
+        (("evil.html", b"<script>", "text/html"), 400),
+        (("big.png", b"0" * (512 * 1024 + 1), "image/png"), 413),
+    ],
+)
+def test_report_rejects_bad_logos(logo, status):
+    path = TEMPLATES / "kill-chains" / "apt_intrusion.tml"
+    files = {"file": (path.name, path.read_bytes(), "application/octet-stream"), "logo": logo}
+    response = client.post("/visualize/kill-chain", files=files, params={"format": "html", "render_engine": "svg"})
+    assert response.status_code == status
+
+
+def test_plain_html_has_no_report():
+    response = _visualize("kill-chain", "kill-chains/apt_intrusion.tml", format="html", render_engine="svg")
+    assert response.status_code == 200
+    assert '<section id="findings"' not in response.text

@@ -69,6 +69,15 @@
         >
           minimal
         </button>
+        <button
+          v-if="reportable"
+          class="export-btn"
+          :class="{ active: showReport }"
+          title="The page as a report: findings, title, classification banner, footer, logo"
+          @click="showReport = !showReport"
+        >
+          Report ▾
+        </button>
       </span>
     </div>
     <OverlayToggles
@@ -91,6 +100,7 @@
       :scenario-key="scenarioKey"
       @path="onPath"
     />
+    <ReportForm v-if="exportHtml && reportable" v-show="showReport" :busy="exporting" :error="reportError" @export="downloadReport" />
     <ScenarioBar v-if="viewState && viewState.whatIf" :state="viewState.whatIf" :model="model" @reset="controllerRef && controllerRef.whatIf(null)" />
     <div class="interactive-body">
       <div
@@ -139,6 +149,7 @@ import '../interactive/usv_interactive.css'
 import GraphToolbar from './interactive/GraphToolbar.vue'
 import NodeDetailsPanel from './interactive/NodeDetailsPanel.vue'
 import ScenarioBar from './interactive/ScenarioBar.vue'
+import ReportForm from './interactive/ReportForm.vue'
 import NodeTooltip from './interactive/NodeTooltip.vue'
 import OverlayToggles from './interactive/OverlayToggles.vue'
 import PathPicker from './interactive/PathPicker.vue'
@@ -150,6 +161,7 @@ const props = defineProps({
   exportHtml: { type: Function, default: null }, // (details) => Promise<Blob>: the interactive HTML page
   // Engagements [IV7.11]: the same thing in other pictures, (ref) => [{picture, title, id, type, label, kind}]
   alsoIn: { type: Function, default: null },
+  reportable: { type: Boolean, default: true }, // exportHtml(details, report) can make a report
   focusRef: { type: Object, default: null } // select and show this element once the picture is ready
 })
 
@@ -378,19 +390,39 @@ function onFold(depth) {
 }
 
 // The interactive page of this picture, as one offline file
-async function downloadHtml(details) {
+async function downloadHtml(details, report = null) {
   exporting.value = true
   try {
-    const blob = await props.exportHtml(details)
+    const blob = await props.exportHtml(details, report)
     const name = (props.model && props.model.title ? props.model.title : 'visualization').replace(/[^\w.-]+/g, '_')
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `${name}${details === 'minimal' ? '-minimal' : ''}.html`
+    link.download = `${name}${report ? '-report' : details === 'minimal' ? '-minimal' : ''}.html`
     link.click()
     URL.revokeObjectURL(url)
   } finally {
     exporting.value = false
+  }
+}
+
+// Report export [IV7.13]: the API's message when it refuses (a bad logo, too large...)
+const showReport = ref(false)
+const reportError = ref('')
+async function downloadReport(report) {
+  reportError.value = ''
+  try {
+    await downloadHtml('full', report)
+  } catch (err) {
+    let detail = err.response && err.response.data
+    if (detail instanceof Blob) {
+      try {
+        detail = JSON.parse(await detail.text())
+      } catch {
+        detail = null
+      }
+    }
+    reportError.value = (detail && typeof detail.detail === 'string' && detail.detail) || err.message || 'Export failed'
   }
 }
 
