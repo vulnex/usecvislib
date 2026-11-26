@@ -288,6 +288,23 @@ class ComponentDiagram(VisualizationBase):
     def _node_ids(self) -> list[tuple[Any, str]]:
         return [(comp_id, "component") for comp_id in self._components]
 
+    def _enrich_model(self, model: Any) -> None:
+        for comp_id, comp in self._components.items():
+            node = model.node(comp_id)
+            if node is None:
+                continue
+            node.set_description(comp.get("description"))
+            node.add_field("Name", comp.get("name"))
+            node.add_field("Type", comp.get("type", "service"))
+            node.add_field("Technology", comp.get("tech") or comp.get("technology"))
+            node.add_field("Layer", comp.get("_layer"))
+            model.assign(node, comp.get("_layer"))
+        for conn in self._connections:
+            for edge in model.edges_between(conn.get("from"), conn.get("to")):
+                edge.label = edge.label or conn.get("label") or None
+                edge.add_field("Style", conn.get("style", "sync"))
+                edge.add_field("Protocol", conn.get("protocol"))
+
     def _validate_impl(self) -> list[str]:
         errors: list[str] = []
 

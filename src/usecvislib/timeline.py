@@ -805,6 +805,44 @@ class IncidentTimeline(VisualizationBase):
     def _node_ids(self) -> list[tuple[Any, str]]:
         return [(ev.id, "event") for ev in self.events]
 
+    def _enrich_model(self, model: Any) -> None:
+        for ev in self.events:
+            node = model.node(ev.id)
+            if node is None:
+                continue
+            node.set_description(ev.description)
+            node.add_field("Time", ev.timestamp.isoformat())
+            node.add_field("Lane", ev.lane)
+            model.set_facet(node, "lane", ev.lane)
+            node.add_field("Duration", _humanize(ev.duration) if ev.duration else None)
+            node.add_field("Technique", ev.technique_label)
+            node.add_field("Source", ev.source)
+            node.add_list("Indicators", ev.indicators)
+            # The response phase band the event falls in, when one is drawn
+            phase = next((ph for ph in self.phases if ph.start <= ev.timestamp <= ph.end), None)
+            if phase is not None:
+                model.assign(node, phase.name)
+        for ph in self.phases:
+            group = model.group(ph.name)
+            if group is not None:
+                group.set_description(ph.description)
+                group.add_field("Start", ph.start.isoformat())
+                group.add_field("End", ph.end.isoformat())
+        # Response metrics (as in response_metrics()) in minutes from the first event
+        if self.events:
+            start = self.events[0].timestamp
+            metrics = {
+                name: round((end - start).total_seconds() / 60, 1)
+                for name, keys in (
+                    ("time_to_detect_min", _DETECTION_KEYS),
+                    ("time_to_contain_min", _CONTAINMENT_KEYS),
+                    ("time_to_resolve_min", _RESOLUTION_KEYS),
+                )
+                if (end := self._phase_time(keys)) is not None
+            }
+            if metrics:
+                model.views["metrics"] = metrics
+
     def _validate_impl(self) -> list[str]:
         errors = list(self.warnings)
         if not self.events:

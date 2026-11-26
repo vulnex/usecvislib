@@ -245,6 +245,44 @@ class VisualizationBase(ABC, Generic[T]):
         """
         pass
 
+    def interactive_model(self, svg: Optional[str] = None, details: str = "full") -> dict[str, Any]:
+        """The interactive model (JSON sidecar) of this visualization's SVG-engine picture.
+
+        Nodes, edges and groups exactly as drawn, plus the module's details
+        for each (fields, lists, group membership, overlay views). See
+        ``svgengine.model`` and ``models/interactive_model.schema.json``.
+
+        Args:
+            svg: The picture's SVG text when already rendered (the API and
+                HTML export pass it, so the picture is painted once). When
+                omitted, the picture is painted in memory.
+            details: "full" or "minimal" (labels, kinds, severity and
+                structure only).
+
+        Raises:
+            ValueError: If painting is needed and ``render_engine`` isn't "svg",
+                or ``details`` is unknown.
+            EngineNotSupportedError: If the module has no SVG painter.
+        """
+        from .svgengine import model
+
+        if not self._loaded:
+            self.load()
+        if svg is None and self.render_engine != "svg":
+            raise ValueError(
+                "interactive_model() paints with the SVG engine: create the object with render_engine='svg'"
+            )
+        return model.build(self, svg, details)
+
+    def _enrich_model(self, model: Any) -> None:
+        """Add this module's details to the model skeleton (``svgengine.model.InteractiveModel``).
+
+        Look drawn elements up by their original ids (``model.node(id)``,
+        ``model.edges_between(a, b)``, ``model.group(id)``) and add
+        descriptions, fields, lists, group membership, facets and views.
+        The default adds nothing.
+        """
+
     def _node_ids(self) -> list[tuple[Any, str]]:
         """``(id, kind)`` for every element the module draws as a node.
 

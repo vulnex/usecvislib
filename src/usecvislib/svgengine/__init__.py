@@ -35,6 +35,7 @@ __all__ = [
     "is_supported",
     "paint",
     "register_painter",
+    "render_svg_text",
     "supported_modules",
 ]
 
@@ -71,6 +72,25 @@ def is_supported(class_name: str) -> bool:
     return class_name in _PAINTERS
 
 
+def _require_painter(viz) -> str:
+    """The painter module path for ``viz``; EngineNotSupportedError if none."""
+    class_name = type(viz).__name__
+    if not is_supported(class_name):
+        raise EngineNotSupportedError(
+            f"render_engine='svg' does not support {class_name} yet. Supported: {', '.join(supported_modules())}"
+        )
+    return _PAINTERS[class_name]
+
+
+def render_svg_text(viz) -> str:
+    """Paint a loaded visualization (``render_engine="svg"``) and return the SVG text.
+
+    Raises:
+        EngineNotSupportedError: If the module has no painter.
+    """
+    return importlib.import_module(_require_painter(viz)).render_svg(viz)
+
+
 def paint(viz, outputfile: str) -> str:
     """Paint a visualization instance with the SVG engine.
 
@@ -88,18 +108,13 @@ def paint(viz, outputfile: str) -> str:
         EngineNotSupportedError: If the module has no painter or the
             format is Graphviz-specific ("dot") / unknown.
     """
-    class_name = type(viz).__name__
-    if not is_supported(class_name):
-        raise EngineNotSupportedError(
-            f"render_engine='svg' does not support {class_name} yet. Supported: {', '.join(supported_modules())}"
-        )
+    _require_painter(viz)
     if viz.format not in ("svg", "png", "pdf"):
         raise EngineNotSupportedError(
             f"Format '{viz.format}' is not supported by render_engine='svg'. Use svg, png, or pdf."
         )
 
-    painter = importlib.import_module(_PAINTERS[class_name])
-    svg_text = painter.render_svg(viz)
+    svg_text = render_svg_text(viz)
 
     out_path = Path(f"{outputfile}.{viz.format}")
     if viz.format == "svg":

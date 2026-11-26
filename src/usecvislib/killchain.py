@@ -645,6 +645,45 @@ class KillChain(VisualizationBase):
     def _node_ids(self) -> list[tuple[Any, str]]:
         return [(tech_id, "technique") for tech_id in self.techniques]
 
+    def _enrich_model(self, model: Any) -> None:
+        coverage: dict[str, list[str]] = {"detected": [], "mitigated": [], "gap": []}
+        states = []
+        for tech_id, tech in self.techniques.items():
+            node = model.node(tech_id)
+            if node is None:
+                continue
+            node.set_description(tech.description)
+            node.add_field("Technique", tech.id)
+            node.add_field("Phase", tech.phase)
+            node.add_field("Severity", tech.severity)
+            node.add_field("Detected", tech.detected)
+            node.add_field("Detection", tech.detection)
+            node.add_field("Mitigated", tech.mitigated)
+            node.add_field("Mitigation", tech.mitigation)
+            if tech.inferred:
+                node.add_field("Inferred", True)
+                node.add_field("Confidence", tech.confidence)
+            node.add_list("Incidents", [i.name or i.incident_id for i in self.incidents if tech_id in i.techniques])
+            model.assign(node, tech.phase)
+            state = self._coverage_state(tech)
+            states.append(state)
+            model.set_facet(node, "coverage", state)
+            if tech.detected:
+                coverage["detected"].append(node.id)
+            if tech.mitigated:
+                coverage["mitigated"].append(node.id)
+            if state == "gap":
+                coverage["gap"].append(node.id)
+        model.add_facet("coverage", [s for s in ("covered", "partial", "gap") if s in states])  # display order
+        model.views["coverage"] = coverage
+        # Incident connectors: one per consecutive technique pair of each incident
+        for incident in self.incidents:
+            for src, dst in pairwise(t for t in incident.techniques if t in self.techniques):
+                for edge in model.edges_between(src, dst):
+                    edge.add_field("Incident", incident.name or incident.incident_id)
+                    edge.add_field("Threat actor", incident.threat_actor)
+                    edge.add_field("Campaign", incident.campaign)
+
     def _validate_impl(self) -> list[str]:
         errors = list(self.warnings)
         if not self.techniques:

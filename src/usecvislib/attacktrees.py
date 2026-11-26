@@ -411,6 +411,37 @@ class AttackTrees(VisualizationBase):
         ids = [(name, "node") for name in utils.section_ids(self.inputdata.get("nodes", {}))]
         return ([(root, "node")] if root else []) + ids
 
+    def _enrich_model(self, model: Any) -> None:
+        root = self.inputdata.get("tree", {}).get("root")
+        nodes = self.inputdata.get("nodes", {})
+        edges = self.inputdata.get("edges", {})
+        children: dict[str, list[str]] = {}
+        parents: dict[str, list[str]] = {}
+        for parent, entries in edges.items():
+            for entry in entries if isinstance(entries, list) else []:
+                if not isinstance(entry, dict) or "to" not in entry:
+                    continue
+                children.setdefault(parent, []).append(entry["to"])
+                parents.setdefault(entry["to"], []).append(parent)
+                if entry.get("label"):
+                    for edge in model.edges_between(parent, entry["to"]):
+                        edge.label = str(entry["label"])
+
+        for name in dict.fromkeys([root, *nodes, *children, *parents]):
+            node = model.node(name) if name else None
+            if node is None:
+                continue
+            attrs = nodes.get(name) if isinstance(nodes.get(name), dict) else {}
+            node.set_description(attrs.get("description"))
+            score, _ = get_cvss_score(attrs.get("cvss"), attrs.get("cvss_vector"))
+            if score is not None:
+                node.add_field("CVSS", f"{score:.1f}")
+            node.add_field("CVSS vector", attrs.get("cvss_vector"))
+            gate = str(attrs.get("gate", "")).upper()
+            node.add_field("Gate", gate if gate in ("AND", "OR") else None)
+            node.add_list("Children", children.get(name))
+            node.add_list("Parents", parents.get(name))
+
     def _validate_impl(self) -> list[str]:
         """Validate the attack tree structure.
 

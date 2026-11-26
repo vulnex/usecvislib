@@ -1592,6 +1592,95 @@ class MaestroThreatModel(VisualizationBase):
             ids.append(("security_summary", "security summary note"))  # drawn by the graph view
         return ids
 
+    def _chain_agent_ids(self, clt: CrossLayerThreat) -> list[str]:
+        """Agents a cross-layer chain runs through in the graph view, consecutive repeats merged.
+
+        Each layer maps to the first agent whose primary layer it is, else the
+        first agent covering it (the SVG painter's ``_build_chain_edges``).
+        """
+
+        def pick(layer_value: str) -> Optional[str]:
+            agents = self.agents.values()
+            primary = next((a for a in agents if a.layers and a.layers[0] == layer_value), None)
+            other = primary or next((a for a in agents if layer_value in a.layers), None)
+            return other.id if other is not None else None
+
+        path: list[str] = []
+        for agent_id in (pick(layer) for layer in clt.layers):
+            if agent_id and (not path or path[-1] != agent_id):
+                path.append(agent_id)
+        return path
+
+    def _enrich_model(self, model: Any) -> None:
+        for agent in self.agents.values():
+            node = model.node(agent.id)
+            if node is None:
+                continue
+            node.add_field("Type", agent.type)
+            node.add_field("Autonomy", agent.autonomy)
+            node.add_field("Layers", [self._layer_display_name(layer) for layer in agent.layers])
+            node.add_list("Goals", agent.goals)
+            node.add_list("Capabilities", agent.capabilities)
+            node.add_list("Tools", agent.tools)
+            node.add_list(
+                "Assets", [f"{a.name} ({a.sensitivity})" for a in self.assets.values() if a.owner_agent == agent.id]
+            )
+            threats = sorted(
+                (t for t in self.threats.values() if t.target_id == agent.id),
+                key=lambda t: -SEVERITY_RANK.get(t.severity, 0),
+            )
+            node.add_list(
+                "Threats", [f"{t.severity} · {t.name} ({t.status}, likelihood {t.likelihood})" for t in threats]
+            )
+            mitigations = dict.fromkeys(m for t in threats for m in t.mitigations)
+            node.add_list(
+                "Mitigations",
+                [
+                    f"{self.mitigations[m].name} ({'implemented' if self.mitigations[m].implemented else 'planned'})"
+                    for m in mitigations
+                    if m in self.mitigations
+                ],
+            )
+            # The most specific drawn cluster: the per-type sub-cluster of a crowded layer, else the layer
+            primary = self._primary_layer(agent)
+            if model.group(f"{primary}_{agent.type or 'agent'}") is not None:
+                model.assign(node, f"{primary}_{agent.type or 'agent'}")
+            else:
+                model.assign(node, primary)
+            model.set_facet(node, "layer", primary)
+
+        note = model.node("security_summary")
+        if note is not None:
+            preventive, detective = self._security_counts()
+            note.set_description(f"{preventive} preventive and {detective} detective mitigations implemented")
+            note.add_list(
+                "Mitigations",
+                [
+                    f"{m.name} ({m.type}, {'implemented' if m.implemented else 'planned'})"
+                    for m in self.mitigations.values()
+                ],
+            )
+
+        chains = []
+        for clt in self.cross_layer_threats.values():
+            path = [
+                node.id
+                for agent_id in self._chain_agent_ids(clt)
+                if (node := model.nodes.get(utils.sanitize_node_id(agent_id)))
+            ]
+            if not path:
+                continue
+            chains.append({"id": clt.id, "severity": clt.severity, "path": path})
+            hops = list(itertools.pairwise(path)) or [(path[0], path[0])]  # one agent: the chain's self-loop
+            for src, dst in hops:
+                for edge in model.edges_between(src, dst):
+                    if edge.kind == "chain":
+                        edge.severity = edge.severity or clt.severity
+                        edge.add_field("Cross-layer threat", f"{clt.id}: {clt.name}")
+                        edge.set_description(clt.description)
+        if chains:
+            model.views["chains"] = chains
+
     def _validate_impl(self) -> list[str]:
         errors: list[str] = []
 
