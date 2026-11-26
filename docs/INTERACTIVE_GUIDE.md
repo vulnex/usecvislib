@@ -25,11 +25,12 @@ pictures, Binary Visualization, Cloud, Mermaid and Custom diagrams stay static.
 ## In the web UI
 
 1. Open a module tab and load a configuration.
-2. Set **Render Engine** to *SVG (modern)* and **Format** to *SVG*.
+2. Set **Engine** to *SVG (modern)*. The **Output Format** only decides what
+   **Download** saves (PNG, PDF or SVG); the preview is interactive either way.
 3. Click **Generate**.
 
-The preview becomes interactive (a Graphviz or PNG preview shows a tip
-pointing here):
+The preview becomes interactive (a Graphviz preview shows a tip pointing
+here):
 
 | Action | How |
 |--------|-----|
