@@ -1586,6 +1586,10 @@ class MaestroThreatModel(VisualizationBase):
 
     # --------------------------------------------------------------- validate
 
+    def _model_extras(self) -> list[tuple[Any, dict, frozenset]]:
+        known = frozenset({"type", "autonomy", "layer", "owner_agent"})
+        return [(i, e, known) for i, e in utils.section_items(self.inputdata.get("agents", {}))]
+
     def _node_ids(self) -> list[tuple[Any, str]]:
         ids: list[tuple[Any, str]] = [(agent_id, "agent") for agent_id in self.agents]
         if self.view == "graph" and self.mitigations:

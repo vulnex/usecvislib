@@ -1079,6 +1079,11 @@ class ThreatModeling(VisualizationBase):
             self.logger.error(f"Failed to render graph to {outputfile}: {e}")
             raise
 
+    def _model_extras(self) -> list[tuple[Any, dict, frozenset]]:
+        known = frozenset(_ELEMENT_PROPS)
+        sections = ("externals", "processes", "datastores")
+        return [(i, e, known) for s in sections for i, e in utils.section_items(self.inputdata.get(s, {}))]
+
     def _node_ids(self) -> list[tuple[Any, str]]:
         sections = (("externals", "external"), ("processes", "process"), ("datastores", "datastore"))
         return [(i, kind) for section, kind in sections for i in utils.section_ids(self.inputdata.get(section, {}))]

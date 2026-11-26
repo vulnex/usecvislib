@@ -391,6 +391,10 @@ class VulnDependencyTree(VisualizationBase):
         utils.ortho_edge_xlabels(self.dot)
         utils.render_graph(self.dot, outputfile)
 
+    def _model_extras(self) -> list[tuple[Any, dict, frozenset]]:
+        known = frozenset({"version", "direct", "license"})
+        return [(i, e, known) for i, e in utils.section_items(self.inputdata.get("dependencies", {}))]
+
     def _node_ids(self) -> list[tuple[Any, str]]:
         return [(dep_id, "package") for dep_id in self.dependencies]
 

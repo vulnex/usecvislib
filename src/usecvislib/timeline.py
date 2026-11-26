@@ -802,6 +802,13 @@ class IncidentTimeline(VisualizationBase):
 
             plt.close(self._fig)
 
+    def _model_extras(self) -> list[tuple[Any, dict, frozenset]]:
+        known = frozenset(
+            {"timestamp", "severity", "lane", "technique", "duration", "source", "technique_inferred",
+             "technique_confidence", "confidence"}
+        )  # fmt: skip
+        return [(i, e, known) for i, e in utils.section_items(self.inputdata.get("events", []))]
+
     def _node_ids(self) -> list[tuple[Any, str]]:
         return [(ev.id, "event") for ev in self.events]
 

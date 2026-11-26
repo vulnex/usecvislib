@@ -42,6 +42,16 @@ MODEL_VERSION = 1
 DETAIL_LEVELS = ("full", "minimal")
 
 LIST_CAP = 50  # items per list before "+N more"
+
+# Config keys that style a picture rather than describe an element: never shown as details
+PRESENTATION_KEYS = frozenset(
+    {
+        "id", "label", "name", "title", "description",
+        "style", "shape", "color", "colour", "fillcolor", "fontcolor", "fontname", "fontsize",
+        "border_color", "font_color", "penwidth", "arrowhead", "width", "height",
+        "image", "icon", "icon_shape", "image_id", "x", "y", "rank", "order",
+    }
+)  # fmt: skip
 TEXT_CAP = 2000  # characters per field value / description
 SEVERITY_ORDER = ("critical", "high", "medium", "low", "none", "info")
 
@@ -82,6 +92,24 @@ class Detail:
     def set_description(self, text: Any) -> None:
         if text:
             self.description = _text(text)
+
+    def add_extras(self, entry: Any, known: Any) -> None:
+        """Users' own config fields: scalar keys the module doesn't interpret (IV6.6).
+
+        Presentation keys (colours, shapes, icons) and lists / tables are skipped;
+        ``known`` are the keys the module already reads for this element.
+        """
+        if not isinstance(entry, dict):
+            return
+        skip = PRESENTATION_KEYS | set(known)
+        for key, value in entry.items():
+            internal = str(key).startswith("_")  # set by the library while loading (e.g. _layer)
+            if internal or key in skip or isinstance(value, dict | list | tuple) or value is None or value == "":
+                continue
+            label = str(key).replace("_", " ").strip()
+            label = label[:1].upper() + label[1:]
+            if not any(existing == label for existing, _ in self.fields):
+                self.add_field(label, value)
 
     def add_tags(self, tags: Any) -> None:
         for tag in tags or []:
@@ -380,4 +408,9 @@ def build(viz: Any, svg_text: Optional[str] = None, details: str = "full") -> di
         data = getattr(viz, "inputdata", None) or {}
         model.title = str(data.get("title") or data.get("name") or "")
     viz._enrich_model(model)
+    # Users' own fields on the elements drawn as nodes
+    for raw_id, entry, known in viz._model_extras():
+        node = model.nodes.get(utils.sanitize_node_id(raw_id))
+        if node is not None:
+            node.add_extras(entry, known)
     return model.to_dict(details)

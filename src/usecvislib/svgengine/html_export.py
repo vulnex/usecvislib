@@ -74,6 +74,10 @@ main { display: flex; height: calc(100vh - 130px); min-height: 360px; }
 #details .tag { padding: 1px 7px; border-radius: 999px; background: #334155; font-size: 11px; }
 #details .btn { background: #334155; color: #e2e8f0; border-color: #475569; font-size: 12px; }
 #details .close { background: transparent; color: #94a3b8; border: none; font-size: 18px; }
+#details .ref { background: transparent; border: none; padding: 0; color: #93c5fd; cursor: pointer; font: inherit; text-align: left; }
+#details .tag.ref { background: #334155; padding: 1px 7px; border-radius: 999px; font-size: 11px; }
+#details .ref:hover { text-decoration: underline; }
+#details ul.refs { list-style: none; padding-left: 0; }
 #details dl { display: grid; grid-template-columns: max-content 1fr; gap: 3px 10px; }
 #details dt { color: #94a3b8; }
 #details dd { margin: 0; word-break: break-word; }
