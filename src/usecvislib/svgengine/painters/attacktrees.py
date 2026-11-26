@@ -314,7 +314,10 @@ def _paint_edges(
         if not edge.label:
             return
         x, y = (main, cross) if horizontal else (cross, main)
-        canvas.add("labels", shapes.edge_label(x, y, str(edge.label), label_size, label_color, page_bg))
+        canvas.add(
+            "labels",
+            shapes.edge_label(x, y, str(edge.label), label_size, label_color, page_bg, src=edge.src, dst=edge.dst),
+        )
 
     def start_of(node) -> float:
         return (node.x + node.width / 2) if horizontal else (node.y + node.height / 2)
@@ -987,6 +990,7 @@ def _paint_scene(viz, scene: Scene, root_id: str, rankdir: str, theme: dict[str,
                     text_color=theme["badges"]["text"],
                     size=badge_size,
                     ring=page["background"],
+                    ref=node.id,
                 ),
             )
 
@@ -1013,6 +1017,7 @@ def _paint_scene(viz, scene: Scene, root_id: str, rankdir: str, theme: dict[str,
                     text_color=theme["badges"]["text"],
                     size=gate_size,
                     ring=page["background"],
+                    ref=node.id,
                     variant="gate",
                 ),
             )

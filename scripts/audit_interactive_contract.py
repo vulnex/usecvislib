@@ -22,6 +22,8 @@ drift renders) and checks the markup the interactive layer relies on:
 - rails: ``g.usv-rail`` with ``data-edges`` (shared attack-tree rails), each
   ``src>dst`` entry naming a drawn edge
 - flows: ``g.usv-flow`` (kill chain phase progression) naming drawn groups
+- badges: ``g.usv-badge`` with ``data-ref`` naming a drawn node; edge labels
+  (``g.usv-edge-label``) with ``data-from`` / ``data-to`` naming a drawn edge
 - groups: cluster / zone / phase / lane / layer / band groups with
   ``data-group-id``
 - other: ``<g>`` elements carrying ``data-*`` that are none of the above
@@ -121,6 +123,8 @@ def audit_svg(svg_text: str, where: str, report: ModuleReport) -> None:
     edges: list[tuple[str, str]] = []
     flows: list[tuple[str, str]] = []
     rail_edges: list[str] = []
+    badge_refs: list[str] = []
+    label_edges: list[str] = []
 
     for g in root.iter(f"{SVG_NS}g"):
         classes = _classes(g)
@@ -143,6 +147,16 @@ def audit_svg(svg_text: str, where: str, report: ModuleReport) -> None:
                 report.flag("edge missing data-from/data-to", where, " ".join(classes))
             else:
                 edges.append((src, dst))
+        elif "usv-badge" in classes:
+            if not g.get("data-ref"):
+                report.flag("badge missing data-ref", where, " ".join(classes))
+            else:
+                badge_refs.append(g.get("data-ref"))
+        elif "usv-edge-label" in classes:
+            if not g.get("data-from") or not g.get("data-to"):
+                report.flag("edge label missing data-from/data-to", where, " ".join(classes))
+            else:
+                label_edges.append(f"{g.get('data-from')}>{g.get('data-to')}")
         elif "usv-rail" in classes:
             if not g.get("data-edges"):
                 report.flag("rail missing data-edges", where, " ".join(classes))
@@ -173,6 +187,12 @@ def audit_svg(svg_text: str, where: str, report: ModuleReport) -> None:
     for entry in rail_edges:
         if entry not in drawn:
             report.flag("rail data-edges entry is not a drawn edge", where, entry)
+    for ref in badge_refs:
+        if ref not in node_ids:
+            report.flag("badge data-ref is not a drawn node", where, ref)
+    for entry in label_edges:
+        if entry not in drawn:
+            report.flag("edge label names no drawn edge", where, entry)
     for src, dst in flows:
         for end in (src, dst):
             if end not in group_ids:
