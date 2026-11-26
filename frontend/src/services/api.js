@@ -524,20 +524,26 @@ export async function exportHtmlFromContent(route, content, configFormat = 'toml
  * @param {string} content - Configuration content
  * @param {string} configFormat - Configuration format
  * @param {object} params - Query options (see interactiveFromContent)
- * @param {() => Promise<Blob>} fallback - The module's visualize call (format=svg, render_engine=svg)
- * @returns {Promise<{blob: Blob, svg: string, model: object|null, exportHtml: Function|null}>}
+ * @param {() => Promise<Blob>} fallback - The module's visualize call in the chosen output format (render_engine=svg)
+ * @param {string} downloadFormat - The chosen output format: the preview is interactive whatever it is;
+ *   for png / pdf the download file is fetched alongside (svg: the interactive SVG is the download)
+ * @returns {Promise<{blob: Blob, svg: string|null, model: object|null, exportHtml: Function|null}>}
  *   exportHtml(details) downloads the interactive page of the same input and options.
  */
-export async function loadInteractive(route, content, configFormat, params, fallback) {
+export async function loadInteractive(route, content, configFormat, params, fallback, downloadFormat = 'svg') {
   try {
-    const { svg, model } = await interactiveFromContent(route, content, configFormat, params)
+    const [{ svg, model }, download] = await Promise.all([
+      interactiveFromContent(route, content, configFormat, params),
+      downloadFormat === 'svg' ? null : fallback()
+    ])
     const exportHtml = (details = 'full') => exportHtmlFromContent(route, content, configFormat, params, details)
-    return { blob: new Blob([svg], { type: 'image/svg+xml' }), svg, model, exportHtml }
+    return { blob: download || new Blob([svg], { type: 'image/svg+xml' }), svg, model, exportHtml }
   } catch (err) {
     const status = err.response?.status
     if (status !== undefined && status !== 404 && status < 500) throw err
     const blob = await fallback()
-    return { blob, svg: await blob.text(), model: null, exportHtml: null }
+    // Older API: a plain picture (inlined when it is SVG)
+    return { blob, svg: downloadFormat === 'svg' ? await blob.text() : null, model: null, exportHtml: null }
   }
 }
 

@@ -298,8 +298,9 @@ Each visualization panel contains:
 
 ## Interactive View (SVG Engine)
 
-With **Render Engine** set to *SVG (modern)* and **Format** to *SVG*, the
-preview of the ten SVG-engine modules is interactive:
+With **Engine** set to *SVG (modern)*, the preview of the ten SVG-engine
+modules is interactive, whatever the **Output Format** (which only decides
+what **Download** saves):
 
 - **Details**: hover for a tooltip, click a node, connection or group for the
   details panel (fields, threats, CVEs, incidents, mitigations...).
@@ -313,7 +314,7 @@ preview of the ten SVG-engine modules is interactive:
 - **Export HTML** / **minimal**: download the interactive page.
 - **Keyboard**: arrow keys move between nodes, Enter selects, Esc clears.
 
-A Graphviz or raster preview shows a tip pointing to the SVG engine. Full
+A Graphviz preview shows a tip pointing to the SVG engine. Full
 reference: [INTERACTIVE_GUIDE.md](INTERACTIVE_GUIDE.md).
 
 ---

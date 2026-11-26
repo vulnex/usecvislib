@@ -123,15 +123,16 @@
           <h3>Generated Visualization</h3>
           <button class="btn btn-small" @click="downloadImage">Download</button>
         </div>
-        <div v-if="format === 'pdf'" class="pdf-notice">
+        <!-- SVG engine: interactive preview, whatever the download format -->
+        <InteractiveSvg v-if="svgText" :svg-text="svgText" :model="svgModel" :export-html="svgExport" />
+        <div v-else-if="format === 'pdf'" class="pdf-notice">
           <div class="pdf-icon">&#x1F4C4;</div>
           <p>PDF generated successfully</p>
           <p class="pdf-hint">Click "Download" to save the PDF file</p>
         </div>
-        <InteractiveSvg v-else-if="svgText" :svg-text="svgText" :model="svgModel" :export-html="svgExport" />
         <ZoomableImage v-else :src="imageUrl" alt="Incident Timeline Visualization" />
         <p v-if="renderEngine !== 'svg' && imageUrl && format !== 'pdf'" class="interactive-hint">
-          Tip: choose Render Engine <strong>SVG</strong> and Format <strong>SVG</strong> for an interactive view (details on click, search, filters).
+          Tip: choose Engine <strong>SVG (modern)</strong> for an interactive view (details on click, search, filters, export).
         </p>
       </div>
 
@@ -397,11 +398,11 @@ async function generateVisualization() {
   stats.value = null
   validation.value = null
   try {
-    // The SVG engine's SVG comes with its interactive model (one render, also the download)
+    // The SVG engine's picture comes with its interactive model (the preview); Download keeps the chosen format
     const fetchPicture = () => visualizeTimelineFromContent(editorContent.value, format.value, style.value, fileFormat.value, mode.value, renderEngine.value)
     const result =
-      renderEngine.value === 'svg' && format.value === 'svg'
-        ? await loadInteractive('timeline', editorContent.value, fileFormat.value, { style: style.value, mode: mode.value }, fetchPicture)
+      renderEngine.value === 'svg'
+        ? await loadInteractive('timeline', editorContent.value, fileFormat.value, { style: style.value, mode: mode.value }, fetchPicture, format.value)
         : { blob: await fetchPicture(), svg: null, model: null, exportHtml: null }
     imageBlob.value = result.blob
     imageUrl.value = createImageUrl(result.blob)
