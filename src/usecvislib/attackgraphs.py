@@ -842,6 +842,11 @@ class AttackGraphs(DriftStylingMixin, VisualizationBase):
             self.logger.error(f"Failed to render graph to {outputfile}: {e}")
             raise AttackGraphError(f"Failed to render graph: {e}") from e
 
+    def _node_ids(self) -> list[tuple[Any, str]]:
+        sections = (("hosts", "host"), ("vulnerabilities", "vulnerability"), ("privileges", "privilege"),
+                    ("services", "service"), ("exploits", "exploit"))  # fmt: skip
+        return [(i, kind) for section, kind in sections for i in utils.section_ids(self.inputdata.get(section, {}))]
+
     def _validate_impl(self) -> list[str]:
         """Validate the attack graph structure.
 

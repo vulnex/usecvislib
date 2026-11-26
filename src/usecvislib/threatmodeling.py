@@ -1018,6 +1018,10 @@ class ThreatModeling(VisualizationBase):
             self.logger.error(f"Failed to render graph to {outputfile}: {e}")
             raise
 
+    def _node_ids(self) -> list[tuple[Any, str]]:
+        sections = (("externals", "external"), ("processes", "process"), ("datastores", "datastore"))
+        return [(i, kind) for section, kind in sections for i in utils.section_ids(self.inputdata.get(section, {}))]
+
     def _validate_impl(self) -> list[str]:
         """Validate the threat model structure."""
         errors = []

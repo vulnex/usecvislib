@@ -642,6 +642,9 @@ class KillChain(VisualizationBase):
         utils.ortho_edge_xlabels(self.dot)
         utils.render_graph(self.dot, outputfile)
 
+    def _node_ids(self) -> list[tuple[Any, str]]:
+        return [(tech_id, "technique") for tech_id in self.techniques]
+
     def _validate_impl(self) -> list[str]:
         errors = list(self.warnings)
         if not self.techniques:

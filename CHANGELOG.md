@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **SVG engine: interactivity contract completed** for all ten SVG-engine modules. Every node carries `data-kind` (attack trees, kill chain `technique`, timeline `event`, vuln tree `package` had none). Clusters and kill chain / timeline phases carry `data-group-id` (and phases `data-label` / `data-kind="phase"`); `data-cluster-id` and `data-phase` are kept. Shared attack-tree rails list the edges they carry in `data-edges` (`src>dst …`). `scripts/audit_interactive_contract.py` renders every template and checks the contract, and `tests/test_interactive_contract.py` runs it in CI.
 
+### Fixed
+
+- **Node ids that turn into the same id are now a validation error.** Diagrams name nodes by their sanitized id (characters outside `A-Z a-z 0-9 _ -` become `_`, a leading digit gets `n_`), so `web.01` and `web_01`, `Screenshot/Photo` and `Screenshot Photo`, or one id used in two sections (a host and a vulnerability both called `web`) silently became one node: the Graphviz engine merged them, dropping one element from the picture, and the SVG engine drew two nodes with the same id. `validate()` of all ten SVG-capable modules now reports each case and names the original ids (`utils.find_id_collisions`, fed by a new `VisualizationBase._node_ids()` hook). This also affects the API validate endpoints and batch runs with validation, which now fail on such input. No bundled template has a collision.
+
 ## [0.6.1] - 2026-10-29
 
 ### Fixed

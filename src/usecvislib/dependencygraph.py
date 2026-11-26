@@ -422,6 +422,9 @@ class DependencyGraph(VisualizationBase):
             self.logger.error(f"Failed to render graph to {outputfile}: {e}")
             raise DependencyGraphError(f"Failed to render graph: {e}") from e
 
+    def _node_ids(self) -> list[tuple[Any, str]]:
+        return [(mod_id, "module") for mod_id in self._modules]
+
     def _validate_impl(self) -> list[str]:
         errors: list[str] = []
 

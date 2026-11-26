@@ -391,6 +391,9 @@ class VulnDependencyTree(VisualizationBase):
         utils.ortho_edge_xlabels(self.dot)
         utils.render_graph(self.dot, outputfile)
 
+    def _node_ids(self) -> list[tuple[Any, str]]:
+        return [(dep_id, "package") for dep_id in self.dependencies]
+
     def _validate_impl(self) -> list[str]:
         errors = list(self.warnings)
         if not self.dependencies:
