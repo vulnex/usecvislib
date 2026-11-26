@@ -49,7 +49,8 @@ const NOT_OVERLAYS = new Set(['attack_paths', 'metrics', 'implied', 'entries', '
 
 // What-if actions per module: on node kinds, and on any edge
 const WHAT_IF_ACTIONS = {
-  attackgraph: { node: { vulnerability: 'Mark patched', exploit: 'Mark patched' }, edge: 'Block' }
+  attackgraph: { node: { vulnerability: 'Mark patched', exploit: 'Mark patched' }, edge: 'Block' },
+  privilegegradient: { edge: 'Remove influence' }
 }
 
 /** A reference to a drawn element: {type: 'node' | 'edge' | 'group', id}. */
@@ -331,7 +332,16 @@ export function attach(svg, model, options = {}) {
     return found
   }
 
-  /** Attack paths, reachable pairs and nodes reachable from the entry points: without / with the scenario. */
+  function edgeOut(id) {
+    const [from, to] = ends.get(id)
+    return scenario.edges.has(id) || removed.has(from) || removed.has(to)
+  }
+
+  /**
+   * Without / with the scenario: attack paths and source / target pairs
+   * still connected, nodes and zones reachable from the entry points, and
+   * inversions left.
+   */
   function summarize() {
     const views = (usable && usable.views) || {}
     const pairs = (Array.isArray(views.attack_paths) ? views.attack_paths : [])
@@ -350,11 +360,23 @@ export function attach(svg, model, options = {}) {
       for (const id of entries) {
         for (const other of reachFrom(id, 'out', Infinity, applyScenario).hops.keys()) if (!entries.includes(other)) reached.add(other)
       }
-      return { paths, open, reached }
+      // Zones (top-level groups) of the nodes reached
+      const zones = new Set()
+      for (const id of reached) {
+        const entry = usable && usable.nodes[id]
+        const chain = entry && entry.group ? ancestors(entry.group) : []
+        if (chain.length) zones.add(chain[chain.length - 1])
+      }
+      // Inversions left: their edge neither blocked nor gone with a removed node
+      const left = inversions.filter((id) => !applyScenario || !edgeOut(id))
+      return { paths, open, reached, zones: [...zones].sort(), inversions: left }
     }
+    const inversions = (Array.isArray(views.inversions) ? views.inversions : []).map((i) => i && i.id).filter((id) => edges.has(id))
     const before = side(false)
     const after = side(true)
     return {
+      inversions: { before: before.inversions.length, after: after.inversions.length },
+      zones: { before: before.zones, after: after.zones },
       paths: { before: before.paths, after: after.paths },
       pairs: { total: pairs.length, before: before.open.length, after: after.open.length },
       // Source / target pairs the scenario cuts off completely

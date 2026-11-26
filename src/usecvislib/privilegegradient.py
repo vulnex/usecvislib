@@ -992,6 +992,16 @@ class PrivilegeGradient(DriftStylingMixin, VisualizationBase):
                 flagged.append({"id": edge.id, "severity": inversion["severity"]})
         if flagged:
             model.views["inversions"] = flagged
+        # What-if: the components in the lowest trust zone are the entry points
+        levels = {}
+        for comp_id, comp in view.components.items():
+            node = model.node(comp_id)
+            level = view.zones.get(comp.get("zone"), {}).get("trust_level")
+            if node is not None and isinstance(level, int | float) and not isinstance(level, bool):
+                levels[node.id] = level
+        if len(set(levels.values())) > 1:
+            lowest = min(levels.values())
+            model.views["entries"] = [node_id for node_id, level in levels.items() if level == lowest]
 
     def _validate_impl(self) -> list[str]:
         errors = []

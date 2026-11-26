@@ -30,6 +30,17 @@
       <span v-if="summary.entries.length" class="metric" :class="{ better: summary.reachable.after < summary.reachable.before }">
         Reachable from entry points {{ summary.reachable.before }} → {{ summary.reachable.after }}
       </span>
+      <span v-if="summary.inversions.before" class="metric" :class="{ better: summary.inversions.after < summary.inversions.before }">
+        Inversions {{ summary.inversions.before }} → {{ summary.inversions.after }}
+      </span>
+      <span
+        v-if="summary.entries.length && summary.zones.before.length"
+        class="metric"
+        :class="{ better: summary.zones.after.length < summary.zones.before.length }"
+      >
+        Zones reachable {{ summary.zones.before.length }} → {{ summary.zones.after.length }}
+      </span>
+      <span v-if="lostZones" class="closed" :title="lostZones">No longer reached: {{ lostZones }}</span>
       <span v-if="summary.closed.length" class="closed" :title="closedText">Cut off: {{ closedText }}</span>
     </template>
     <button class="reset" title="Undo every what-if change" @click="$emit('reset')">Reset</button>
@@ -53,10 +64,24 @@ const changes = computed(() => {
   const parts = []
   if (props.state.removeNodes.length) parts.push(plural(props.state.removeNodes.length, 'element') + ' removed')
   if (props.state.alsoRemoved.length) parts.push(`${props.state.alsoRemoved.length} with them`)
-  if (props.state.removeEdges.length) parts.push(plural(props.state.removeEdges.length, 'connection') + ' blocked')
+  // Privilege gradients draw influences; elsewhere a connection is blocked
+  const gradient = props.model && props.model.module === 'privilegegradient'
+  if (props.state.removeEdges.length) {
+    parts.push(plural(props.state.removeEdges.length, gradient ? 'influence' : 'connection') + (gradient ? ' removed' : ' blocked'))
+  }
   if (props.state.mitigate.length) parts.push(plural(props.state.mitigate.length, 'threat') + ' mitigated')
   return parts.join(', ')
 })
+
+const groupLabel = (id) => (props.model && props.model.groups[id] && props.model.groups[id].label) || id
+const lostZones = computed(() =>
+  summary.value
+    ? summary.value.zones.before
+        .filter((z) => !summary.value.zones.after.includes(z))
+        .map(groupLabel)
+        .join(', ')
+    : ''
+)
 
 const closedText = computed(() => (summary.value ? summary.value.closed.map(([s, t]) => `${label(s)} → ${label(t)}`).join(', ') : ''))
 </script>

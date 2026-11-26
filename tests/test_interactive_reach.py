@@ -124,3 +124,16 @@ def test_what_if_views(tmp_path):
         "exploit_db_default": ["vuln_db_default"],
     }
     assert views["entries"] == ["attacker"]
+
+
+def test_privilege_gradient_entries(tmp_path):
+    """The lowest-trust components are the what-if entry points [IV7.6]."""
+    viz = PrivilegeGradient(
+        str(TEMPLATES / "privilege-gradient" / "corporate_network.tml"),
+        str(tmp_path / "out"),
+        format="svg",
+        render_engine="svg",
+    )
+    views = viz.interactive_model(details="minimal")["views"]
+    assert views["entries"] == ["ext_user", "attacker"]
+    assert views["inversions"]
