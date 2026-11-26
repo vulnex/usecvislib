@@ -1237,14 +1237,36 @@ export function safeHref(value) {
 export function parseHash(hash) {
   const params = new URLSearchParams(String(hash || '').replace(/^#/, ''))
   const path = (params.get('path') || '').split(',').filter(Boolean)
-  return { node: params.get('node') || null, path: path.length ? path : null }
+  // whatif=n:<node>,e:<edge>,m:<threat> (each id percent-encoded)
+  let whatIf = null
+  for (const item of (params.get('whatif') || '').split(',').filter(Boolean)) {
+    const key = { n: 'removeNodes', e: 'removeEdges', m: 'mitigate' }[item.slice(0, 1)]
+    if (!key || item[1] !== ':') continue
+    let id
+    try {
+      id = decodeURIComponent(item.slice(2))
+    } catch {
+      continue
+    }
+    whatIf = whatIf || { removeNodes: [], removeEdges: [], mitigate: [] }
+    whatIf[key].push(id)
+  }
+  return { node: params.get('node') || null, path: path.length ? path : null, whatIf }
 }
 
-/** Write a deep link for a selected node and/or a path. */
-export function formatHash({ node = null, path = null } = {}) {
+/** Write a deep link for a selected node, a path and / or a what-if scenario. */
+export function formatHash({ node = null, path = null, whatIf = null } = {}) {
   const params = new URLSearchParams()
   if (node) params.set('node', node)
   if (path && path.length) params.set('path', path.join(','))
+  if (whatIf) {
+    const items = [
+      ...(whatIf.removeNodes || []).map((id) => `n:${encodeURIComponent(id)}`),
+      ...(whatIf.removeEdges || []).map((id) => `e:${encodeURIComponent(id)}`),
+      ...(whatIf.mitigate || []).map((id) => `m:${encodeURIComponent(id)}`)
+    ]
+    if (items.length) params.set('whatif', items.join(','))
+  }
   const text = params.toString()
   return text ? `#${text}` : ''
 }

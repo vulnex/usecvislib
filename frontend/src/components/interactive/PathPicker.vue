@@ -50,7 +50,10 @@ import { computed, ref, watch } from 'vue'
 
 const props = defineProps({
   model: { type: Object, required: true },
-  pathProvider: { type: Function, default: null } // (source, target) => Promise<string[][]>
+  pathProvider: { type: Function, default: null }, // (source, target) => Promise<string[][]>
+  // In-browser search (the interaction core's findPaths): any pair, follows the what-if scenario
+  localSearch: { type: Function, default: null }, // (source, target) => string[][]
+  scenarioKey: { type: String, default: '' } // changes with the scenario: search again
 })
 
 const emit = defineEmits(['path'])
@@ -71,12 +74,13 @@ function option(id) {
 
 const allNodes = computed(() => Object.keys(props.model.nodes).map(option).sort((a, b) => a.label.localeCompare(b.label)))
 
-// Without an API to ask, only the precomputed pairs can be shown
+// Without a search (in the browser or the API), only the precomputed pairs can be shown
+const anyPair = computed(() => !!(props.localSearch || props.pathProvider))
 const sourceOptions = computed(() =>
-  props.pathProvider ? allNodes.value : [...new Set(precomputed.value.map((p) => p.source))].map(option)
+  anyPair.value ? allNodes.value : [...new Set(precomputed.value.map((p) => p.source))].map(option)
 )
 const targetOptions = computed(() =>
-  props.pathProvider
+  anyPair.value
     ? allNodes.value
     : precomputed.value.filter((p) => !source.value || p.source === source.value).map((p) => option(p.target))
 )
@@ -90,6 +94,10 @@ const cvssSum = computed(() => {
 async function find() {
   error.value = null
   searched.value = true
+  if (props.localSearch) {
+    show(props.localSearch(source.value, target.value) || [])
+    return
+  }
   const known = precomputed.value.find((p) => p.source === source.value && p.target === target.value)
   if (known) {
     show(known.paths)
@@ -120,6 +128,14 @@ function go(step) {
   index.value = Math.min(paths.value.length - 1, Math.max(0, index.value + step))
   emit('path', paths.value[index.value])
 }
+
+// A what-if change: the same pair, searched again
+watch(
+  () => props.scenarioKey,
+  () => {
+    if (searched.value && source.value && target.value && props.localSearch) find()
+  }
+)
 
 // A new picture starts over
 watch(

@@ -230,3 +230,25 @@ describe('what-if on threat models [IV7.7]', () => {
     expect([...parts.details.querySelectorAll('button')].filter((b) => b.textContent === 'Mitigate').length).toBe(2)
   })
 })
+
+describe('what-if links and paths [IV7.8]', () => {
+  it('restores a scenario from #whatif= and writes it back; paths follow it', async () => {
+    const { default: fixture } = await import('./fixtures/attack_paths.json')
+    const c = fixture.cases[0]
+    const [pair] = Object.entries(c.before).filter(([, paths]) => paths.length)
+    mount('', { svg: c.svg, model: c.model })
+    const select = parts.bar.querySelector('select.pairs')
+    const index = c.model.views.attack_paths.findIndex((p) => `${p.source}>${p.target}` === pair[0])
+    select.value = String(index)
+    select.dispatchEvent(new Event('change'))
+    expect(ctl.state().path).toEqual(pair[1][0])
+    ctl.whatIf({ removeNodes: c.remove })
+    expect(ctl.state().path).toBeNull() // the shown pair has no path left
+    expect(parts.bar.textContent).toContain('no path')
+    expect(location.hash).toBe(`#whatif=n%3A${c.remove[0]}`)
+
+    mount(`#whatif=n%3A${c.remove[0]}`, { svg: c.svg, model: c.model })
+    expect(ctl.state().whatIf.removeNodes).toEqual(c.remove)
+    expect(parts.bar.querySelector('.scenario').hidden).toBe(false)
+  })
+})
