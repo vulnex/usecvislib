@@ -1,0 +1,78 @@
+/*
+ * VULNEX -Universal Security Visualization Library-
+ *
+ * File: usv_interactive.css
+ * Author: Simon Roses Femerling
+ * Created: 2026-11-26
+ * Last Modified: 2026-11-26
+ * Version: 0.7.0
+ * License: Apache-2.0
+ * Copyright (c) 2026 VULNEX. All rights reserved.
+ * https://www.vulnex.com
+ *
+ * State styles for usv_interactive.js [IV1.1]. Classes only: the core never
+ * restyles drawn geometry inline. Colours are custom properties so each
+ * theme (and the host page) can override them; dark sv_* themes get
+ * lighter accents.
+ */
+
+.usv-svg.usv-interactive {
+  --usv-accent: #2563eb;
+  --usv-hover: #60a5fa;
+  --usv-dim-opacity: 0.18;
+}
+
+.usv-svg.usv-interactive[data-usv-theme*='dark'],
+.usv-svg.usv-interactive[data-usv-theme*='neon'] {
+  --usv-accent: #93c5fd;
+  --usv-hover: #bfdbfe;
+  --usv-dim-opacity: 0.25;
+}
+
+.usv-svg.usv-interactive .usv-node,
+.usv-svg.usv-interactive .usv-edge,
+.usv-svg.usv-interactive .usv-hit {
+  cursor: pointer;
+}
+
+/* Hover: a soft outline that never moves geometry */
+.usv-svg.usv-interactive .usv-node.usv-hover > :first-child,
+.usv-svg.usv-interactive .usv-cluster.usv-hover > rect {
+  stroke: var(--usv-hover);
+  stroke-width: 2.5px;
+}
+
+.usv-svg.usv-interactive .usv-edge.usv-hover path {
+  stroke: var(--usv-hover);
+  stroke-width: 2.5px;
+}
+
+/* Selection */
+.usv-svg.usv-interactive .usv-node.usv-selected > :first-child,
+.usv-svg.usv-interactive .usv-cluster.usv-selected > rect,
+.usv-svg.usv-interactive .usv-phase.usv-selected > :first-child {
+  stroke: var(--usv-accent);
+  stroke-width: 3px;
+}
+
+.usv-svg.usv-interactive .usv-edge.usv-selected path {
+  stroke: var(--usv-accent);
+  stroke-width: 3px;
+}
+
+/* Dim / highlight (search, filters, neighbours: Phase 2) */
+.usv-svg.usv-interactive .usv-dim {
+  opacity: var(--usv-dim-opacity);
+}
+
+.usv-svg.usv-interactive .usv-hl > :first-child,
+.usv-svg.usv-interactive .usv-edge.usv-hl path {
+  stroke: var(--usv-accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .usv-svg.usv-interactive .usv-node,
+  .usv-svg.usv-interactive .usv-edge {
+    transition: opacity 120ms ease;
+  }
+}
