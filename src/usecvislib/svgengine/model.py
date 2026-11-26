@@ -145,6 +145,7 @@ class ModelEdge(Detail):
     severity: Optional[str] = None
     inferred: bool = False
     diff: Optional[str] = None
+    attrs: dict[str, str] = field(default_factory=dict)  # the SVG group's other data-* (not serialized)
 
     def to_dict(self, details: str) -> dict[str, Any]:
         out: dict[str, Any] = {"id": self.id, "from": self.source, "to": self.target, "kind": self.kind}
@@ -232,6 +233,7 @@ class InteractiveModel:
                         severity=g.get("data-severity"),
                         inferred="usv-edge--inferred" in classes,
                         diff=g.get("data-diff"),
+                        attrs={k[5:]: v for k, v in g.attrib.items() if k.startswith("data-")},
                     )
                 )
             elif any(c in classes for c in _GROUP_CLASSES) and g.get("data-group-id"):
