@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **SVG engine: consistent element ids for interactivity**. Edges, shared rails and groups now name nodes and groups by the same sanitized id the node carries in `data-node-id`. Before, attack-tree edges and rails, kill chain incident connectors (dotted ids such as `AML.T0000`) and privilege-gradient edges to collapsed groups used the raw ids, so they matched no node. As a result, `data-from` / `data-to` values on those elements change, e.g. `Business Disruption` → `Business_Disruption`. `shapes.group()` now sanitizes `data-node-id`, `data-from`, `data-to` and `data-group-id` itself.
 
+- **Threat models: STRIDE for data stores** follows STRIDE-per-element: besides Information Disclosure when not encrypted at rest, a data store gets Tampering when `hasAccessControl` is false, Repudiation when `isAuditLogged` is false and Denial of Service when `hasBackup` is false. STRIDE reports and the interactive STRIDE overlay gain these threats.
+
 ### Added
 
 - **SVG engine: interactivity contract completed** for all ten SVG-engine modules. Every node carries `data-kind` (attack trees, kill chain `technique`, timeline `event`, vuln tree `package` had none). Clusters and kill chain / timeline phases carry `data-group-id` (and phases `data-label` / `data-kind="phase"`); `data-cluster-id` and `data-phase` are kept. Shared attack-tree rails list the edges they carry in `data-edges` (`src>dst …`). `scripts/audit_interactive_contract.py` renders every template and checks the contract, and `tests/test_interactive_contract.py` runs it in CI.
@@ -21,10 +23,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **API: `/analyze/attack-paths` takes drawn ids**: `source` / `target` may be given as written in the file or as drawn (the sanitized `data-node-id`), and each path also lists `node_ids` as drawn.
 
 - **Interactive HTML export** (`format="html"`, SVG engine only): one offline file with the picture, its interactive model and the interaction UI (details on click, search, filters, neighbours, overlays, attack paths, folding, `#node=` / `#path=` links). A Content-Security-Policy allows only the page's own script (by hash); the model is inert JSON with `<`, `>`, `&` escaped; nothing is fetched. `details="minimal"` (labels, kinds, severity, structure) for sharing. Library `viz.interactive_details`, CLI `-f html --render-engine svg [--details minimal]`, API `format=html&render_engine=svg&details=` on the ten SVG-engine visualize routes, batch, and "Export HTML" in the web UI. `format=html` without the SVG engine is an error (400 in the API).
-
-### Changed
-
-- **Threat models: STRIDE for data stores** follows STRIDE-per-element: besides Information Disclosure when not encrypted at rest, a data store gets Tampering when `hasAccessControl` is false, Repudiation when `isAuditLogged` is false and Denial of Service when `hasBackup` is false. STRIDE reports and the interactive STRIDE overlay gain these threats.
 
 ### Fixed
 
