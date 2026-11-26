@@ -146,6 +146,7 @@ def test_model_matches_picture(key, template, variant, tmp_path):
     assert all(e["from"] in drawn_nodes and e["to"] in drawn_nodes for e in full["edges"])
     assert all(m in drawn_nodes for g in full["groups"].values() for m in g["members"])
     assert all(n["group"] in full["groups"] for n in full["nodes"].values() if "group" in n)
+    assert all(g["parent"] in full["groups"] for g in full["groups"].values() if "parent" in g)
 
     missing = [n.id for n in skeleton.nodes.values() if not n.enriched and not n.id.startswith(SYNTHETIC)]
     assert not missing, f"drawn nodes without module details: {missing}"

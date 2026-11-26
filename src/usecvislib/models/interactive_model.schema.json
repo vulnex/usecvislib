@@ -113,6 +113,7 @@
         "label": {"type": "string"},
         "kind": {"type": "string"},
         "members": {"type": "array", "items": {"$ref": "#/$defs/id"}},
+        "parent": {"$ref": "#/$defs/id"},
         "diff": {"$ref": "#/$defs/diff"},
         "description": {"$ref": "#/$defs/description"},
         "fields": {"$ref": "#/$defs/fields"},

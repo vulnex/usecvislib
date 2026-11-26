@@ -323,6 +323,8 @@ def _paint_clusters(scene: Scene, canvas: SvgCanvas, theme: dict[str, Any]) -> N
         label = grp.label
         classes = ["usv-cluster"]
         data = {"cluster-id": grp.id, "group-id": grp.id, "label": grp.label or grp.id, **grp.data}
+        if grp.parent:
+            data["parent"] = grp.parent  # nested cluster: its enclosing group's id
         if grp.diff:
             # Drift: the border takes the change color, the label its sign
             classes.append(f"usv-diff--{grp.diff}")

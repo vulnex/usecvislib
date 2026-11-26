@@ -165,10 +165,13 @@ class ModelGroup(Detail):
     label: str = ""
     kind: str = ""
     members: list[str] = field(default_factory=list)
+    parent: Optional[str] = None  # enclosing group (nested clusters)
     diff: Optional[str] = None
 
     def to_dict(self, details: str) -> dict[str, Any]:
         out: dict[str, Any] = {"label": self.label, "kind": self.kind, "members": list(self.members)}
+        if self.parent is not None:
+            out["parent"] = self.parent
         if self.diff is not None:
             out["diff"] = self.diff
         if details == "full":
@@ -238,8 +241,12 @@ class InteractiveModel:
                         id=group_id,
                         label=g.get("data-label", group_id),
                         kind=g.get("data-kind") or _group_kind(classes),
+                        parent=g.get("data-parent"),
                         diff=g.get("data-diff"),
                     )
+        for group in model.groups.values():  # a parent that isn't drawn is dropped
+            if group.parent not in model.groups:
+                group.parent = None
         return model
 
     # ----------------------------------------------------------- enrichment
