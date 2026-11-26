@@ -30,7 +30,7 @@ from .metrics import LINE_HEIGHT
 # data-* keys holding element ids of the interactivity contract. group()
 # sanitizes them the way node ids are, so an edge or group always names a
 # node or group by the same id the node carries.
-CONTRACT_ID_KEYS = frozenset({"node-id", "from", "to", "group-id"})
+CONTRACT_ID_KEYS = frozenset({"node-id", "from", "to", "group-id", "parent"})
 
 # Arrows, math operators, technical symbols, geometric shapes, misc symbols,
 # dingbats: glyphs many text fonts lack (Carlito has no U+26A0). cairosvg does

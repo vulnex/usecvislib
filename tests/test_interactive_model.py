@@ -55,6 +55,16 @@ class TestSkeleton:
         assert (model.groups["dmz"].kind, model.groups["dmz"].label) == ("cluster", "DMZ")
         assert model.groups["recon"].kind == "phase"
 
+    def test_nested_group_parent(self):
+        svg = SVG.replace(
+            '<g class="usv-phase"',
+            '<g class="usv-cluster" data-group-id="dmz_web" data-parent="dmz"></g><g class="usv-phase"',
+        ).replace('data-group-id="recon"', 'data-group-id="recon" data-parent="not_drawn"')
+        model = M.InteractiveModel.from_svg(svg)
+        assert model.groups["dmz_web"].parent == "dmz"
+        assert model.groups["recon"].parent is None  # parent not drawn
+        assert model.to_dict()["groups"]["dmz_web"]["parent"] == "dmz"
+
     def test_rejects_non_engine_svg(self):
         with pytest.raises(ValueError, match="SVG-engine"):
             M.InteractiveModel.from_svg('<svg xmlns="http://www.w3.org/2000/svg"></svg>')
