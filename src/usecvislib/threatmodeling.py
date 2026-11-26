@@ -742,6 +742,25 @@ _STRIDE_LETTERS = {
     "Elevation of Privilege": "E",
 }
 
+# Spellings accepted for a custom threat's STRIDE category (matched case-insensitively,
+# ignoring spaces, "-" and "_"): the six names, their letters and common short forms
+_CATEGORY_ALIASES = {
+    **{name.lower().replace(" ", ""): name for name in _STRIDE_LETTERS},
+    **{letter.lower(): name for name, letter in _STRIDE_LETTERS.items()},
+    "infodisclosure": "Information Disclosure",
+    "disclosure": "Information Disclosure",
+    "dos": "Denial of Service",
+    "eop": "Elevation of Privilege",
+    "privilegeescalation": "Elevation of Privilege",
+}
+
+
+def stride_category(value: Any) -> Optional[str]:
+    """The STRIDE category a custom threat names, or None when missing or unknown."""
+    if not isinstance(value, str):
+        return None
+    return _CATEGORY_ALIASES.get(re.sub(r"[\s_-]+", "", value).lower())
+
 
 class ThreatModeling(VisualizationBase):
     """Threat modeling visualization class using Data Flow Diagrams.
@@ -1171,6 +1190,24 @@ class ThreatModeling(VisualizationBase):
                 if element_id not in all_elements:
                     errors.append(f"Boundary '{boundary_id}' references undefined element '{element_id}'")
 
+        # Check custom threats: a STRIDE category, and a target that exists
+        # (an element or data flow, by id or label)
+        known = set(all_elements) | set(dataflows)
+        for section in (processes, datastores, externals, dataflows):
+            known |= {d.get("label") for d in section.values() if isinstance(d, dict) and d.get("label")}
+        for threat_id, threat_data in self.inputdata.get("threats", {}).items():
+            category = threat_data.get("category")
+            if category is None:
+                errors.append(
+                    f"Threat '{threat_id}' has no category (Spoofing, Tampering, Repudiation, "
+                    "Information Disclosure, Denial of Service or Elevation of Privilege)"
+                )
+            elif stride_category(category) is None:
+                errors.append(f"Threat '{threat_id}' has an unknown category '{category}'")
+            target = threat_data.get("element") or threat_data.get("target")
+            if target is not None and target not in known:
+                errors.append(f"Threat '{threat_id}' targets undefined element '{target}'")
+
         return errors
 
     def _get_stats_impl(self) -> dict[str, Any]:
@@ -1276,25 +1313,32 @@ class ThreatModeling(VisualizationBase):
         dataflows = self.inputdata.get("dataflows", {})
         boundaries = self.inputdata.get("boundaries", {})
 
-        # Check for user-defined threats with custom CVSS
+        # Element and data-flow ids resolve to their labels, as the built-in threats name them
+        labels: dict[str, str] = {}
+        for section in (externals, processes, datastores, dataflows):
+            for elem_id, elem in section.items():
+                labels[str(elem_id)] = elem.get("label", elem_id) if isinstance(elem, dict) else str(elem_id)
+
+        # User-defined threats; validate() reports a missing / unknown category
+        # (counted as Tampering here) and a target that names nothing in the model
         custom_threats = self.inputdata.get("threats", {})
         for threat_id, threat_data in custom_threats.items():
-            category = threat_data.get("category", "Tampering")
-            if category in threats:
-                cvss_value = threat_data.get("cvss")
-                cvss_vector = threat_data.get("cvss_vector")
-                score, _ = get_cvss_score(cvss_value, cvss_vector)
+            category = stride_category(threat_data.get("category")) or "Tampering"
+            cvss_value = threat_data.get("cvss")
+            cvss_vector = threat_data.get("cvss_vector")
+            score, _ = get_cvss_score(cvss_value, cvss_vector)
+            target = str(threat_data.get("element") or threat_data.get("target") or threat_id)
 
-                threats[category].append(
-                    {
-                        "element": threat_data.get("element", threat_id),
-                        "threat": threat_data.get("threat", "User-defined threat"),
-                        "mitigation": threat_data.get("mitigation", "Implement appropriate controls"),
-                        "cvss": score,
-                        "cvss_vector": cvss_vector,
-                        "user_defined": True,
-                    }
-                )
+            threats[category].append(
+                {
+                    "element": labels.get(target, target),
+                    "threat": threat_data.get("threat") or threat_data.get("description") or "User-defined threat",
+                    "mitigation": threat_data.get("mitigation", "Implement appropriate controls"),
+                    "cvss": score,
+                    "cvss_vector": cvss_vector,
+                    "user_defined": True,
+                }
+            )
 
         # Build boundary membership map
         element_boundaries: dict[str, Optional[str]] = {}
@@ -1378,12 +1422,42 @@ class ThreatModeling(VisualizationBase):
                     }
                 )
 
-        # Analyze data stores
+        # Analyze data stores: STRIDE-per-element for a data store is T, R, I and D
         for ds_id, ds_data in datastores.items():
             label = ds_data.get("label", ds_id)
             is_encrypted = ds_data.get("isEncrypted", False)
             stores_pii = ds_data.get("storesPII", False)
             stores_credentials = ds_data.get("storesCredentials", False)
+
+            if not ds_data.get("hasAccessControl", False):
+                threats["Tampering"].append(
+                    {
+                        "element": label,
+                        "threat": f"{label} has no access control: its data can be modified",
+                        "mitigation": "Restrict write access (least privilege, per-service credentials)",
+                        "cvss": 8.1,  # High - unauthorized modification of stored data
+                    }
+                )
+
+            if not ds_data.get("isAuditLogged", False):
+                threats["Repudiation"].append(
+                    {
+                        "element": label,
+                        "threat": f"Changes to {label} are not audit-logged",
+                        "mitigation": "Enable audit logging of reads and writes",
+                        "cvss": 5.3,  # Medium - non-repudiation
+                    }
+                )
+
+            if not ds_data.get("hasBackup", False):
+                threats["Denial of Service"].append(
+                    {
+                        "element": label,
+                        "threat": f"{label} has no backup: a failure or ransomware loses its data",
+                        "mitigation": "Back up regularly and test restores",
+                        "cvss": 6.5,  # Medium - availability / data loss
+                    }
+                )
 
             if not is_encrypted:
                 if stores_credentials:
