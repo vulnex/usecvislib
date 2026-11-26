@@ -178,3 +178,26 @@ def test_drift_picture_skeleton(kind, old, new, options, tmp_path):
         "changed",
         "unchanged",
     }
+
+
+@requires_dot
+@pytest.mark.parametrize(
+    "kind,old,new,options", AUDIT.DRIFT, ids=[f"{d[0]}{'-' + str(d[3]) if d[3] else ''}" for d in AUDIT.DRIFT]
+)
+def test_interactive_drift(kind, old, new, options):
+    """Drift pictures [IV7.1]: model == picture, a change facet on every node, the changes listed."""
+    from usecvislib.diffrender import interactive_drift
+
+    result = interactive_drift(str(AUDIT.TEMPLATES / old), str(AUDIT.TEMPLATES / new), kind, **options)
+    full = result["model"]
+    root = ET.fromstring(result["svg"])
+    drawn = {g.get("data-node-id") for g in root.iter(f"{SVG_NS}g") if "usv-node" in g.get("class", "").split()}
+    assert set(full["nodes"]) == drawn
+    assert all("change" in n.get("facets", {}) for n in full["nodes"].values())
+    drift = full["views"]["drift"]
+    known = drawn | {e["id"] for e in full["edges"]} | set(full["groups"])
+    listed = [i for key, ids in drift.items() if key != "inversions" for i in ids]
+    assert listed and set(listed) <= known
+    assert result["summary"]["total"] > 0
+    jsonschema = pytest.importorskip("jsonschema")
+    jsonschema.validate(full, SCHEMA)

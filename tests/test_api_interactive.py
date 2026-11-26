@@ -234,3 +234,41 @@ def test_html_rejected_without_an_svg_engine():
 
 def test_formats_lists_html():
     assert "html" in client.get("/formats").json()["formats"]
+
+
+# --------------------------------------------------------------------------
+# Drift [IV7.1]
+# --------------------------------------------------------------------------
+
+
+def _drift_files(kind="attack_graph"):
+    old, new = (
+        ("drift/attack_graph_week1.tml", "drift/attack_graph_week2.tml")
+        if kind == "attack_graph"
+        else ("drift/privilege_gradient_q1.tml", "drift/privilege_gradient_q2.tml")
+    )
+    return {
+        "old_file": (Path(old).name, (TEMPLATES / old).read_bytes(), "application/octet-stream"),
+        "new_file": (Path(new).name, (TEMPLATES / new).read_bytes(), "application/octet-stream"),
+    }
+
+
+@requires_dot
+@pytest.mark.parametrize("kind", ["attack_graph", "privilege_gradient"])
+def test_interactive_drift(kind):
+    response = client.post("/interactive/drift", files=_drift_files(kind))
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert set(body["model"]["nodes"]) == _drawn_node_ids(body["svg"])
+    assert "drift" in body["model"]["views"] and body["summary"]["total"] > 0
+    if kind == "privilege_gradient":
+        assert body["inversions"]
+
+
+@requires_dot
+def test_drift_html_page():
+    ok = client.post("/diff/render", files=_drift_files(), params={"format": "html", "render_engine": "svg"})
+    assert ok.status_code == 200 and ok.headers["content-type"].startswith("text/html")
+    assert '"drift"' in ok.text
+    graphviz = client.post("/diff/render", files=_drift_files(), params={"format": "html"})
+    assert graphviz.status_code == 400

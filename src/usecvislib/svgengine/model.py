@@ -394,6 +394,36 @@ def _group_kind(classes: list[str]) -> str:
     return "group"
 
 
+DRIFT_ORDER = ("added", "modified", "changed", "removed", "unchanged")
+
+
+def _drift_view(model: InteractiveModel) -> None:
+    """Drift pictures [IV7.1]: a ``change`` facet on every node and ``views.drift``.
+
+    Reads the diff marks the picture carries; inversions (privilege
+    gradients) come from the edges' ``data-inversion``.
+    """
+    elements = [*model.nodes.values(), *model.edges, *model.groups.values()]
+    if not any(e.diff for e in elements):
+        return
+    present = {n.diff or "unchanged" for n in model.nodes.values()}
+    model.add_facet("change", [c for c in DRIFT_ORDER if c in present])
+    for node in model.nodes.values():
+        model.set_facet(node, "change", node.diff or "unchanged")
+    drift: dict[str, Any] = {}
+    for element in elements:
+        if element.diff and element.diff != "unchanged":
+            drift.setdefault(element.diff, []).append(element.id)
+    inversions: dict[str, list[str]] = {}
+    for edge in model.edges:
+        status = edge.attrs.get("inversion")
+        if status in ("new", "fixed", "changed"):
+            inversions.setdefault(status, []).append(edge.id)
+    if inversions:
+        drift["inversions"] = inversions
+    model.views["drift"] = drift
+
+
 def build(viz: Any, svg_text: Optional[str] = None, details: str = "full") -> dict[str, Any]:
     """Build the interactive model of a visualization (see ``interactive_model()``)."""
     if details not in DETAIL_LEVELS:
@@ -408,6 +438,7 @@ def build(viz: Any, svg_text: Optional[str] = None, details: str = "full") -> di
         data = getattr(viz, "inputdata", None) or {}
         model.title = str(data.get("title") or data.get("name") or "")
     viz._enrich_model(model)
+    _drift_view(model)
     # Users' own fields on the elements drawn as nodes
     for raw_id, entry, known in viz._model_extras():
         node = model.nodes.get(utils.sanitize_node_id(raw_id))
