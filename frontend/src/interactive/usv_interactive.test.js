@@ -789,3 +789,36 @@ group('what-if on attack graphs [IV7.5]', () => {
     expect(ctl.state().whatIf).toBeNull()
   })
 })
+
+group('what-if on privilege gradients [IV7.6]', () => {
+  const zoneOf = { internet: 'z0', web: 'z1', exploit: 'z1', priv: 'z2', app: 'z2', db: 'sub' }
+  const model = {
+    ...REACH_MODEL,
+    module: 'privilegegradient',
+    nodes: Object.fromEntries(Object.entries(zoneOf).map(([id, g]) => [id, { label: id, kind: 'component', group: g }])),
+    groups: {
+      z0: { label: 'Internet', kind: 'cluster', members: ['internet'] },
+      z1: { label: 'DMZ', kind: 'cluster', members: ['web', 'exploit'] },
+      z2: { label: 'Core', kind: 'cluster', members: ['priv', 'app'] },
+      sub: { label: 'Vault', kind: 'group', parent: 'z2', members: ['db'] }
+    },
+    views: { implied: REACH_MODEL.views.implied, entries: ['internet'], inversions: [{ id: 'app>db#0', severity: 'high' }] }
+  }
+
+  beforeEach(() => {
+    document.body.innerHTML = REACH_SVG
+    svg = document.querySelector('svg')
+    ctl = attach(svg, model)
+  })
+
+  it('removing an influence resolves its inversion and cuts zones off the entry points', () => {
+    expect(ctl.whatIfAction({ type: 'edge', id: 'web>exploit#0' })).toBe('Remove influence')
+    expect(ctl.whatIfAction({ type: 'node', id: 'web' })).toBeNull()
+    let summary = ctl.toggleWhatIf({ type: 'edge', id: 'web>exploit#0' })
+    expect(summary.zones).toEqual({ before: ['z1', 'z2'], after: ['z1'] }) // the nested group counts as its zone
+    expect(summary.inversions).toEqual({ before: 1, after: 1 })
+    expect(summary.paths).toEqual({ before: 0, after: 0 })
+    summary = ctl.toggleWhatIf({ type: 'edge', id: 'app>db#0' })
+    expect(summary.inversions).toEqual({ before: 1, after: 0 })
+  })
+})

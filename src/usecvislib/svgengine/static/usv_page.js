@@ -315,7 +315,12 @@ export function mountPage({ stage, viewport, bar, details, tip, model }) {
     const changes = [
       whatIf.removeNodes.length ? `${plural(whatIf.removeNodes.length, 'element')} removed` : '',
       whatIf.alsoRemoved.length ? `${whatIf.alsoRemoved.length} with them` : '',
-      whatIf.removeEdges.length ? `${plural(whatIf.removeEdges.length, 'connection')} blocked` : '',
+      // Privilege gradients draw influences; elsewhere a connection is blocked
+      whatIf.removeEdges.length
+        ? model && model.module === 'privilegegradient'
+          ? `${plural(whatIf.removeEdges.length, 'influence')} removed`
+          : `${plural(whatIf.removeEdges.length, 'connection')} blocked`
+        : '',
       whatIf.mitigate.length ? `${plural(whatIf.mitigate.length, 'threat')} mitigated` : ''
     ].filter(Boolean)
     scenarioLine.append(el('span', 'line-title', 'What-if'), el('span', null, changes.join(', ')))
@@ -326,6 +331,13 @@ export function mountPage({ stage, viewport, bar, details, tip, model }) {
       metric(`Targets reachable ${s.pairs.before} → ${s.pairs.after} of ${s.pairs.total}`, s.pairs.after < s.pairs.before)
     }
     if (s && s.entries.length) metric(`Reachable from entry points ${s.reachable.before} → ${s.reachable.after}`, s.reachable.after < s.reachable.before)
+    if (s && s.inversions.before) metric(`Inversions ${s.inversions.before} → ${s.inversions.after}`, s.inversions.after < s.inversions.before)
+    if (s && s.entries.length && s.zones.before.length) {
+      metric(`Zones reachable ${s.zones.before.length} → ${s.zones.after.length}`, s.zones.after.length < s.zones.before.length)
+      const lost = s.zones.before.filter((z) => !s.zones.after.includes(z))
+      const zoneLabel = (id) => (model && model.groups[id] && model.groups[id].label) || id
+      if (lost.length) scenarioLine.append(el('span', 'muted', `No longer reached: ${lost.map(zoneLabel).join(', ')}`))
+    }
     if (s && s.closed.length) scenarioLine.append(el('span', 'muted', `Cut off: ${s.closed.map(([a, b]) => `${label(a)} → ${label(b)}`).join(', ')}`))
     scenarioLine.append(button('Reset', () => {
       ctl.whatIf(null)
