@@ -148,7 +148,7 @@
           <p class="pdf-hint">Click "Download" to save the PDF file</p>
         </div>
         <!-- SVG-engine output is inlined for hover/click interactivity -->
-        <InteractiveSvg v-else-if="svgText" :svg-text="svgText" />
+        <InteractiveSvg v-else-if="svgText" :svg-text="svgText" :model="svgModel" />
         <ZoomableImage v-else :src="imageUrl" alt="Attack Tree Visualization" />
       </div>
 
@@ -222,7 +222,8 @@ import {
   createImageUrl,
   getTimestamp,
   downloadBlob,
-  downloadTextFile
+  downloadTextFile,
+  loadInteractive,
 } from '../services/api.js'
 import { validateTemplateType, TemplateType } from '../utils/template-detector.js'
 
@@ -249,6 +250,7 @@ const error = ref(null)
 const imageUrl = ref(null)
 const imageBlob = ref(null)
 const svgText = ref(null)
+const svgModel = ref(null)
 
 const SVG_ENGINE_STYLES = ['sv_default', 'sv_dark', 'sv_neon', 'sv_corporate', 'sv_minimal']
 
@@ -352,6 +354,7 @@ function clearResults() {
   imageUrl.value = null
   imageBlob.value = null
   svgText.value = null
+  svgModel.value = null
   stats.value = null
   validation.value = null
 }
@@ -387,17 +390,16 @@ async function generateVisualization() {
   validation.value = null
 
   try {
-    const blob = await visualizeAttackTreeFromContent(
-      editorContent.value,
-      format.value,
-      style.value,
-      fileFormat.value,
-      renderEngine.value
-    )
-    imageBlob.value = blob
-    imageUrl.value = createImageUrl(blob)
-    // SVG-engine SVG is inlined (sanitized) for interactivity
-    svgText.value = renderEngine.value === 'svg' && format.value === 'svg' ? await blob.text() : null
+    // The SVG engine's SVG comes with its interactive model (one render, also the download)
+    const fetchPicture = () => visualizeAttackTreeFromContent(editorContent.value, format.value, style.value, fileFormat.value, renderEngine.value)
+    const result =
+      renderEngine.value === 'svg' && format.value === 'svg'
+        ? await loadInteractive('attack-tree', editorContent.value, fileFormat.value, { style: style.value }, fetchPicture)
+        : { blob: await fetchPicture(), svg: null, model: null }
+    imageBlob.value = result.blob
+    imageUrl.value = createImageUrl(result.blob)
+    svgText.value = result.svg
+    svgModel.value = result.model
   } catch (err) {
     error.value = err.response?.data?.detail || err.message || 'Failed to generate visualization'
   } finally {

@@ -176,7 +176,7 @@
         </div>
         <!-- SVG-engine SVG is inlined (sanitized) for hover/click interactivity;
              Graphviz output and rasters stay in an <img>. -->
-        <InteractiveSvg v-else-if="svgText" :svg-text="svgText" />
+        <InteractiveSvg v-else-if="svgText" :svg-text="svgText" :model="svgModel" />
         <ZoomableImage v-else :src="imageUrl" alt="Threat Model DFD" />
       </div>
 
@@ -285,7 +285,8 @@ import {
   createImageUrl,
   getTimestamp,
   downloadBlob,
-  downloadTextFile
+  downloadTextFile,
+  loadInteractive,
 } from '../services/api.js'
 import { validateTemplateType, TemplateType } from '../utils/template-detector.js'
 
@@ -320,6 +321,7 @@ const error = ref(null)
 const imageUrl = ref(null)
 const imageBlob = ref(null)
 const svgText = ref(null)
+const svgModel = ref(null)
 const stats = ref(null)
 const strideReport = ref(null)
 const isDragging = ref(false)
@@ -451,6 +453,7 @@ function clearResults() {
   imageUrl.value = null
   imageBlob.value = null
   svgText.value = null
+  svgModel.value = null
   stats.value = null
   strideReport.value = null
 }
@@ -499,12 +502,16 @@ async function generateVisualization() {
   strideReport.value = null
 
   try {
-    const blob = await visualizeThreatModelFromContent(editorContent.value, format.value, style.value, engine.value, fileFormat.value, renderEngine.value)
-    imageBlob.value = blob
-    imageUrl.value = createImageUrl(blob)
-    // Inline SVG-engine SVG output for interactivity; Graphviz output and
-    // rasters render via <img>.
-    svgText.value = renderEngine.value === 'svg' && format.value === 'svg' ? await blob.text() : null
+    // The SVG engine's SVG comes with its interactive model (one render, also the download)
+    const fetchPicture = () => visualizeThreatModelFromContent(editorContent.value, format.value, style.value, engine.value, fileFormat.value, renderEngine.value)
+    const result =
+      renderEngine.value === 'svg' && format.value === 'svg'
+        ? await loadInteractive('threat-model', editorContent.value, fileFormat.value, { style: style.value }, fetchPicture)
+        : { blob: await fetchPicture(), svg: null, model: null }
+    imageBlob.value = result.blob
+    imageUrl.value = createImageUrl(result.blob)
+    svgText.value = result.svg
+    svgModel.value = result.model
   } catch (err) {
     error.value = err.response?.data?.detail || err.message || 'Failed to generate visualization'
   } finally {

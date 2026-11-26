@@ -472,6 +472,50 @@ function createFileFromContent(content, baseName = 'input', configFormat = 'toml
 }
 
 /**
+ * Fetch an SVG-engine picture and its interactive model from text content.
+ * @param {string} route - Module route: attack-tree, threat-model, attack-graph, privilege-gradient,
+ *   component-diagram, dependency-graph, kill-chain, timeline, vuln-tree, maestro
+ * @param {string} content - Configuration content
+ * @param {string} configFormat - Configuration format (toml, json, yaml)
+ * @param {object} params - Query options: style, details, and the module's own (mode, group_by, ...)
+ * @returns {Promise<{svg: string, model: object}>}
+ */
+export async function interactiveFromContent(route, content, configFormat = 'toml', params = {}) {
+  const file = createFileFromContent(content, route.replace(/-/g, '_'), configFormat)
+  const formData = new FormData()
+  formData.append('file', file)
+  const query = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== null && v !== undefined && v !== ''))
+  const response = await api.post(`/interactive/${route}`, formData, {
+    params: query,
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
+  return response.data
+}
+
+/**
+ * Preview an SVG-engine picture interactively: one /interactive call whose SVG is also the download.
+ * Falls back to the plain picture (no model) when the API has no interactive route (404) or the
+ * interactive render fails on the server (5xx); client errors (4xx) propagate as usual.
+ * @param {string} route - Module route (see interactiveFromContent)
+ * @param {string} content - Configuration content
+ * @param {string} configFormat - Configuration format
+ * @param {object} params - Query options (see interactiveFromContent)
+ * @param {() => Promise<Blob>} fallback - The module's visualize call (format=svg, render_engine=svg)
+ * @returns {Promise<{blob: Blob, svg: string, model: object|null}>}
+ */
+export async function loadInteractive(route, content, configFormat, params, fallback) {
+  try {
+    const { svg, model } = await interactiveFromContent(route, content, configFormat, params)
+    return { blob: new Blob([svg], { type: 'image/svg+xml' }), svg, model }
+  } catch (err) {
+    const status = err.response?.status
+    if (status !== undefined && status !== 404 && status < 500) throw err
+    const blob = await fallback()
+    return { blob, svg: await blob.text(), model: null }
+  }
+}
+
+/**
  * Generate attack tree visualization from text content
  * @param {string} content - Configuration content
  * @param {string} outputFormat - Output format (png, svg, pdf)
