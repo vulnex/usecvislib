@@ -1004,16 +1004,22 @@ def sanitize_node_id(node_id: Any) -> str:
     return sanitized
 
 
-def section_ids(section: Any) -> list[str]:
-    """Ids of a config section given as a dict (keyed by id) or a list of tables with ``id``.
+def section_items(section: Any) -> list[tuple[str, dict]]:
+    """``(id, entry)`` pairs of a config section given as a dict (keyed by id) or a list of tables with ``id``.
 
-    List items without an ``id`` get ``item_<n>``, as the painters name them.
+    List items without an ``id`` get ``item_<n>``, as the painters name them;
+    non-table entries of a dict section come back as an empty dict.
     """
     if isinstance(section, dict):
-        return [str(k) for k in section]
+        return [(str(k), v if isinstance(v, dict) else {}) for k, v in section.items()]
     if isinstance(section, list):
-        return [str(item.get("id", f"item_{i}")) for i, item in enumerate(section) if isinstance(item, dict)]
+        return [(str(item.get("id", f"item_{i}")), item) for i, item in enumerate(section) if isinstance(item, dict)]
     return []
+
+
+def section_ids(section: Any) -> list[str]:
+    """Ids of a config section (see :func:`section_items`)."""
+    return [item_id for item_id, _ in section_items(section)]
 
 
 def find_id_collisions(items: Iterable[tuple[Any, str]]) -> list[str]:

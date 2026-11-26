@@ -701,6 +701,48 @@ class PyTMWrapper:
         return html
 
 
+# Interactive model: element / data-flow security properties shown as yes/no rows
+_ELEMENT_PROPS = {
+    "isTrusted": "Trusted",
+    "isAdmin": "Admin",
+    "isServer": "Server",
+    "sanitizesInput": "Sanitizes input",
+    "checksInputBounds": "Checks input bounds",
+    "encodesOutput": "Encodes output",
+    "hasAccessControl": "Access control",
+    "authenticatesSource": "Authenticates source",
+    "authenticatesDestination": "Authenticates destination",
+    "handlesResourceConsumption": "Handles resource consumption",
+    "implementsCSRFToken": "CSRF token",
+    "implementsNonce": "Nonce",
+    "isHardened": "Hardened",
+    "isEncrypted": "Encrypted",
+    "isSQL": "SQL",
+    "hasBackup": "Backup",
+    "isAuditLogged": "Audit logged",
+    "storesPII": "Stores PII",
+    "storesCredentials": "Stores credentials",
+    "isShared": "Shared",
+}
+_FLOW_PROPS = {
+    "isEncrypted": "Encrypted",
+    "authenticatesSource": "Authenticates source",
+    "authenticatesDestination": "Authenticates destination",
+    "isPII": "Carries PII",
+    "isCredentials": "Carries credentials",
+    "sanitizesInput": "Sanitizes input",
+    "checksDestinationRevocation": "Checks destination revocation",
+}
+_STRIDE_LETTERS = {
+    "Spoofing": "S",
+    "Tampering": "T",
+    "Repudiation": "R",
+    "Information Disclosure": "I",
+    "Denial of Service": "D",
+    "Elevation of Privilege": "E",
+}
+
+
 class ThreatModeling(VisualizationBase):
     """Threat modeling visualization class using Data Flow Diagrams.
 
@@ -1021,6 +1063,81 @@ class ThreatModeling(VisualizationBase):
     def _node_ids(self) -> list[tuple[Any, str]]:
         sections = (("externals", "external"), ("processes", "process"), ("datastores", "datastore"))
         return [(i, kind) for section, kind in sections for i in utils.section_ids(self.inputdata.get(section, {}))]
+
+    def _enrich_model(self, model: Any) -> None:
+        data = self.inputdata
+        # analyze_stride() names elements and flows by label, explicit threats by id or label
+        targets: dict[str, list] = {}
+        for section in ("externals", "processes", "datastores"):
+            for elem_id, elem in utils.section_items(data.get(section, {})):
+                node = model.node(elem_id)
+                if node is None:
+                    continue
+                node.set_description(elem.get("description"))
+                for key, label in _ELEMENT_PROPS.items():
+                    if key in elem:
+                        node.add_field(label, bool(elem[key]))
+                for name in (elem_id, str(elem.get("label", elem_id))):
+                    targets.setdefault(name, [node])
+
+        # Parallel flows between two elements are drawn in file order
+        seen: dict[tuple, int] = {}
+        for flow_id, flow in utils.section_items(data.get("dataflows", {})):
+            pair = (flow.get("from"), flow.get("to"))
+            index = seen[pair] = seen.get(pair, -1) + 1
+            edges = model.edges_between(*pair)
+            if index >= len(edges):
+                continue
+            edge = edges[index]
+            edge.label = flow.get("label") or edge.label
+            edge.add_field("Protocol", flow.get("protocol"))
+            edge.add_field("Data", flow.get("data"))
+            for key, label in _FLOW_PROPS.items():
+                if key in flow:
+                    edge.add_field(label, bool(flow[key]))
+            edge.set_description(flow.get("note"))
+            for name in (flow_id, str(flow.get("label", flow_id))):
+                targets.setdefault(name, [edge])
+
+        # Boundaries: an element belongs to the first one listing it, as drawn
+        for boundary_id, boundary in utils.section_items(data.get("boundaries", {})):
+            group = model.group(boundary_id)
+            if group is None:
+                continue
+            group.set_description(boundary.get("description"))
+            group.add_field("Trust level", boundary.get("trustLevel"))
+            if "isNetworkBoundary" in boundary:
+                group.add_field("Network boundary", bool(boundary["isNetworkBoundary"]))
+            for elem_id in boundary.get("elements", []):
+                node = model.node(elem_id)
+                if node is not None and node.group is None:
+                    model.assign(node, boundary_id)
+
+        threats: dict[int, tuple[Any, list[str], list[str]]] = {}
+        stride: dict[str, list[str]] = {}
+        for category, found in self.analyze_stride().items():
+            letter = _STRIDE_LETTERS[category]
+            for threat in found:
+                cvss = threat.get("cvss")
+                line = f"{letter} · {threat.get('threat', '')}" + (f" (CVSS {cvss:.1f})" if cvss else "")
+                for target in targets.get(str(threat.get("element", "")), []):
+                    _, lines, mitigations = threats.setdefault(id(target), (target, [], []))
+                    lines.append(line)
+                    if threat.get("mitigation") and threat["mitigation"] not in mitigations:
+                        mitigations.append(threat["mitigation"])
+                    if target.id not in stride.setdefault(letter, []):
+                        stride[letter].append(target.id)
+        for target, lines, mitigations in threats.values():
+            target.add_list("Threats", lines)
+            target.add_list("Mitigations", mitigations)
+        if stride:
+            model.views["stride"] = {letter: stride[letter] for letter in _STRIDE_LETTERS.values() if letter in stride}
+            model.add_facet("stride", model.views["stride"])  # STRIDE order
+            for letter, refs in model.views["stride"].items():  # nodes also carry their letters (edges: the view)
+                for ref in refs:
+                    node = model.nodes.get(ref)
+                    if node is not None:
+                        model.set_facet(node, "stride", [*node.facets.get("stride", []), letter])
 
     def _validate_impl(self) -> list[str]:
         """Validate the threat model structure."""
