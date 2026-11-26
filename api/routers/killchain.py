@@ -9,11 +9,13 @@
 
 import logging
 import os
+from typing import Optional
 
-from fastapi import APIRouter, BackgroundTasks, File, Query, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 
 from usecvislib.killchain import KillChain, KillChainError
+from usecvislib.svgengine.report import ReportOptions
 from usecvislib.utils import ConfigError, FileError
 
 from ..config import (
@@ -25,10 +27,12 @@ from ..config import (
 )
 from ..helpers import (
     TempFiles,
+    apply_report,
     file_response,
     handle_errors,
     in_worker,
     interactive_response,
+    report_params,
     run_sync_with_timeout,
     save_upload_file,
     validate_config_file_extension,
@@ -76,6 +80,7 @@ async def visualize_kill_chain(
         default=RenderEngine.GRAPHVIZ,
         description="Rendering engine: graphviz (default) or svg (modern swimlane, sv_* styles)",
     ),
+    report: Optional[ReportOptions] = Depends(report_params),
     details: DetailLevel = Query(
         default=DetailLevel.FULL,
         description="format=html only: full, or minimal (labels, kinds, severity and structure, for sharing)",
@@ -99,6 +104,7 @@ async def visualize_kill_chain(
 
         kc = KillChain(input_path, output_base, format=format.value, styleid=styleid, render_engine=render_engine.value)
         kc.interactive_details = details.value  # format=html
+        apply_report(kc, report, format)
         await run_sync_with_timeout(
             kc.build, REQUEST_TIMEOUT_VISUALIZE, "kill chain visualization", on_abandon=temps.cleanup
         )

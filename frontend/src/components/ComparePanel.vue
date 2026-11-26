@@ -123,7 +123,7 @@
         </div>
         <p v-if="driftError" class="error-message">{{ driftError }}</p>
         <p v-else-if="driftLoading" class="drift-loading">Drawing the drift picture…</p>
-        <InteractiveSvg v-if="drift" :svg-text="drift.svg" :model="drift.model" :export-html="exportDrift" />
+        <InteractiveSvg v-if="drift" :svg-text="drift.svg" :model="drift.model" :export-html="exportDrift" :reportable="false" />
       </div>
 
       <!-- Diff Results -->

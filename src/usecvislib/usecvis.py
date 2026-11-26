@@ -71,6 +71,12 @@ def Usage() -> None:
     print("  --render-engine <eng>   Rendering engine: graphviz (default) or svg")
     print("  --details <level>       html output: full (default) or minimal (labels, kinds,")
     print("                          severity and structure only, for sharing)")
+    print("  --html-report           html output as a report: findings tables (and the options below)")
+    print("  --report-title <text>   Report title")
+    print("  --report-logo <file>    Report logo (PNG, JPEG, GIF, SVG or WebP, 512 KB)")
+    print("  --classification <text> Classification banner, top and bottom (e.g. CONFIDENTIAL)")
+    print("  --report-footer <text>  Report footer")
+    print("  --redact <labels>       Comma-separated field labels to leave out (e.g. IP,Owner)")
     print("                          svg: modern hand-painted output with the mode's sv_* styles (see -s)")
     svg_modes = ", ".join(str(m.mode) for m in registry.svg_modules())
     print(f"                          Supported for modes {svg_modes} (MAESTRO: -v graph view only)")
@@ -267,6 +273,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     shine = False  # Post-process SVG output with shine styling
     render_engine = "graphviz"  # Rendering engine: graphviz or svg
     details = "full"  # Interactive model detail level for html output
+    report = {}  # Report options for html output (--html-report, --report-*, --classification, --redact)
     group_by = None  # Modes 3 / 6: host field (or ip/N) / component field to group by
     collapse = None  # Modes 3 / 6: none | all | auto | comma-separated group ids
     max_nodes = None  # Modes 3 / 6: node target for --collapse auto
@@ -301,6 +308,12 @@ def main(argv: Optional[list[str]] = None) -> int:
                 "shine",
                 "render-engine=",
                 "details=",
+                "html-report",
+                "report-title=",
+                "report-logo=",
+                "classification=",
+                "report-footer=",
+                "redact=",
                 "group-by=",
                 "collapse=",
                 "max-nodes=",
@@ -355,6 +368,12 @@ def main(argv: Optional[list[str]] = None) -> int:
             render_engine = arg.lower()
         elif opt == "--details":
             details = arg.lower()
+        elif opt == "--html-report":
+            report.setdefault("findings", True)
+        elif opt in ("--report-title", "--report-logo", "--classification", "--report-footer"):
+            report[{"--report-title": "title", "--report-logo": "logo", "--report-footer": "footer"}.get(opt, opt[2:])] = arg
+        elif opt == "--redact":
+            report["redact"] = [part.strip() for part in arg.split(",") if part.strip()]
         elif opt == "--group-by":
             group_by = arg
         elif opt == "--collapse":
@@ -485,6 +504,17 @@ def main(argv: Optional[list[str]] = None) -> int:
     from .base import VisualizationBase
 
     VisualizationBase.interactive_details = details
+    if report:
+        if format != "html":
+            error_exit("--html-report and its options apply to -f html only.")
+        from .svgengine.report import ReportOptions
+
+        options = ReportOptions(**report)
+        try:
+            options.logo_uri()  # check the logo before drawing
+        except (OSError, ValueError) as e:
+            error_exit(f"Invalid --report-logo: {e}")
+        VisualizationBase.report_options = options
 
     # Validate shine (Graphviz SVG post-processing only)
     if shine:

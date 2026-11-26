@@ -499,15 +499,26 @@ export async function interactiveFromContent(route, content, configFormat = 'tom
  * @param {string} configFormat - Configuration format
  * @param {object} params - style and the module's options
  * @param {string} details - 'full' or 'minimal' (labels, kinds, severity and structure, for sharing)
+ * @param {object|null} report - {title, classification, footer, redact, findings, logo: File}: a report
  * @returns {Promise<Blob>}
  */
-export async function exportHtmlFromContent(route, content, configFormat = 'toml', params = {}, details = 'full') {
+export async function exportHtmlFromContent(route, content, configFormat = 'toml', params = {}, details = 'full', report = null) {
   const file = createFileFromContent(content, route.replace(/-/g, '_'), configFormat)
   const formData = new FormData()
   formData.append('file', file)
   const query = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== null && v !== undefined && v !== ''))
   // MAESTRO: the SVG engine paints the agent graph view
   if (route === 'maestro') query.view = 'graph'
+  // A report [IV7.13]: findings, title, classification banner, footer, redacted fields, logo
+  if (report) {
+    query.report = true
+    if (report.title) query.report_title = report.title
+    if (report.classification) query.classification = report.classification
+    if (report.footer) query.report_footer = report.footer
+    if (report.redact) query.redact = report.redact
+    if (report.findings === false) query.findings = false
+    if (report.logo) formData.append('logo', report.logo)
+  }
   const response = await api.post(`/visualize/${route}`, formData, {
     params: { ...query, format: 'html', render_engine: 'svg', details },
     responseType: 'blob',
@@ -536,7 +547,7 @@ export async function loadInteractive(route, content, configFormat, params, fall
       interactiveFromContent(route, content, configFormat, params),
       downloadFormat === 'svg' ? null : fallback()
     ])
-    const exportHtml = (details = 'full') => exportHtmlFromContent(route, content, configFormat, params, details)
+    const exportHtml = (details = 'full', report = null) => exportHtmlFromContent(route, content, configFormat, params, details, report)
     return { blob: download || new Blob([svg], { type: 'image/svg+xml' }), svg, model, exportHtml }
   } catch (err) {
     const status = err.response?.status

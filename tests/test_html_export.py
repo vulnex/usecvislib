@@ -174,3 +174,30 @@ class TestCli:
     def test_rejects(self, tmp_path, args, message):
         done = _cli("-i", self.TEMPLATE, "-o", str(tmp_path / "x"), "-m", "0", *args)
         assert done.returncode != 0 and message in done.stdout + done.stderr
+
+    def test_report(self, tmp_path):
+        """--html-report and its options [IV7.13]."""
+        logo = tmp_path / "logo.png"
+        logo.write_bytes(b"\x89PNG\r\n\x1a\nfake")
+        done = _cli(
+            "-i", self.TEMPLATE, "-o", str(tmp_path / "tree"), "-m", "0", "-f", "html", "--render-engine", "svg",
+            "--report-title", "Insider review", "--classification", "TLP:AMBER", "--report-footer", "ACME",
+            "--report-logo", str(logo), "--redact", "CVSS vector",
+        )  # fmt: skip
+        assert done.returncode == 0, done.stderr
+        page = (tmp_path / "tree.html").read_text(encoding="utf-8")
+        assert "<h1>Insider review</h1>" in page and page.count("TLP:AMBER</div>") == 2
+        assert '<section id="findings"' in page and "data:image/png;base64," in page
+        _, model = _check_page(page)
+        assert not any(f["label"] == "CVSS vector" for n in model["nodes"].values() for f in n.get("fields", []))
+
+    @pytest.mark.parametrize(
+        "args,message",
+        [
+            (["-f", "png", "--html-report"], "--html-report and its options apply to -f html only"),
+            (["-f", "html", "--render-engine", "svg", "--report-logo", "logo.exe"], "Invalid --report-logo"),
+        ],
+    )
+    def test_report_rejects(self, tmp_path, args, message):
+        done = _cli("-i", self.TEMPLATE, "-o", str(tmp_path / "x"), "-m", "0", *args)
+        assert done.returncode != 0 and message in done.stdout + done.stderr

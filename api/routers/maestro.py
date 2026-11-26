@@ -11,11 +11,12 @@ import logging
 import os
 from typing import Optional
 
-from fastapi import APIRouter, BackgroundTasks, File, HTTPException, Query, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 
 from usecvislib import MaestroThreatModel
 from usecvislib.maestro import MaestroError, MaestroLayer
+from usecvislib.svgengine.report import ReportOptions
 from usecvislib.utils import ConfigError, FileError
 
 from ..config import (
@@ -27,10 +28,12 @@ from ..config import (
 )
 from ..helpers import (
     TempFiles,
+    apply_report,
     file_response,
     handle_errors,
     in_worker,
     interactive_response,
+    report_params,
     run_sync_with_timeout,
     save_upload_file,
     validate_config_file_extension,
@@ -93,6 +96,7 @@ async def visualize_maestro(
         default=RenderEngine.GRAPHVIZ,
         description="Rendering engine: graphviz (default) or svg (modern cards; MAESTRO 'graph' view only)",
     ),
+    report: Optional[ReportOptions] = Depends(report_params),
     details: DetailLevel = Query(
         default=DetailLevel.FULL,
         description="format=html only: full, or minimal (labels, kinds, severity and structure, for sharing)",
@@ -143,6 +147,7 @@ async def visualize_maestro(
             render_engine=render_engine.value,
         )
         mm.interactive_details = details.value  # format=html
+        apply_report(mm, report, format)
         await run_sync_with_timeout(
             mm.build,
             REQUEST_TIMEOUT_VISUALIZE,
