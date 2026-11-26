@@ -3,8 +3,8 @@
 ``frontend/e2e/fixtures/`` holds what the Playwright tests drive:
 
 - ``pages/``: interactive HTML exports made by the library (opened from
-  ``file://``, no server): an attack-graph report, a threat model and an
-  attack tree.
+  ``file://``, no server): an attack-graph report, a threat model, an
+  attack tree and an engagement (a tab per picture).
 - ``api/``: the API responses the web app needs for its tests (styles,
   formats, engines, an attack graph's interactive picture, an engagement),
   served by ``page.route`` instead of an API.
@@ -83,6 +83,8 @@ def build() -> dict[str, str]:
         if p.name != "engagement.toml"
     ]
     out["api/engagement.json"] = as_json(ok(client.post("/interactive/engagement", files=files)).json())
+    page = client.post("/interactive/engagement", files=files, params={"format": "html"})
+    out["pages/engagement.html"] = ok(page).text
     return out
 
 

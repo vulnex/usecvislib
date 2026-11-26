@@ -379,3 +379,11 @@ def test_plain_html_has_no_report():
     response = _visualize("kill-chain", "kill-chains/apt_intrusion.tml", format="html", render_engine="svg")
     assert response.status_code == 200
     assert '<section id="findings"' not in response.text
+
+
+@requires_dot
+def test_engagement_page():
+    response = _engagement((ENGAGEMENT / "engagement.toml").read_bytes(), _engagement_configs(), format="html")
+    assert response.status_code == 200, response.text
+    assert response.headers["content-type"].startswith("text/html")
+    assert response.text.count('<template id="usv-picture-') == 3

@@ -93,3 +93,21 @@ test('attack tree: folding and the keyboard', async ({ page }) => {
   await page.keyboard.press('Escape')
   await expect(page.locator('#details')).toBeHidden()
 })
+
+test('engagement page: tabs, one picture at a time, Also-in across pictures', async ({ page }) => {
+  await page.goto(page_url('engagement.html'))
+  await expect(page.locator('#tabs button')).toHaveCount(3)
+  await expect(page.locator('#stage svg')).toHaveCount(1)
+  await page.locator('#stage g.usv-node[data-node-id="log4j-core"]').click({ force: true })
+  await page.locator('#details button.ref', { hasText: 'Log4Shell' }).click()
+  await expect(page.locator('#tabs button.on')).toContainText('From the internet to the payments database')
+  await expect(page.locator('#details h2')).toHaveText('Log4Shell')
+  await expect(page.locator('#stage svg')).toHaveCount(1)
+  await expect(page.locator('#bar .row')).toHaveCount(1) // the previous picture's UI is gone
+  expect(page.url()).toContain('#picture=attack_paths&node=log4shell')
+
+  // The link reopens that picture on that element
+  await page.goto(page.url())
+  await expect(page.locator('#tabs button.on')).toContainText('From the internet')
+  await expect(page.locator('#details h2')).toHaveText('Log4Shell')
+})

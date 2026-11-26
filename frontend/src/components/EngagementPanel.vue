@@ -70,6 +70,9 @@
           <p class="link-count">
             {{ result.pictures.length }} pictures ·
             {{ result.links.length }} shared {{ result.links.length === 1 ? 'reference' : 'references' }}
+            <button class="btn-link" :disabled="exporting" title="One offline page: a tab per picture, Also-in links" @click="exportHtml">
+              {{ exporting ? 'Exporting…' : 'Export HTML' }}
+            </button>
           </p>
         </header>
         <nav class="picture-tabs" role="tablist">
@@ -103,7 +106,7 @@
 import { computed, ref } from 'vue'
 import InteractiveSvg from './InteractiveSvg.vue'
 import { crossReferences } from '../interactive/usv_interactive.js'
-import { interactiveEngagement } from '../services/api.js'
+import { exportEngagementHtml, interactiveEngagement } from '../services/api.js'
 
 // Passed to every panel by App.vue (unused here)
 defineProps({
@@ -191,6 +194,25 @@ async function build() {
     result.value = null
   } finally {
     loading.value = false
+  }
+}
+
+const exporting = ref(false)
+async function exportHtml() {
+  exporting.value = true
+  error.value = null
+  try {
+    const blob = await exportEngagementHtml(manifest.value, configs.value, minimal.value ? 'minimal' : 'full')
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `${(result.value.name || 'engagement').replace(/[^\w.-]+/g, '_')}.html`
+    link.click()
+    URL.revokeObjectURL(url)
+  } catch (err) {
+    error.value = err.message || 'Export failed'
+  } finally {
+    exporting.value = false
   }
 }
 

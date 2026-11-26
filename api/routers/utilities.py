@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Query, Request, UploadFile
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 
 from usecvislib import BinVis, CustomDiagrams, ThreatModeling
 from usecvislib import __version__ as lib_version
@@ -1416,6 +1416,11 @@ async def interactive_engagement(
     manifest: UploadFile = File(..., description="Engagement manifest (TOML, JSON or YAML)"),
     files: list[UploadFile] = File(..., description="The pictures' config files, named as the manifest names them"),
     details: DetailLevel = Query(default=DetailLevel.FULL, description="full, or minimal"),
+    format: str = Query(
+        default="json",
+        pattern="^(json|html)$",
+        description="json (pictures, models, links), or html: one offline interactive page with a tab per picture",
+    ),
 ):
     """
     Build every picture an engagement manifest lists (SVG engine) with its
@@ -1449,6 +1454,14 @@ async def interactive_engagement(
                 raise HTTPException(status_code=400, detail=f"Config file '{name}' uploaded twice")
             shutil.move(save_upload_file(upload), target)
         engagement = Engagement(data, base_dir=folder)
+        if format == "html":
+            page = await run_sync_with_timeout(
+                lambda: engagement.build_html(details=details.value),
+                REQUEST_TIMEOUT_BATCH,
+                "engagement",
+                on_abandon=temps.cleanup,
+            )
+            return HTMLResponse(page, headers={"Content-Disposition": 'attachment; filename="engagement.html"'})
         return await run_sync_with_timeout(
             lambda: engagement.build(details=details.value),
             REQUEST_TIMEOUT_BATCH,

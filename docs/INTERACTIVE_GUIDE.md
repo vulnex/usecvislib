@@ -184,6 +184,23 @@ curl -X POST "http://localhost:8003/interactive/engagement" -H "X-API-Key: $KEY"
 In the web UI, **Tools > Engagement**: choose the manifest and its config
 files together. Each picture gets a tab; an element's details list **Also
 in: <picture> · <element>**, and a click opens that picture on it.
+**Export HTML** saves the whole engagement as one offline page with the same
+tabs and links.
+
+```bash
+# One offline page for the engagement (a tab per picture, Also-in links)
+usecvis -i templates/engagements/log4shell_response/engagement.toml -o log4shell --engagement
+curl -X POST "http://localhost:8003/interactive/engagement?format=html" -H "X-API-Key: $KEY" \
+     -F "manifest=@engagement.toml" -F "files=@dependencies.tml" \
+     -F "files=@attack_graph.tml" -F "files=@kill_chain.tml" -o log4shell.html
+```
+
+```python
+html = Engagement("engagement.toml").build_html()  # details="minimal" for sharing
+```
+
+The page shows one picture at a time; `#picture=attack_paths&node=log4shell`
+opens a picture on an element.
 
 With `details=minimal` only labels and ids are compared (fields such as a
 CVE column are left out of minimal models).
@@ -342,7 +359,7 @@ web UI and the HTML export both use it.
   Removing an element is a model of the change, not a re-analysis: an
   attack graph's critical-node scores, for one, are not recomputed.
 - Engagement uploads name configs by file name (no folders); a manifest has
-  at most 25 pictures. An engagement is not yet exported as one page.
+  at most 25 pictures. An engagement page has no report options.
 - Report redaction does not change the drawn picture.
 - A large picture means a large file (a 571-node tree: about 800 KB); it
   stays responsive (search and filters apply in a few milliseconds).

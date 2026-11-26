@@ -2125,6 +2125,23 @@ export async function interactiveEngagement(manifest, files, details = 'full') {
 }
 
 /**
+ * An engagement as one offline interactive page (a tab per picture, Also-in links).
+ * @returns {Promise<Blob>}
+ */
+export async function exportEngagementHtml(manifest, files, details = 'full') {
+  const formData = new FormData()
+  formData.append('manifest', manifest)
+  for (const file of files) formData.append('files', file)
+  const response = await api.post('/interactive/engagement', formData, {
+    params: { details, format: 'html' },
+    timeout: 310000,
+    responseType: 'blob',
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
+  return response.data
+}
+
+/**
  * The drift picture's interactive HTML page (/diff/render?format=html, SVG engine).
  * @returns {Promise<Blob>}
  */
