@@ -508,31 +508,36 @@ trustLevel = 100
 
 [threats]
 [threats.phi_breach]
-element = "patient_records"
+category = "Information Disclosure"
+element = "medical_records_db"
 threat = "Protected Health Information (PHI) data breach"
 mitigation = "Encryption at rest/transit, access controls, audit logging"
 cvss_vector = "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N"
 
 [threats.medical_device_compromise]
-element = "medical_devices"
+category = "Tampering"
+element = "clinical_app"
 threat = "Medical device compromise affecting patient safety"
 mitigation = "Network segmentation, device authentication, firmware updates"
 cvss_vector = "CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:C/C:L/I:H/A:H"
 
 [threats.prescription_tampering]
-element = "prescription_system"
+category = "Tampering"
+element = "prescription_service"
 threat = "Prescription data modification"
 mitigation = "Digital signatures, integrity verification, audit trails"
 cvss = 9.1
 
 [threats.hipaa_violation]
-element = "ehr_system"
+category = "Information Disclosure"
+element = "record_service"
 threat = "Unauthorized PHI access violating HIPAA"
 mitigation = "Role-based access, break-glass procedures, monitoring"
 cvss_vector = "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N"
 
 [threats.ransomware_hospital]
-element = "hospital_network"
+category = "Denial of Service"
+element = "record_service"
 threat = "Ransomware attack disrupting hospital operations"
 mitigation = "Backup strategy, network segmentation, EDR"
 cvss_vector = "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:N/I:H/A:H"

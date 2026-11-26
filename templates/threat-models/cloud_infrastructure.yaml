@@ -136,27 +136,32 @@ boundaries:
     - secrets_manager
 threats:
   iam_privilege_escalation:
-    element: iam_roles
+    category: Elevation of Privilege
+    element: app_server
     threat: IAM privilege escalation via misconfigured policies
     mitigation: Least privilege, regular IAM audits, policy validation
     cvss_vector: CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:N
   ssrf_metadata:
-    element: web_servers
+    category: Information Disclosure
+    element: web_server_1
     threat: SSRF to cloud metadata service for credential theft
     mitigation: IMDSv2, network segmentation, SSRF protection
     cvss_vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:L/A:N
   s3_public_exposure:
-    element: object_storage
+    category: Information Disclosure
+    element: s3_bucket
     threat: S3 bucket publicly accessible with sensitive data
     mitigation: Block public access, bucket policies, access logging
     cvss: 9.1
   vpc_misconfiguration:
-    element: network_layer
+    category: Elevation of Privilege
+    element: bastion_host
     threat: VPC security group allowing unauthorized access
     mitigation: Security group audits, flow logs, network ACLs
     cvss_vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
   container_vulnerability:
-    element: container_services
+    category: Elevation of Privilege
+    element: app_server
     threat: Container image with known critical vulnerabilities
     mitigation: Image scanning, base image updates, runtime protection
     cvss_vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
