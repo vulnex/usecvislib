@@ -60,6 +60,22 @@
   stroke-width: 3px;
 }
 
+/* Keyboard focus ring (arrow keys) */
+.usv-svg.usv-interactive:focus {
+  outline: none;
+}
+
+.usv-svg.usv-interactive:focus-visible {
+  outline: 2px dashed var(--usv-accent);
+  outline-offset: -2px;
+}
+
+.usv-svg.usv-interactive .usv-node.usv-focus > :first-child {
+  stroke: var(--usv-accent);
+  stroke-width: 3px;
+  stroke-dasharray: 4 2;
+}
+
 /* Dim / highlight: search, filters, neighbour focus, paths */
 .usv-svg.usv-interactive .usv-dim {
   opacity: var(--usv-dim-opacity);

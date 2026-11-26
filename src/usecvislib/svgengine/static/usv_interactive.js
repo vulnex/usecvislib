@@ -10,7 +10,7 @@
  * Copyright (c) 2026 VULNEX. All rights reserved.
  * https://www.vulnex.com
  *
- * Interaction core for SVG-engine pictures [IV1.1, IV1.2, IV2.1-IV2.3, IV3.1, IV3.3].
+ * Interaction core for SVG-engine pictures [IV1.1, IV1.2, IV2.1-IV2.3, IV3.1, IV3.3, IV5.1].
  *
  * One framework-free ES module shared by the web UI and the interactive
  * HTML export. Canonical copy: src/usecvislib/svgengine/static/ (package
@@ -75,13 +75,14 @@ function indexEdges(root) {
  * @param {object|null} model - its interactive model, or null for view-only
  * @param {object} [options]
  * @param {boolean} [options.hitAreas=true] - add wide invisible strokes over edges
+ * @param {boolean} [options.keyboard=true] - arrow-key navigation and accessible names
  * @returns {object} controller
  */
 export function attach(svg, model, options = {}) {
   if (!svg || svg.getAttribute('data-usv-engine') !== 'svg') {
     throw new Error('usv_interactive: not an SVG-engine picture')
   }
-  const { hitAreas = true } = options
+  const { hitAreas = true, keyboard = true } = options
   // An unknown model version degrades to view-only (select still works on the contract)
   const usable = model && Number(model.version) === MODEL_VERSION ? model : null
 
@@ -94,7 +95,7 @@ export function attach(svg, model, options = {}) {
   for (const el of svg.querySelectorAll(GROUP_SELECTOR)) groups.set(el.getAttribute('data-group-id'), el)
   const edgeIdOf = new Map([...edges].map(([id, el]) => [el, id]))
 
-  const listeners = { select: new Set(), hover: new Set(), view: new Set() }
+  const listeners = { select: new Set(), hover: new Set(), view: new Set(), focus: new Set() }
   let selected = null
   let hovered = null
 
@@ -511,6 +512,90 @@ export function attach(svg, model, options = {}) {
     emit('view', state())
   }
 
+  // ------------------------------------------------------------- keyboard
+  // The picture is one tab stop; arrows move a focus ring between nodes by
+  // position, Enter / Space select, Escape clears. Each node gets an
+  // accessible name; UIs announce the 'focus' event in an aria-live region.
+
+  let focused = null
+  const title = (usable && usable.title) || svg.getAttribute('data-usv-module') || 'diagram'
+  const savedA11y = { tabindex: svg.getAttribute('tabindex'), role: svg.getAttribute('role'), label: svg.getAttribute('aria-label') }
+  if (keyboard) {
+    svg.setAttribute('tabindex', '0')
+    svg.setAttribute('role', 'application')
+    svg.setAttribute('aria-label', `${title}: interactive diagram. Arrow keys move between nodes, Enter selects, Escape clears.`)
+    for (const [id, el] of nodes) {
+      const entry = usable ? usable.nodes[id] : null
+      const parts = [labelOf(id), (entry && entry.kind) || el.getAttribute('data-kind'), entry && entry.severity]
+      el.setAttribute('aria-label', parts.filter(Boolean).join(', '))
+    }
+  }
+
+  function centre(id) {
+    const el = nodes.get(id)
+    if (typeof el.getBBox !== 'function') return null
+    try {
+      const b = el.getBBox()
+      return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
+    } catch {
+      return null
+    }
+  }
+
+  /** The nearest visible node in a direction (drawing order when there is no layout, e.g. jsdom). */
+  function step(from, key) {
+    const order = [...nodes.keys()].filter((id) => !nodes.get(id).classList.contains('usv-hidden'))
+    if (!order.length) return null
+    if (!from || !order.includes(from)) return order[0]
+    if (key === 'Home') return order[0]
+    if (key === 'End') return order[order.length - 1]
+    const here = centre(from)
+    if (!here) {
+      const i = order.indexOf(from) + (key === 'ArrowRight' || key === 'ArrowDown' ? 1 : -1)
+      return order[Math.min(order.length - 1, Math.max(0, i))]
+    }
+    const [dx, dy] = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[key]
+    let best = null
+    let bestScore = Infinity
+    for (const id of order) {
+      if (id === from) continue
+      const c = centre(id)
+      if (!c) continue
+      const ax = c.x - here.x
+      const ay = c.y - here.y
+      const along = ax * dx + ay * dy
+      if (along <= 0) continue
+      const across = Math.abs(ax * dy - ay * dx)
+      const score = along + 2 * across // prefer straight ahead
+      if (score < bestScore) {
+        bestScore = score
+        best = id
+      }
+    }
+    return best || from
+  }
+
+  function setFocus(id) {
+    if (focused) mark({ type: 'node', id: focused }, 'usv-focus', false)
+    focused = id
+    if (focused) mark({ type: 'node', id: focused }, 'usv-focus', true)
+    emit('focus', focused ? { type: 'node', id: focused } : null, focused ? nodes.get(focused).getAttribute('aria-label') : '')
+  }
+
+  function onKey(event) {
+    const key = event.key
+    if (['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'Home', 'End'].includes(key)) {
+      event.preventDefault()
+      setFocus(step(focused, key))
+    } else if ((key === 'Enter' || key === ' ') && focused) {
+      event.preventDefault()
+      select({ type: 'node', id: focused })
+    } else if (key === 'Escape') {
+      select(null)
+    }
+  }
+  if (keyboard) svg.addEventListener('keydown', onKey)
+
   svg.addEventListener('click', onClick)
   svg.addEventListener('pointerover', onOver)
   svg.addEventListener('pointermove', onMove)
@@ -665,7 +750,12 @@ export function attach(svg, model, options = {}) {
     /** Current search, filters, focus, path and matching node ids. */
     state,
 
-    /** Subscribe to 'select' (ref|null), 'hover' (ref|null, {clientX, clientY}) or 'view' (state); returns unsubscribe. */
+    /** The node the keyboard focus ring is on (id or null). */
+    get focused() {
+      return focused
+    },
+
+    /** Subscribe to 'select' (ref|null), 'hover' (ref|null, {clientX, clientY}), 'view' (state) or 'focus' (ref|null, accessible name); returns unsubscribe. */
     on(name, fn) {
       listeners[name].add(fn)
       return () => listeners[name].delete(fn)
@@ -677,6 +767,15 @@ export function attach(svg, model, options = {}) {
       svg.removeEventListener('pointerover', onOver)
       svg.removeEventListener('pointermove', onMove)
       svg.removeEventListener('pointerleave', onLeave)
+      svg.removeEventListener('keydown', onKey)
+      if (focused) mark({ type: 'node', id: focused }, 'usv-focus', false)
+      if (keyboard) {
+        for (const [name, value] of [['tabindex', savedA11y.tabindex], ['role', savedA11y.role], ['aria-label', savedA11y.label]]) {
+          if (value === null) svg.removeAttribute(name)
+          else svg.setAttribute(name, value)
+        }
+        for (const el of nodes.values()) el.removeAttribute('aria-label')
+      }
       mark(selected, 'usv-selected', false)
       mark(hovered, 'usv-hover', false)
       for (const el of svg.querySelectorAll('.usv-dim, .usv-hl, .usv-hidden')) {

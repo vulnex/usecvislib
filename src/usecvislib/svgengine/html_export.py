@@ -84,6 +84,7 @@ main { display: flex; height: calc(100vh - 130px); min-height: 360px; }
 #tip strong { display: block; }
 #tip span { color: #94a3b8; }
 footer { padding: 4px 16px; font-size: 11px; color: #94a3b8; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 """
 
 PAGE = """<!DOCTYPE html>

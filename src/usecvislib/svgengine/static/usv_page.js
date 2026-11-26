@@ -377,6 +377,13 @@ export function mountPage({ stage, viewport, bar, details, tip, model }) {
     tip.style.top = `${at.clientY + 12}px`
   })
   ctl.on('view', renderBar)
+  // Screen readers hear the node the arrow keys move to
+  const live = el('div', 'sr-only')
+  live.setAttribute('aria-live', 'polite')
+  viewport.append(live)
+  ctl.on('focus', (_ref, label) => {
+    live.textContent = label || ''
+  })
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') ctl.clear()
