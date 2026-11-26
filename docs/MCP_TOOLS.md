@@ -1,6 +1,6 @@
 # MCP Tools Reference
 
-Reference for the 65 tools, 19 resources (16 fixed URIs and 3 URI templates) and 10 prompt templates provided by the `usecvislib-mcp` server (v0.5.0, requires usecvislib 0.6.1).
+Reference for the 66 tools, 19 resources (16 fixed URIs and 3 URI templates) and 10 prompt templates provided by the `usecvislib-mcp` server (v0.6.0, requires usecvislib 0.7.0).
 
 To see what each visualization looks like before picking one, browse the [render gallery](https://vulnex.github.io/usecvislib-gallery/): every bundled template rendered with every engine, view and style preset.
 
@@ -26,6 +26,7 @@ To see what each visualization looks like before picking one, browse the [render
 - [Export (2)](#export)
 - [Analysis (3)](#analysis)
 - [Drift (1)](#drift)
+- [Interactive Model (1)](#interactive-model)
 - [Resources Reference (19)](#resources-reference)
 - [Prompt Templates (10)](#prompt-templates)
 
@@ -40,14 +41,17 @@ Most visualization tools share these parameters:
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `config` | dict | *(required)* | Configuration dictionary for the visualization (see the `usecvislib://schemas/...` resources) |
-| `format` | str | `"png"` | Output format: `png`, `pdf`, `svg`, or `dot` (`dot` only with Graphviz output) |
+| `format` | str | `"png"` | Output format: `png`, `pdf`, `svg`, `dot` (Graphviz output only) or `html` (the interactive page; SVG engine only) |
 | `style` | str | *(varies)* | Style preset ID (see `usecvislib://styles/list`) |
 | `render_engine` | str | `"graphviz"` | `graphviz` or `svg`, on the tools whose module has an SVG-engine painter |
 | `shine` | bool | `false` | Post-process Graphviz SVG with the shine pack (fonts, shadows, hover) |
+| `details` | str | `"full"` | `format="html"` only: `full`, or `minimal` (labels, kinds, severity and structure, for sharing) |
 
 **SVG engine.** `render_engine="svg"` renders with usecvislib's stdlib SVG engine: a self-contained, interactive SVG (PNG and PDF are converted from it with cairosvg). It uses the `sv_*` style presets (`sv_default`, `sv_dark`, ...). When you leave `style` at the tool's Graphviz default, the tool switches to the engine's default `sv_*` preset. `format="dot"` is rejected with the SVG engine.
 
 **Shine.** `shine=true` needs `format="svg"` and `render_engine="graphviz"`; any other combination returns an error.
+
+**Interactive page.** `format="html"` with `render_engine="svg"` writes one offline HTML file with the picture and its interactive UI (details, search, filters, overlays, attack paths, folding). See the [Interactive Guide](INTERACTIVE_GUIDE.md).
 
 ### Output Modes
 
@@ -864,6 +868,24 @@ Draw the drift between two versions of an attack graph or privilege gradient as 
 | `keep`, `keep_ids` | | | Privilege gradients only: components kept drawn next to their collapsed group. `keep="inversions"` also keeps the endpoints of new, fixed and changed inversions |
 
 **Response:** JSON with `summary` (added/removed/modified/total), `has_changes`, `changes`, for privilege gradients `inversions` (`new`, `fixed`, `changed`), `viz_type`, `format`, and the picture: `output_path` and `size_bytes` (file mode) or `data_base64` (base64 mode).
+
+---
+
+## Interactive Model
+
+### `get_interactive_model`
+
+The interactive model of an SVG-engine picture as JSON: every node, edge and group as drawn (ids match the SVG), with each module's details, filter facets and views. Lets an assistant answer questions about a picture without parsing SVG.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `module` | str | *(required)* | `attack_tree`, `threat_model`, `attack_graph`, `privilege_gradient`, `component_diagram`, `dependency_graph`, `kill_chain`, `incident_timeline`, `vuln_tree` or `maestro` |
+| `config` | dict | *(required)* | The module's configuration |
+| `style` | str | `""` | SVG engine preset (`sv_*`); `""` for the default |
+| `details` | str | `"full"` | `full` or `minimal` |
+| `options` | dict | `null` | Drawing options: `mode` (timeline, vuln tree), `group_by`, `collapse`, `max_nodes` (attack graph, privilege gradient), `keep`, `keep_ids` (privilege gradient). MAESTRO is always the graph view |
+
+Returns JSON with `nodes`, `edges`, `groups`, `facets` and `views` (`attack_paths`, `critical`, `stride`, `coverage`, `impact`, `inversions`, `cycles`, `chains`, `metrics`, depending on the module). Schema: `usecvislib/models/interactive_model.schema.json`.
 
 ---
 
