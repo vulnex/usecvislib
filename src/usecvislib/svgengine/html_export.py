@@ -61,6 +61,10 @@ header p { margin: 2px 0 0; font-size: 12px; color: #94a3b8; }
 .chip.on { background: #2563eb; border-color: #2563eb; color: #fff; }
 .mode-chip { padding: 2px 9px; border-radius: 999px; background: #dbeafe; color: #1e3a8a; }
 .metric { padding: 2px 8px; border-radius: 4px; background: #eef2f7; font-size: 12px; }
+#bar .scenario { padding: 3px 6px; border-radius: 4px; background: #fef2f2; color: #7f1d1d; }
+#bar .scenario .metric { background: #fee2e2; }
+#bar .scenario .metric.better { background: #dcfce7; color: #14532d; }
+#details .btn.whatif-on { border-color: #f87171; color: #fca5a5; }
 main { display: flex; height: calc(100vh - 130px); min-height: 360px; }
 #view { position: relative; flex: 1; min-width: 0; overflow: hidden; background: #fff; cursor: grab; }
 #stage { transform-origin: 0 0; padding: 16px; }

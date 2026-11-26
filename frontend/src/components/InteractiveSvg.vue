@@ -20,7 +20,7 @@
   hover tooltips and a details panel for nodes, edges and groups [IV1.7];
   search, filters, neighbour focus and attack paths [IV2.4, IV2.5];
   module overlays and attack-tree folding [IV3.2-IV3.7]; reachability
-  with hop counts [IV7.3].
+  with hop counts [IV7.3]; what-if scenarios with their summary [IV7.5].
   Without a model (older API) it still selects through the SVG contract.
   Raster formats and Graphviz-engine SVG keep using ZoomableImage.
 -->
@@ -89,6 +89,7 @@
       :path-provider="pathProvider"
       @path="onPath"
     />
+    <ScenarioBar v-if="viewState && viewState.whatIf" :state="viewState.whatIf" :model="model" @reset="controllerRef && controllerRef.whatIf(null)" />
     <div class="interactive-body">
       <div
         class="svg-viewport"
@@ -113,6 +114,8 @@
         @neighbours="(depth) => focusNeighbours(depth)"
         @reach="showReach"
         :reach="reachable"
+        :what-if="whatIfInfo"
+        @what-if="controllerRef && controllerRef.toggleWhatIf({ type: details.type, id: details.id })"
         @navigate="navigateTo"
         :can-fold="canFold && details.type === 'node' && !!controllerRef && controllerRef.canCollapse(details.id)"
         :folded="viewState && viewState.collapsed.includes(details.id)"
@@ -129,6 +132,7 @@ import { attach } from '../interactive/usv_interactive.js'
 import '../interactive/usv_interactive.css'
 import GraphToolbar from './interactive/GraphToolbar.vue'
 import NodeDetailsPanel from './interactive/NodeDetailsPanel.vue'
+import ScenarioBar from './interactive/ScenarioBar.vue'
 import NodeTooltip from './interactive/NodeTooltip.vue'
 import OverlayToggles from './interactive/OverlayToggles.vue'
 import PathPicker from './interactive/PathPicker.vue'
@@ -314,6 +318,15 @@ const reachable = computed(() => {
   const c = controllerRef.value
   if (!c || !d || d.type !== 'node' || canFold.value) return { out: false, in: false }
   return { out: c.canReach(d.id, 'out'), in: c.canReach(d.id, 'in') }
+})
+
+// What-if action on the selected element (viewState: re-read after each change)
+const whatIfInfo = computed(() => {
+  const d = details.value
+  const c = controllerRef.value
+  if (!c || !d || !viewState.value) return null
+  const r = { type: d.type, id: d.id }
+  return { label: c.whatIfAction(r), state: c.whatIfState(r) }
 })
 
 function showReach(direction) {

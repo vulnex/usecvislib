@@ -107,3 +107,20 @@ def test_path_fixture_is_current():
     script = Path(__file__).resolve().parent.parent / "scripts" / "make_path_fixture.py"
     result = subprocess.run([sys.executable, str(script), "--check"], capture_output=True, text=True)
     assert result.returncode == 0, result.stdout
+
+
+def test_what_if_views(tmp_path):
+    """Exploits name the vulnerability they need; the attack surfaces are the entry points [IV7.5]."""
+    viz = AttackGraphs(
+        str(TEMPLATES / "attack-graphs" / "simple_network.tml"),
+        str(tmp_path / "out"),
+        format="svg",
+        render_engine="svg",
+    )
+    views = viz.interactive_model(details="minimal")["views"]
+    assert views["requires"] == {
+        "exploit_web_rce": ["vuln_web_rce"],
+        "exploit_sqli": ["vuln_app_sqli"],
+        "exploit_db_default": ["vuln_db_default"],
+    }
+    assert views["entries"] == ["attacker"]

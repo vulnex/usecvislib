@@ -752,3 +752,40 @@ group('what-if [IV7.4]', () => {
     expect(classed('usv-removed')).toEqual([])
   })
 })
+
+group('what-if on attack graphs [IV7.5]', () => {
+  for (const c of fixture.cases) {
+    const needs = (c.model.views.requires || {})[c.remove[0]]
+    if (!needs) continue
+    it(`patching ${needs} in ${c.template} removes ${c.remove}, which needs it`, () => {
+      document.body.innerHTML = c.svg
+      svg = document.querySelector('svg')
+      ctl = attach(svg, c.model)
+      const vuln = { type: 'node', id: needs[0] }
+      expect(ctl.whatIfAction(vuln)).toBe('Mark patched')
+      ctl.toggleWhatIf(vuln)
+      expect(ctl.whatIfState(vuln)).toBe('removed')
+      expect(ctl.whatIfState({ type: 'node', id: c.remove[0] })).toBe('dependent')
+      expect(ctl.state().whatIf.alsoRemoved).toEqual(c.remove)
+      for (const [pair, paths] of Object.entries(c.after)) {
+        expect(sortPaths(ctl.findPaths(...pair.split('>'))), pair).toEqual(sortPaths(paths))
+      }
+      expect(ctl.state().whatIf.summary.reachable.after).toBeLessThan(ctl.state().whatIf.summary.reachable.before)
+      ctl.toggleWhatIf(vuln)
+      expect(ctl.state().whatIf).toBeNull()
+    })
+  }
+
+  it('offers Mark patched on vulnerabilities and exploits, Block on edges, nothing on hosts', () => {
+    const c = fixture.cases[0]
+    document.body.innerHTML = c.svg
+    svg = document.querySelector('svg')
+    ctl = attach(svg, c.model)
+    const kindOf = (kind) => Object.keys(c.model.nodes).find((id) => c.model.nodes[id].kind === kind)
+    expect(ctl.whatIfAction({ type: 'node', id: kindOf('exploit') })).toBe('Mark patched')
+    expect(ctl.whatIfAction({ type: 'node', id: kindOf('host') })).toBeNull()
+    expect(ctl.whatIfAction({ type: 'edge', id: c.model.edges[0].id })).toBe('Block')
+    ctl.toggleWhatIf({ type: 'node', id: kindOf('host') })
+    expect(ctl.state().whatIf).toBeNull()
+  })
+})

@@ -951,6 +951,18 @@ class AttackGraphs(DriftStylingMixin, VisualizationBase):
                     implied.append([a.id, b.id])
         if implied:
             model.views["implied"] = implied
+        # What-if: an exploit needs its vulnerability (patching one removes the
+        # other); the attack surfaces are the entry points
+        requires = {}
+        for exploit_id, exploit in utils.section_items(data.get("exploits", {})):
+            node, vuln = model.node(exploit_id), model.node(exploit.get("vulnerability"))
+            if node is not None and vuln is not None:
+                requires[node.id] = [vuln.id]
+        if requires:
+            model.views["requires"] = requires
+        entries = [n.id for n in (model.node(s) for s in sources) if n is not None]
+        if entries:
+            model.views["entries"] = entries
 
     def _validate_impl(self) -> list[str]:
         """Validate the attack graph structure.

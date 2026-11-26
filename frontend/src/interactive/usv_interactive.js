@@ -45,7 +45,12 @@ const OVERLAY_TITLES = {
   cycles: 'Cycles',
   chains: 'Cross-layer chains'
 }
-const NOT_OVERLAYS = new Set(['attack_paths', 'metrics', 'implied', 'entries'])
+const NOT_OVERLAYS = new Set(['attack_paths', 'metrics', 'implied', 'entries', 'requires'])
+
+// What-if actions per module: on node kinds, and on any edge
+const WHAT_IF_ACTIONS = {
+  attackgraph: { node: { vulnerability: 'Mark patched', exploit: 'Mark patched' }, edge: 'Block' }
+}
 
 /** A reference to a drawn element: {type: 'node' | 'edge' | 'group', id}. */
 function ref(type, id) {
@@ -244,6 +249,24 @@ export function attach(svg, model, options = {}) {
   // items such as threats). It outlives the view modes, like folding.
   const scenario = { nodes: new Set(), edges: new Set(), mitigated: new Set() }
   let scenarioSummary = null
+  // Nodes out of the picture: those removed, and those that need one (views.requires:
+  // an exploit needs its vulnerability, so patching the vulnerability removes it)
+  let removed = new Set()
+  const requires = usable && usable.views && usable.views.requires && typeof usable.views.requires === 'object' ? usable.views.requires : {}
+  function withDependents(ids) {
+    const out = new Set(ids)
+    let changed = true
+    while (changed) {
+      changed = false
+      for (const [id, needs] of Object.entries(requires)) {
+        if (!out.has(id) && nodes.has(id) && [].concat(needs).some((n) => out.has(n))) {
+          out.add(id)
+          changed = true
+        }
+      }
+    }
+    return out
+  }
 
   function scenarioActive() {
     return scenario.nodes.size > 0 || scenario.edges.size > 0 || scenario.mitigated.size > 0
@@ -252,10 +275,10 @@ export function attach(svg, model, options = {}) {
   /** The links out of (or into) a node: [other, edge ids], without what the scenario removes. */
   function* links(id, direction, applyScenario = true) {
     const index = direction === 'in' ? backward : forward
-    if (applyScenario && scenario.nodes.has(id)) return
+    if (applyScenario && removed.has(id)) return
     for (const [other, edgeIds] of index.get(id) || []) {
       if (applyScenario) {
-        if (scenario.nodes.has(other)) continue
+        if (removed.has(other)) continue
         // Blocking every drawn edge between the two cuts the link; implied links go with their nodes
         if (edgeIds.length && edgeIds.every((e) => scenario.edges.has(e))) continue
         yield [other, edgeIds.filter((e) => !scenario.edges.has(e))]
@@ -292,7 +315,7 @@ export function attach(svg, model, options = {}) {
   function pathsBetween(source, target, { maxPaths = MAX_PATHS, maxDepth = MAX_PATH_NODES } = {}, applyScenario = true) {
     const found = []
     if (!nodes.has(source) || !nodes.has(target)) return found
-    if (applyScenario && (scenario.nodes.has(source) || scenario.nodes.has(target))) return found
+    if (applyScenario && (removed.has(source) || removed.has(target))) return found
     const stack = [[source, [source]]]
     while (stack.length && found.length < maxPaths) {
       const [current, path] = stack.pop()
@@ -513,7 +536,13 @@ export function attach(svg, model, options = {}) {
       overlay: view.overlay ? { name: view.overlay.name, keys: [...view.overlay.keys] } : null,
       collapsed: [...collapsed],
       whatIf: scenarioActive()
-        ? { removeNodes: [...scenario.nodes], removeEdges: [...scenario.edges], mitigate: [...scenario.mitigated], summary: scenarioSummary }
+        ? {
+            removeNodes: [...scenario.nodes],
+            removeEdges: [...scenario.edges],
+            mitigate: [...scenario.mitigated],
+            alsoRemoved: [...removed].filter((id) => !scenario.nodes.has(id)),
+            summary: scenarioSummary
+          }
         : null,
       badges: { ...lastBadges },
       matches: filtering() ? matching() : null
@@ -561,9 +590,9 @@ export function attach(svg, model, options = {}) {
   function drawStrikes() {
     if (strikeLayer) strikeLayer.remove()
     strikeLayer = null
-    if (!scenario.nodes.size) return
+    if (!removed.size) return
     strikeLayer = layer('whatif')
-    for (const id of scenario.nodes) {
+    for (const id of removed) {
       const el = nodes.get(id)
       if (!el || typeof el.getBBox !== 'function') continue
       let box
@@ -615,7 +644,7 @@ export function attach(svg, model, options = {}) {
       lit = view.query ? shown : null
     }
     for (const [id, el] of nodes) {
-      el.classList.toggle('usv-removed', scenario.nodes.has(id))
+      el.classList.toggle('usv-removed', removed.has(id))
       el.classList.toggle('usv-hidden', hidden.has(id))
       el.classList.toggle('usv-dim', shown !== null && !shown.has(id))
       el.classList.toggle('usv-hl', lit !== null && lit.has(id))
@@ -628,7 +657,7 @@ export function attach(svg, model, options = {}) {
       const on = litEdges ? litEdges.has(id) : shown === null || (shown.has(from) && shown.has(to))
       edgeOn.set(id, on)
       edgeHidden.set(id, gone)
-      el.classList.toggle('usv-removed', scenario.edges.has(id) || scenario.nodes.has(from) || scenario.nodes.has(to))
+      el.classList.toggle('usv-removed', scenario.edges.has(id) || removed.has(from) || removed.has(to))
       el.classList.toggle('usv-hidden', gone)
       el.classList.toggle('usv-dim', !on)
       el.classList.toggle('usv-hl', !!litEdges && litEdges.has(id))
@@ -866,9 +895,42 @@ export function attach(svg, model, options = {}) {
       scenario.nodes = new Set([].concat(removeNodes).filter((id) => nodes.has(id)))
       scenario.edges = new Set([].concat(removeEdges).filter((id) => edges.has(id)))
       scenario.mitigated = new Set([].concat(mitigate).map(String))
+      removed = withDependents(scenario.nodes)
       scenarioSummary = scenarioActive() ? summarize() : null
       apply()
       return scenarioSummary
+    },
+
+    /**
+     * The what-if action the module offers on an element ('Mark patched',
+     * 'Block'...), or null. toggleWhatIf() adds it to / takes it out of
+     * the scenario.
+     */
+    whatIfAction(r) {
+      if (!r || !usable) return null
+      const actions = WHAT_IF_ACTIONS[usable.module] || {}
+      if (r.type === 'edge') return edges.has(r.id) ? actions.edge || null : null
+      if (r.type !== 'node' || !nodes.has(r.id)) return null
+      return (actions.node || {})[valuesOf(r.id, 'kind')[0]] || null
+    },
+    /** Whether an element is in the scenario: 'removed' (chosen), 'dependent' (needs a removed one) or null. */
+    whatIfState(r) {
+      if (!r) return null
+      if (r.type === 'edge') return scenario.edges.has(r.id) ? 'removed' : null
+      if (scenario.nodes.has(r.id)) return 'removed'
+      return removed.has(r.id) ? 'dependent' : null
+    },
+    toggleWhatIf(r) {
+      if (!this.whatIfAction(r)) return scenarioSummary
+      const key = r.type === 'edge' ? 'edges' : 'nodes'
+      const next = new Set(scenario[key])
+      if (next.has(r.id)) next.delete(r.id)
+      else next.add(r.id)
+      return this.whatIf({
+        removeNodes: key === 'nodes' ? [...next] : [...scenario.nodes],
+        removeEdges: key === 'edges' ? [...next] : [...scenario.edges],
+        mitigate: [...scenario.mitigated]
+      })
     },
 
     /** Simple paths from source to target under the scenario, within the library's limits. */
