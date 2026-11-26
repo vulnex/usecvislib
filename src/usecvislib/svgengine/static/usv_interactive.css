@@ -97,6 +97,26 @@
   display: none;
 }
 
+/* What-if: removed nodes and blocked edges, struck through */
+.usv-svg.usv-interactive {
+  --usv-removed: #dc2626;
+}
+
+.usv-svg.usv-interactive .usv-removed {
+  opacity: 0.45;
+}
+
+.usv-svg.usv-interactive .usv-edge.usv-removed path,
+.usv-svg.usv-interactive .usv-rail.usv-removed path {
+  stroke-dasharray: 3 3;
+}
+
+.usv-svg.usv-interactive .usv-strike {
+  stroke: var(--usv-removed);
+  stroke-width: 2px;
+  pointer-events: none;
+}
+
 /* Runtime badges: overlay values (STRIDE letters, scores) and "+N" folded */
 .usv-svg.usv-interactive .usv-ov-badge rect {
   fill: var(--usv-accent);

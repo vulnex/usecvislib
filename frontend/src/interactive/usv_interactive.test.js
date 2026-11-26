@@ -340,6 +340,7 @@ group('views', () => {
       reach: null,
       overlay: null,
       collapsed: [],
+      whatIf: null,
       badges: {},
       matches: null
     })
@@ -682,5 +683,72 @@ group('reachability', () => {
 
   it('does not offer the implied links as an overlay', () => {
     expect(ctl.overlays().map((o) => o.name)).not.toContain('implied')
+  })
+})
+
+// Real attack graphs with the library's own find_attack_paths results
+// (scripts/make_path_fixture.py), without and with a node removed
+import fixture from './fixtures/attack_paths.json'
+
+const sortPaths = (paths) => paths.map((p) => p.join(' ')).sort()
+
+group('what-if [IV7.4]', () => {
+  for (const c of fixture.cases) {
+    it(`finds the library's attack paths in ${c.template}, before and after removing ${c.remove}`, () => {
+      document.body.innerHTML = c.svg
+      svg = document.querySelector('svg')
+      ctl = attach(svg, c.model)
+      for (const [pair, paths] of Object.entries(c.before)) {
+        expect(sortPaths(ctl.findPaths(...pair.split('>'))), pair).toEqual(sortPaths(paths))
+      }
+      const summary = ctl.whatIf({ removeNodes: c.remove })
+      for (const [pair, paths] of Object.entries(c.after)) {
+        expect(sortPaths(ctl.findPaths(...pair.split('>'))), pair).toEqual(sortPaths(paths))
+      }
+      const count = (side) => Object.values(side).reduce((n, paths) => n + paths.length, 0)
+      expect(summary.paths).toEqual({ before: count(c.before), after: count(c.after) })
+      const open = (side) => Object.values(side).filter((paths) => paths.length).length
+      expect(summary.pairs).toEqual({ total: Object.keys(c.before).length, before: open(c.before), after: open(c.after) })
+      expect(summary.closed.map((p) => p.join('>')).sort()).toEqual(
+        Object.keys(c.before)
+          .filter((pair) => c.before[pair].length && !(c.after[pair] || []).length)
+          .sort()
+      )
+    })
+  }
+
+  beforeEach(() => {
+    document.body.innerHTML = REACH_SVG
+    svg = document.querySelector('svg')
+    ctl = attach(svg, { ...REACH_MODEL, views: { ...REACH_MODEL.views, attack_paths: [{ source: 'internet', target: 'db', paths: [] }] } })
+  })
+
+  it('removed nodes cut reachability and paths, and are marked with their edges', () => {
+    expect(ctl.findPaths('internet', 'db')).toEqual([['internet', 'web', 'exploit', 'priv', 'app', 'db']])
+    const summary = ctl.whatIf({ removeNodes: ['exploit', 'nope'] })
+    expect(summary).toMatchObject({ paths: { before: 1, after: 0 }, pairs: { total: 1, before: 1, after: 0 }, closed: [['internet', 'db']] })
+    expect(summary.reachable).toEqual({ before: 5, after: 1 })
+    expect(ctl.findPaths('internet', 'db')).toEqual([])
+    expect(ctl.reach('internet')).toEqual({ internet: 0, web: 1 })
+    expect(classed('usv-removed')).toEqual(['web>exploit', 'exploit>priv', 'exploit'])
+    expect(ctl.state().whatIf).toMatchObject({ removeNodes: ['exploit'], removeEdges: [], mitigate: [] })
+  })
+
+  it('a blocked edge cuts its link; the implied link goes with its node', () => {
+    ctl.whatIf({ removeEdges: ['app>db#0'] })
+    expect(ctl.reach('internet')).toEqual({ internet: 0, web: 1, exploit: 2, priv: 3, app: 4 })
+    expect(classed('usv-removed')).toEqual(['app>db'])
+    ctl.whatIf({ removeNodes: ['app'] })
+    expect(ctl.reach('priv')).toEqual({ priv: 0 })
+  })
+
+  it('outlives view modes and reset; null clears it', () => {
+    ctl.whatIf({ removeNodes: ['web'], mitigate: ['T1'] })
+    ctl.search('db')
+    ctl.reset()
+    expect(ctl.state().whatIf).toMatchObject({ removeNodes: ['web'], mitigate: ['T1'] })
+    expect(ctl.whatIf(null)).toBeNull()
+    expect(ctl.state().whatIf).toBeNull()
+    expect(classed('usv-removed')).toEqual([])
   })
 })

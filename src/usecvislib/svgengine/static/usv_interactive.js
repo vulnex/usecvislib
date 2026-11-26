@@ -10,7 +10,7 @@
  * Copyright (c) 2026 VULNEX. All rights reserved.
  * https://www.vulnex.com
  *
- * Interaction core for SVG-engine pictures [IV1.1, IV1.2, IV2.1-IV2.3, IV3.1, IV3.3, IV5.1, IV6.4, IV6.5, IV7.3].
+ * Interaction core for SVG-engine pictures [IV1.1, IV1.2, IV2.1-IV2.3, IV3.1, IV3.3, IV5.1, IV6.4, IV6.5, IV7.3, IV7.4].
  *
  * One framework-free ES module shared by the web UI and the interactive
  * HTML export. Canonical copy: src/usecvislib/svgengine/static/ (package
@@ -31,6 +31,10 @@ const SVG_NS = 'http://www.w3.org/2000/svg'
 const GROUP_SELECTOR = '.usv-cluster[data-group-id], .usv-group[data-group-id], .usv-phase[data-group-id]'
 const HIT_WIDTH = 12 // px: edges are 1-2px strokes, too thin to point at
 
+// Path search limits, the library's defaults (AttackGraphs.find_attack_paths)
+const MAX_PATHS = 10
+const MAX_PATH_NODES = 20
+
 // Model views shown as overlays (attack_paths has the path picker, metrics is numbers)
 const OVERLAY_TITLES = {
   stride: 'STRIDE',
@@ -41,7 +45,7 @@ const OVERLAY_TITLES = {
   cycles: 'Cycles',
   chains: 'Cross-layer chains'
 }
-const NOT_OVERLAYS = new Set(['attack_paths', 'metrics', 'implied'])
+const NOT_OVERLAYS = new Set(['attack_paths', 'metrics', 'implied', 'entries'])
 
 /** A reference to a drawn element: {type: 'node' | 'edge' | 'group', id}. */
 function ref(type, id) {
@@ -236,16 +240,38 @@ export function attach(svg, model, options = {}) {
     if (Array.isArray(pair) && nodes.has(pair[0]) && nodes.has(pair[1])) link(pair[0], pair[1], null)
   }
 
-  /** Breadth-first search along (out) or against (in) the links: hops per node, edges walked. */
-  function reachFrom(start, direction, depth) {
+  // What-if scenario: removed nodes, blocked edges and mitigated ids (module
+  // items such as threats). It outlives the view modes, like folding.
+  const scenario = { nodes: new Set(), edges: new Set(), mitigated: new Set() }
+  let scenarioSummary = null
+
+  function scenarioActive() {
+    return scenario.nodes.size > 0 || scenario.edges.size > 0 || scenario.mitigated.size > 0
+  }
+
+  /** The links out of (or into) a node: [other, edge ids], without what the scenario removes. */
+  function* links(id, direction, applyScenario = true) {
     const index = direction === 'in' ? backward : forward
+    if (applyScenario && scenario.nodes.has(id)) return
+    for (const [other, edgeIds] of index.get(id) || []) {
+      if (applyScenario) {
+        if (scenario.nodes.has(other)) continue
+        // Blocking every drawn edge between the two cuts the link; implied links go with their nodes
+        if (edgeIds.length && edgeIds.every((e) => scenario.edges.has(e))) continue
+        yield [other, edgeIds.filter((e) => !scenario.edges.has(e))]
+      } else yield [other, edgeIds]
+    }
+  }
+
+  /** Breadth-first search along (out) or against (in) the links: hops per node, edges walked. */
+  function reachFrom(start, direction, depth, applyScenario = true) {
     const hops = new Map([[start, 0]])
     const walked = new Set()
     let frontier = [start]
     for (let d = 1; frontier.length && d <= depth; d++) {
       const next = []
       for (const id of frontier) {
-        for (const [other, edgeIds] of index.get(id) || []) {
+        for (const [other, edgeIds] of links(id, direction, applyScenario)) {
           edgeIds.forEach((e) => walked.add(e))
           if (!hops.has(other)) {
             hops.set(other, d)
@@ -256,6 +282,63 @@ export function attach(svg, model, options = {}) {
       frontier = next
     }
     return { hops, walked }
+  }
+
+  /**
+   * Simple paths from source to target along the links, as the library
+   * searches them (depth-first, no node twice, at most maxPaths paths of at
+   * most maxDepth nodes).
+   */
+  function pathsBetween(source, target, { maxPaths = MAX_PATHS, maxDepth = MAX_PATH_NODES } = {}, applyScenario = true) {
+    const found = []
+    if (!nodes.has(source) || !nodes.has(target)) return found
+    if (applyScenario && (scenario.nodes.has(source) || scenario.nodes.has(target))) return found
+    const stack = [[source, [source]]]
+    while (stack.length && found.length < maxPaths) {
+      const [current, path] = stack.pop()
+      if (path.length > maxDepth) continue
+      if (current === target) {
+        found.push(path)
+        continue
+      }
+      // Sorted like the library, so the same paths are found when maxPaths cuts the search short
+      const next = [...links(current, 'out', applyScenario)].map(([other]) => other).sort()
+      for (const other of next.reverse()) if (!path.includes(other)) stack.push([other, [...path, other]])
+    }
+    return found
+  }
+
+  /** Attack paths, reachable pairs and nodes reachable from the entry points: without / with the scenario. */
+  function summarize() {
+    const views = (usable && usable.views) || {}
+    const pairs = (Array.isArray(views.attack_paths) ? views.attack_paths : [])
+      .filter((p) => p && nodes.has(p.source) && nodes.has(p.target))
+      .map((p) => [p.source, p.target])
+    const entries = [...new Set([...pairs.map(([source]) => source), ...(Array.isArray(views.entries) ? views.entries : [])])].filter((id) => nodes.has(id))
+    const side = (applyScenario) => {
+      let paths = 0
+      const open = []
+      for (const [source, target] of pairs) {
+        const n = pathsBetween(source, target, {}, applyScenario).length
+        paths += n
+        if (n) open.push(`${source}>${target}`)
+      }
+      const reached = new Set()
+      for (const id of entries) {
+        for (const other of reachFrom(id, 'out', Infinity, applyScenario).hops.keys()) if (!entries.includes(other)) reached.add(other)
+      }
+      return { paths, open, reached }
+    }
+    const before = side(false)
+    const after = side(true)
+    return {
+      paths: { before: before.paths, after: after.paths },
+      pairs: { total: pairs.length, before: before.open.length, after: after.open.length },
+      // Source / target pairs the scenario cuts off completely
+      closed: before.open.filter((pair) => !after.open.includes(pair)).map((pair) => pair.split('>')),
+      reachable: { before: before.reached.size, after: after.reached.size },
+      entries
+    }
   }
 
   // Decorations painted in their own layers name their element
@@ -429,6 +512,9 @@ export function attach(svg, model, options = {}) {
       reach: view.reach ? { ...view.reach, hops: Object.fromEntries(reachFrom(view.reach.id, view.reach.direction, view.reach.depth).hops) } : null,
       overlay: view.overlay ? { name: view.overlay.name, keys: [...view.overlay.keys] } : null,
       collapsed: [...collapsed],
+      whatIf: scenarioActive()
+        ? { removeNodes: [...scenario.nodes], removeEdges: [...scenario.edges], mitigate: [...scenario.mitigated], summary: scenarioSummary }
+        : null,
       badges: { ...lastBadges },
       matches: filtering() ? matching() : null
     }
@@ -470,6 +556,33 @@ export function attach(svg, model, options = {}) {
     }
   }
 
+  // Removed nodes are struck through (a runtime line across the node's box)
+  let strikeLayer = null
+  function drawStrikes() {
+    if (strikeLayer) strikeLayer.remove()
+    strikeLayer = null
+    if (!scenario.nodes.size) return
+    strikeLayer = layer('whatif')
+    for (const id of scenario.nodes) {
+      const el = nodes.get(id)
+      if (!el || typeof el.getBBox !== 'function') continue
+      let box
+      try {
+        box = el.getBBox()
+      } catch {
+        continue
+      }
+      const line = document.createElementNS(SVG_NS, 'line')
+      line.setAttribute('class', 'usv-strike')
+      line.setAttribute('data-ref', id)
+      line.setAttribute('x1', String(box.x - 2))
+      line.setAttribute('y1', String(box.y + box.height / 2))
+      line.setAttribute('x2', String(box.x + box.width + 2))
+      line.setAttribute('y2', String(box.y + box.height / 2))
+      strikeLayer.appendChild(line)
+    }
+  }
+
   function apply() {
     let shown = null // nodes left undimmed (null: everything)
     let lit = null // nodes highlighted
@@ -502,6 +615,7 @@ export function attach(svg, model, options = {}) {
       lit = view.query ? shown : null
     }
     for (const [id, el] of nodes) {
+      el.classList.toggle('usv-removed', scenario.nodes.has(id))
       el.classList.toggle('usv-hidden', hidden.has(id))
       el.classList.toggle('usv-dim', shown !== null && !shown.has(id))
       el.classList.toggle('usv-hl', lit !== null && lit.has(id))
@@ -514,13 +628,16 @@ export function attach(svg, model, options = {}) {
       const on = litEdges ? litEdges.has(id) : shown === null || (shown.has(from) && shown.has(to))
       edgeOn.set(id, on)
       edgeHidden.set(id, gone)
+      el.classList.toggle('usv-removed', scenario.edges.has(id) || scenario.nodes.has(from) || scenario.nodes.has(to))
       el.classList.toggle('usv-hidden', gone)
       el.classList.toggle('usv-dim', !on)
       el.classList.toggle('usv-hl', !!litEdges && litEdges.has(id))
     }
     for (const hit of hitPaths) hit.classList.toggle('usv-hidden', !!edgeHidden.get(hit.getAttribute('data-edge-ref')))
     // A shared rail dims (hides) only when every edge it carries does, lights when any does
+    const edgeRemoved = (id) => edges.get(id).classList.contains('usv-removed')
     for (const rail of rails) {
+      rail.el.classList.toggle('usv-removed', rail.ids.length > 0 && rail.ids.every(edgeRemoved))
       rail.el.classList.toggle('usv-hidden', rail.ids.length > 0 && rail.ids.every((id) => edgeHidden.get(id)))
       rail.el.classList.toggle('usv-dim', rail.ids.length > 0 && rail.ids.every((id) => !edgeOn.get(id)))
       rail.el.classList.toggle('usv-hl', !!litEdges && rail.ids.some((id) => litEdges.has(id)))
@@ -535,6 +652,7 @@ export function attach(svg, model, options = {}) {
       const ids = edgesByPair.get(`${el.getAttribute('data-from')}>${el.getAttribute('data-to')}`) || []
       el.classList.toggle('usv-hidden', ids.length > 0 && ids.every((id) => edgeHidden.get(id)))
       el.classList.toggle('usv-dim', ids.length > 0 && ids.every((id) => !edgeOn.get(id)))
+      el.classList.toggle('usv-removed', ids.length > 0 && ids.every(edgeRemoved))
     }
     // A group dims when none of its (nested) members is shown
     if (usable) {
@@ -556,6 +674,7 @@ export function attach(svg, model, options = {}) {
     }
     lastBadges = Object.fromEntries(runtimeBadges)
     drawBadges(runtimeBadges)
+    drawStrikes()
     emit('view', state())
   }
 
@@ -734,6 +853,29 @@ export function attach(svg, model, options = {}) {
       return !!index.get(id) && index.get(id).size > 0
     },
 
+    /**
+     * Set the what-if scenario (null clears it): nodes removed (patched,
+     * taken offline), edges blocked, ids mitigated (module items such as
+     * threats). Reachability and findPaths() follow it; removed elements
+     * are struck through. Returns the summary: attack paths and reachable
+     * source / target pairs before -> after, the pairs cut off, and nodes
+     * reachable from the entry points before -> after.
+     */
+    whatIf(next) {
+      const { removeNodes = [], removeEdges = [], mitigate = [] } = next || {}
+      scenario.nodes = new Set([].concat(removeNodes).filter((id) => nodes.has(id)))
+      scenario.edges = new Set([].concat(removeEdges).filter((id) => edges.has(id)))
+      scenario.mitigated = new Set([].concat(mitigate).map(String))
+      scenarioSummary = scenarioActive() ? summarize() : null
+      apply()
+      return scenarioSummary
+    },
+
+    /** Simple paths from source to target under the scenario, within the library's limits. */
+    findPaths(source, target, options = {}) {
+      return pathsBetween(source, target, options)
+    },
+
     /** Highlight a path given as node ids (null clears). */
     showPath(ids) {
       const path = (ids || []).filter((id) => nodes.has(id))
@@ -809,7 +951,7 @@ export function attach(svg, model, options = {}) {
       apply()
     },
 
-    /** Clear search, filters, neighbour focus, path and overlay (selection and folding are kept). */
+    /** Clear search, filters, neighbour focus, path and overlay (selection, folding and the what-if scenario are kept). */
     reset() {
       view.query = ''
       view.filters = {}
@@ -851,8 +993,8 @@ export function attach(svg, model, options = {}) {
       }
       mark(selected, 'usv-selected', false)
       mark(hovered, 'usv-hover', false)
-      for (const el of svg.querySelectorAll('.usv-dim, .usv-hl, .usv-hidden')) {
-        el.classList.remove('usv-dim', 'usv-hl', 'usv-hidden')
+      for (const el of svg.querySelectorAll('.usv-dim, .usv-hl, .usv-hidden, .usv-removed')) {
+        el.classList.remove('usv-dim', 'usv-hl', 'usv-hidden', 'usv-removed')
       }
       svg.classList.remove('usv-interactive', 'usv-has-selection', 'usv-filtered')
       for (const g of runtime) g.remove()
