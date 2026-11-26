@@ -53,16 +53,16 @@ const MODEL = {
 let parts
 let ctl
 
-function mount(hash = '') {
+function mount(hash = '', { svg = SVG, model = MODEL } = {}) {
   history.replaceState(null, '', `/${hash}`)
-  document.body.innerHTML = `<div id="bar"></div><div id="view"><div id="stage">${SVG}</div></div><aside id="details" hidden></aside><div id="tip" hidden></div>`
+  document.body.innerHTML = `<div id="bar"></div><div id="view"><div id="stage">${svg}</div></div><aside id="details" hidden></aside><div id="tip" hidden></div>`
   parts = {
     stage: document.getElementById('stage'),
     viewport: document.getElementById('view'),
     bar: document.getElementById('bar'),
     details: document.getElementById('details'),
     tip: document.getElementById('tip'),
-    model: MODEL
+    model
   }
   ctl = mountPage(parts)
 }
@@ -151,5 +151,30 @@ describe('deep links', () => {
     mount('#node=B&path=R,A,B')
     expect(ctl.selected).toEqual({ type: 'node', id: 'B' })
     expect(ctl.state().path).toEqual(['R', 'A', 'B'])
+  })
+})
+
+describe('reachability [IV7.3]', () => {
+  const graph = {
+    svg: SVG.replace('usv-attacktrees', 'usv-dependencygraph').replace('data-usv-module="attacktrees"', 'data-usv-module="dependencygraph"'),
+    model: { ...MODEL, module: 'dependencygraph' }
+  }
+  const buttons = () => [...parts.details.querySelectorAll('button')].map((b) => b.textContent)
+
+  it('offers both directions where there are links, and shows a summary', () => {
+    mount('', graph)
+    ctl.select({ type: 'node', id: 'A' })
+    expect(buttons()).toEqual(expect.arrayContaining(['Reaches →', '← Reached from']))
+    ;[...parts.details.querySelectorAll('button')].find((b) => b.textContent === '← Reached from').click()
+    expect(ctl.state().reach).toMatchObject({ id: 'A', direction: 'in', hops: { A: 0, R: 1 } })
+    expect(parts.bar.textContent).toContain('Can reach Phish: 1 node')
+    ctl.select({ type: 'node', id: 'B' })
+    expect(buttons()).not.toContain('Reaches →') // a leaf leads nowhere
+  })
+
+  it('is not offered on attack trees, which fold instead', () => {
+    mount()
+    ctl.select({ type: 'node', id: 'A' })
+    expect(buttons()).not.toContain('Reaches →')
   })
 })

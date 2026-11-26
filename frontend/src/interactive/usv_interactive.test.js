@@ -337,6 +337,7 @@ group('views', () => {
       focus: null,
       depth: 1,
       path: null,
+      reach: null,
       overlay: null,
       collapsed: [],
       badges: {},
@@ -603,5 +604,83 @@ group('linkify', () => {
     expect(linkify('plain text')).toEqual([{ text: 'plain text' }])
     expect(linkify('')).toEqual([{ text: '' }])
     expect(linkify('build T1234x')).toEqual([{ text: 'build T1234x' }])
+  })
+})
+
+// internet -> web -> exploit -> priv; priv => web (implied, undrawn) -> db
+const REACH_SVG = `
+<svg xmlns="http://www.w3.org/2000/svg" class="usv-svg usv-attackgraphs" data-usv-engine="svg" data-usv-module="attackgraphs">
+  <g class="usv-edge" data-from="internet" data-to="web"><path d="M0 0"/></g>
+  <g class="usv-edge" data-from="web" data-to="exploit"><path d="M0 0"/></g>
+  <g class="usv-edge" data-from="exploit" data-to="priv"><path d="M0 0"/></g>
+  <g class="usv-edge" data-from="app" data-to="db"><path d="M0 0"/></g>
+  <g class="usv-node" data-node-id="internet" data-label="Internet" data-kind="host"><rect/></g>
+  <g class="usv-node" data-node-id="web" data-label="Web" data-kind="host"><rect/></g>
+  <g class="usv-node" data-node-id="exploit" data-label="RCE" data-kind="exploit"><rect/></g>
+  <g class="usv-node" data-node-id="priv" data-label="Root" data-kind="privilege"><rect/></g>
+  <g class="usv-node" data-node-id="app" data-label="App" data-kind="host"><rect/></g>
+  <g class="usv-node" data-node-id="db" data-label="DB" data-kind="host"><rect/></g>
+</svg>`
+
+const REACH_MODEL = {
+  version: MODEL_VERSION,
+  module: 'attackgraphs',
+  title: 'Reach',
+  nodes: Object.fromEntries(['internet', 'web', 'exploit', 'priv', 'app', 'db'].map((id) => [id, { label: id, kind: 'host' }])),
+  edges: [
+    { id: 'internet>web#0', from: 'internet', to: 'web', kind: 'network' },
+    { id: 'web>exploit#0', from: 'web', to: 'exploit', kind: 'exploit' },
+    { id: 'exploit>priv#0', from: 'exploit', to: 'priv', kind: 'exploit' },
+    { id: 'app>db#0', from: 'app', to: 'db', kind: 'network' }
+  ],
+  groups: {},
+  facets: {},
+  views: { implied: [['priv', 'app'], ['priv', 'ghost']] }
+}
+
+const classed = (cls) => [...svg.querySelectorAll(`.${cls}`)].map((el) => el.getAttribute('data-node-id') || `${el.getAttribute('data-from')}>${el.getAttribute('data-to')}`)
+
+group('reachability', () => {
+  beforeEach(() => {
+    document.body.innerHTML = REACH_SVG
+    svg = document.querySelector('svg')
+    ctl = attach(svg, REACH_MODEL)
+  })
+
+  it('follows edges in their direction, and implied links, with hop counts', () => {
+    const hops = ctl.reach('internet')
+    expect(hops).toEqual({ internet: 0, web: 1, exploit: 2, priv: 3, app: 4, db: 5 })
+    expect(ctl.state().badges).toEqual({ web: '1', exploit: '2', priv: '3', app: '4', db: '5' })
+    expect(ctl.state().reach).toMatchObject({ id: 'internet', direction: 'out', hops })
+    expect(classed('usv-dim')).toEqual([])
+    expect(classed('usv-hl')).toEqual(expect.arrayContaining(['internet>web', 'app>db', 'db']))
+  })
+
+  it('searches against the direction for "can reach", and stops at a depth', () => {
+    expect(ctl.reach('db', { direction: 'in' })).toEqual({ db: 0, app: 1, priv: 2, exploit: 3, web: 4, internet: 5 })
+    expect(ctl.reach('web', { depth: 2 })).toEqual({ web: 0, exploit: 1, priv: 2 })
+    expect(classed('usv-dim')).toEqual(expect.arrayContaining(['internet', 'app', 'db', 'internet>web', 'app>db']))
+    expect(classed('usv-dim')).not.toContain('web>exploit')
+  })
+
+  it('reports whether a node has anywhere to go; other views and reset clear it', () => {
+    expect(ctl.canReach('priv')).toBe(true) // only through the implied link
+    expect(ctl.canReach('db')).toBe(false)
+    expect(ctl.canReach('internet', 'in')).toBe(false)
+    expect(ctl.reach('nope')).toEqual({})
+    ctl.reach('web')
+    ctl.neighbours('db')
+    expect(ctl.state().reach).toBeNull()
+    ctl.reach('web')
+    ctl.search('db')
+    expect(ctl.state().reach).toBeNull()
+    ctl.reach('web')
+    ctl.reset()
+    expect(ctl.state().reach).toBeNull()
+    expect(ctl.state().badges).toEqual({})
+  })
+
+  it('does not offer the implied links as an overlay', () => {
+    expect(ctl.overlays().map((o) => o.name)).not.toContain('implied')
   })
 })

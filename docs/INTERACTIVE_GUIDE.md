@@ -40,6 +40,7 @@ here):
 | Search | Type in the search box (or press `/`). Matches are highlighted, the rest dims. **Enter** / **Shift+Enter** step through matches and centre each one. |
 | Filters | **Filters** shows one row of chips per dimension: kind, severity, group (trust boundary, zone, phase, layer...) and the module's own (zone, coverage, lane, role, STRIDE...). Chips in one row are OR'd; rows are AND'd. A group includes its nested groups. |
 | Neighbours | In the details panel: **Neighbours** (1 hop) or **2 hops**. |
+| Reachability | In the details panel: **Reaches →** shows everything the node leads to, **← Reached from** everything that leads to it, following the connections in their direction, with the number of hops on each node. Attack graphs also follow the links their path search uses without drawing them (a privilege on a host leads to that host). Not offered on attack trees, which fold instead. |
 | Overlays | **View** opens a row per overlay the module offers (see below), the response metrics and folding; one overlay at a time. |
 | Attack paths | Attack graphs, under **Paths**: pick a source and a target. Precomputed pairs show at once; any other pair is asked of the API. **‹ ›** step through paths; the summary shows the steps and the CVSS sum. |
 | Folding | Attack trees: **Fold** depth 1 / 2 / 3, **Expand all**, or **Collapse** / **Expand** in a node's details. Folded nodes show `+N`. |
@@ -83,7 +84,7 @@ That can be more than the picture shows. For sharing outside the team use
 address bar, so the URL can be copied.
 
 `format=html` without the SVG engine is an error (HTTP 400 in the API), as is
-`html` for Binary Visualization, Custom diagrams and drift pictures.
+`html` for Binary Visualization and Custom diagrams.
 
 ## What each module offers
 

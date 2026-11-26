@@ -327,14 +327,17 @@ export function mountPage({ stage, viewport, bar, details, tip, model }) {
       if (!chip.dataset.key) chip.textContent = on ? 'On' : 'Off'
     }
     const label = (id) => (model && model.nodes[id] && model.nodes[id].label) || id
+    const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
     const mode = state.path
       ? `Path: ${state.path.length - 1} steps`
-      : state.focus
-        ? `Neighbours of ${label(state.focus)}`
-        : ''
+      : state.reach
+        ? `${state.reach.direction === 'in' ? 'Can reach' : 'Reachable from'} ${label(state.reach.id)}: ${plural(Object.keys(state.reach.hops).length - 1, 'node')}`
+        : state.focus
+          ? `Neighbours of ${label(state.focus)}`
+          : ''
     modeChip.textContent = mode
     modeChip.hidden = !mode
-    clearBtn.hidden = !(state.query || n || state.focus || state.path || state.overlay)
+    clearBtn.hidden = !(state.query || n || state.focus || state.reach || state.path || state.overlay)
   }
 
   // ------------------------------------------------------- details / tooltip
@@ -356,6 +359,9 @@ export function mountPage({ stage, viewport, bar, details, tip, model }) {
     if (info.type === 'node') {
       const actions = el('div', 'chips')
       actions.append(button('Neighbours', () => ctl.neighbours(info.id)), button('2 hops', () => ctl.neighbours(info.id, { depth: 2 })))
+      // Reachability is for directed graphs; attack trees fold instead
+      if (!isTree && ctl.canReach(info.id, 'out')) actions.append(button('Reaches →', () => ctl.reach(info.id)))
+      if (!isTree && ctl.canReach(info.id, 'in')) actions.append(button('← Reached from', () => ctl.reach(info.id, { direction: 'in' })))
       if (isTree && ctl.canCollapse(info.id)) {
         actions.append(button(ctl.state().collapsed.includes(info.id) ? 'Expand' : 'Collapse', () => {
           ctl.toggleCollapse(info.id)

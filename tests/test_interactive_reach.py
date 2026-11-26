@@ -1,0 +1,100 @@
+#
+# VULNEX -Universal Security Visualization Library-
+#
+# File: test_interactive_reach.py
+# Author: Simon Roses Femerling
+# Created: 2026-11-26
+# Last Modified: 2026-11-26
+# Version: 0.7.0
+# License: Apache-2.0
+# Copyright (c) 2026 VULNEX. All rights reserved.
+# https://www.vulnex.com
+#
+
+"""Reachability in the browser follows the library's own graph.
+
+``reach()`` in usv_interactive.js searches the model's directed edges plus
+``views.implied`` (links the path search follows but the picture does not
+draw). Here the same search over the model must give what the library's
+adjacency gives, from every node of every attack-graph and
+privilege-gradient template; a collapsed group's members are its summary
+node, as drawn.
+"""
+
+from collections import deque
+from pathlib import Path
+
+import pytest
+
+from usecvislib import AttackGraphs, PrivilegeGradient
+from usecvislib.grouping import SUMMARY_PREFIX
+from usecvislib.utils import sanitize_node_id
+
+TEMPLATES = Path(__file__).resolve().parent.parent / "templates"
+CASES = [(AttackGraphs, p) for p in sorted((TEMPLATES / "attack-graphs").iterdir())] + [
+    (PrivilegeGradient, p) for p in sorted((TEMPLATES / "privilege-gradient").iterdir())
+]
+
+
+def _reach(adjacency, start):
+    """Hops from start to every node it reaches (the browser's breadth-first search)."""
+    hops = {start: 0}
+    queue = deque([start])
+    while queue:
+        current = queue.popleft()
+        for nxt in sorted(adjacency.get(current, ())):
+            if nxt not in hops:
+                hops[nxt] = hops[current] + 1
+                queue.append(nxt)
+    return hops
+
+
+def _model_adjacency(model):
+    adjacency = {}
+    for a, b in [(e["from"], e["to"]) for e in model["edges"]] + [tuple(p) for p in model["views"].get("implied", [])]:
+        adjacency.setdefault(a, set()).add(b)
+    return adjacency
+
+
+def _library_adjacency(viz, model):
+    """The library's adjacency with collapsed members mapped to their summary node."""
+    summary = {}
+    if isinstance(viz, PrivilegeGradient):
+        for gid, info in viz.render_view().groups.items():
+            if info.collapsed:
+                summary.update(
+                    {m: sanitize_node_id(SUMMARY_PREFIX + gid) for m in info.members if m not in model["nodes"]}
+                )
+    adjacency = {}
+    for a, targets in viz._adjacency.items():
+        for b in targets:
+            a2, b2 = summary.get(a, a), summary.get(b, b)
+            if a2 != b2:
+                adjacency.setdefault(a2, set()).add(b2)
+    return adjacency
+
+
+@pytest.mark.parametrize("cls,template", CASES, ids=lambda c: getattr(c, "name", ""))
+def test_model_reach_matches_library(cls, template, tmp_path):
+    viz = cls(str(template), str(tmp_path / "out"), format="svg", render_engine="svg")
+    model = viz.interactive_model()
+    model_adj = _model_adjacency(model)
+    library_adj = _library_adjacency(viz, model)
+    assert model_adj == library_adj
+    for node in model["nodes"]:
+        assert _reach(model_adj, node) == _reach(library_adj, node)
+
+
+def test_implied_links_are_privilege_to_host(tmp_path):
+    viz = AttackGraphs(
+        str(TEMPLATES / "attack-graphs" / "simple_network.tml"),
+        str(tmp_path / "out"),
+        format="svg",
+        render_engine="svg",
+    )
+    model = viz.interactive_model()
+    implied = model["views"]["implied"]
+    assert ["priv_web_root", "webserver"] in implied
+    assert all(model["nodes"][a]["kind"] == "privilege" and model["nodes"][b]["kind"] == "host" for a, b in implied)
+    # Kept in the minimal model, like every view
+    assert viz.interactive_model(details="minimal")["views"]["implied"] == implied

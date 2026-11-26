@@ -19,7 +19,8 @@
   (../interactive/usv_interactive.js) with the picture's interactive model:
   hover tooltips and a details panel for nodes, edges and groups [IV1.7];
   search, filters, neighbour focus and attack paths [IV2.4, IV2.5];
-  module overlays and attack-tree folding [IV3.2-IV3.7].
+  module overlays and attack-tree folding [IV3.2-IV3.7]; reachability
+  with hop counts [IV7.3].
   Without a model (older API) it still selects through the SVG contract.
   Raster formats and Graphviz-engine SVG keep using ZoomableImage.
 -->
@@ -51,6 +52,7 @@
         @filter="onFilter"
         @cycle="onCycle"
         @neighbours="(depth) => focusNeighbours(depth)"
+        @reach="showReach"
         @path="onPath"
         @reset="onReset"
       />
@@ -109,6 +111,8 @@
         :details="details"
         @close="clearSelection"
         @neighbours="(depth) => focusNeighbours(depth)"
+        @reach="showReach"
+        :reach="reachable"
         @navigate="navigateTo"
         :can-fold="canFold && details.type === 'node' && !!controllerRef && controllerRef.canCollapse(details.id)"
         :folded="viewState && viewState.collapsed.includes(details.id)"
@@ -302,6 +306,20 @@ function focusNeighbours(depth) {
   if (!controller) return
   const selected = controller.selected
   controller.neighbours(depth && selected && selected.type === 'node' ? selected.id : null, { depth: depth || 1 })
+}
+
+// Reachability is for directed graphs; attack trees fold instead
+const reachable = computed(() => {
+  const d = details.value
+  const c = controllerRef.value
+  if (!c || !d || d.type !== 'node' || canFold.value) return { out: false, in: false }
+  return { out: c.canReach(d.id, 'out'), in: c.canReach(d.id, 'in') }
+})
+
+function showReach(direction) {
+  if (!controller) return
+  const selected = controller.selected
+  controller.reach(direction && selected && selected.type === 'node' ? selected.id : null, { direction: direction || 'out' })
 }
 
 function onPath(ids) {
