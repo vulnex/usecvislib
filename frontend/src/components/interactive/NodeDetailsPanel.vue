@@ -53,6 +53,20 @@
       <button v-if="canFold" class="action-btn" @click="$emit('toggle-fold')">{{ folded ? 'Expand' : 'Collapse' }}</button>
     </div>
 
+    <!-- What-if: take this element out of the scenario's picture [IV7.5] -->
+    <div v-if="whatIf && (whatIf.label || whatIf.state)" class="actions">
+      <button
+        v-if="whatIf.label"
+        class="action-btn"
+        :class="{ 'whatif-on': whatIf.state === 'removed' }"
+        title="What if: recompute attack paths and reachability without it"
+        @click="$emit('what-if')"
+      >
+        {{ whatIf.state === 'removed' ? `Undo: ${whatIf.label}` : whatIf.label }}
+      </button>
+      <span v-if="whatIf.state === 'dependent'" class="chip chip-muted">Out: needs a removed element</span>
+    </div>
+
     <p v-if="details.type === 'edge'" class="edge-ends">
       <button class="ref" @click="$emit('navigate', { type: 'node', id: details.fromId })">{{ details.from }}</button>
       →
@@ -120,9 +134,10 @@ const props = defineProps({
   canFocus: { type: Boolean, default: true },
   canFold: { type: Boolean, default: false },
   folded: { type: Boolean, default: false },
-  reach: { type: Object, default: () => ({ out: false, in: false }) } // directions reach() can follow
+  reach: { type: Object, default: () => ({ out: false, in: false }) }, // directions reach() can follow
+  whatIf: { type: Object, default: null } // {label, state} from whatIfAction() / whatIfState()
 })
-defineEmits(['close', 'neighbours', 'reach', 'toggle-fold', 'navigate'])
+defineEmits(['close', 'neighbours', 'reach', 'what-if', 'toggle-fold', 'navigate'])
 
 const refBlocks = computed(() =>
   [
@@ -224,6 +239,7 @@ const hasDetails = computed(
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.4rem;
   margin: 0.4rem 0;
 }
@@ -236,6 +252,11 @@ const hasDetails = computed(
   color: var(--text-primary);
   cursor: pointer;
   font-size: 0.75rem;
+}
+
+.action-btn.whatif-on {
+  border-color: #dc2626;
+  color: #dc2626;
 }
 
 .edge-ends,

@@ -718,6 +718,9 @@
        "score": 2.0
       }
      ],
+     "entries": [
+      "attacker"
+     ],
      "implied": [
       [
        "priv_web_user",
@@ -739,7 +742,18 @@
        "priv_db_admin",
        "database"
       ]
-     ]
+     ],
+     "requires": {
+      "exploit_db_default": [
+       "vuln_db_default"
+      ],
+      "exploit_sqli": [
+       "vuln_app_sqli"
+      ],
+      "exploit_web_rce": [
+       "vuln_web_rce"
+      ]
+     }
     }
    },
    "remove": [
@@ -1950,6 +1964,10 @@
        "score": 3.0
       }
      ],
+     "entries": [
+      "attacker",
+      "priv_domain_user"
+     ],
      "implied": [
       [
        "priv_web_shell",
@@ -1979,7 +1997,27 @@
        "priv_db_admin",
        "dbserver"
       ]
-     ]
+     ],
+     "requires": {
+      "exploit_db_misconfig": [
+       "vuln_db_misconfig"
+      ],
+      "exploit_eternalblue": [
+       "vuln_eternalblue"
+      ],
+      "exploit_phishing": [
+       "vuln_phishing"
+      ],
+      "exploit_sqli": [
+       "vuln_sqli"
+      ],
+      "exploit_web_rce": [
+       "vuln_rce_web"
+      ],
+      "exploit_zerologon": [
+       "vuln_zerologon"
+      ]
+     }
     }
    },
    "remove": [

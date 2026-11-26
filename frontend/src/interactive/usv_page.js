@@ -301,6 +301,37 @@ export function mountPage({ stage, viewport, bar, details, tip, model }) {
   }
   pathLine.hidden = true
   pathsBtn.hidden = !pairs.length
+
+  // What-if scenario: what it changes and its effect before -> after [IV7.5]
+  const scenarioLine = el('div', 'line scenario')
+  scenarioLine.hidden = true
+  bar.append(scenarioLine)
+  function renderScenario(whatIf) {
+    scenarioLine.replaceChildren()
+    scenarioLine.hidden = !whatIf
+    if (!whatIf) return
+    const label = (id) => (model && model.nodes[id] && model.nodes[id].label) || id
+    const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
+    const changes = [
+      whatIf.removeNodes.length ? `${plural(whatIf.removeNodes.length, 'element')} removed` : '',
+      whatIf.alsoRemoved.length ? `${whatIf.alsoRemoved.length} with them` : '',
+      whatIf.removeEdges.length ? `${plural(whatIf.removeEdges.length, 'connection')} blocked` : '',
+      whatIf.mitigate.length ? `${plural(whatIf.mitigate.length, 'threat')} mitigated` : ''
+    ].filter(Boolean)
+    scenarioLine.append(el('span', 'line-title', 'What-if'), el('span', null, changes.join(', ')))
+    const s = whatIf.summary
+    const metric = (text, better) => scenarioLine.append(el('span', better ? 'metric better' : 'metric', text))
+    if (s && s.pairs.total) {
+      metric(`Attack paths ${s.paths.before} → ${s.paths.after}`, s.paths.after < s.paths.before)
+      metric(`Targets reachable ${s.pairs.before} → ${s.pairs.after} of ${s.pairs.total}`, s.pairs.after < s.pairs.before)
+    }
+    if (s && s.entries.length) metric(`Reachable from entry points ${s.reachable.before} → ${s.reachable.after}`, s.reachable.after < s.reachable.before)
+    if (s && s.closed.length) scenarioLine.append(el('span', 'muted', `Cut off: ${s.closed.map(([a, b]) => `${label(a)} → ${label(b)}`).join(', ')}`))
+    scenarioLine.append(button('Reset', () => {
+      ctl.whatIf(null)
+      renderDetails(ctl.selected)
+    }))
+  }
   function step(d) {
     pathIndex = Math.min(paths.length - 1, Math.max(0, pathIndex + d))
     renderPath()
@@ -338,6 +369,7 @@ export function mountPage({ stage, viewport, bar, details, tip, model }) {
     modeChip.textContent = mode
     modeChip.hidden = !mode
     clearBtn.hidden = !(state.query || n || state.focus || state.reach || state.path || state.overlay)
+    renderScenario(state.whatIf)
   }
 
   // ------------------------------------------------------- details / tooltip
@@ -369,6 +401,20 @@ export function mountPage({ stage, viewport, bar, details, tip, model }) {
         }))
       }
       details.append(actions)
+    }
+    // What-if: take the element out of the scenario's picture
+    const action = ctl.whatIfAction(selected)
+    const inScenario = ctl.whatIfState(selected)
+    if (action || inScenario) {
+      const whatIf = el('div', 'chips')
+      if (action) {
+        whatIf.append(button(inScenario === 'removed' ? `Undo: ${action}` : action, () => {
+          ctl.toggleWhatIf(selected)
+          renderDetails(ctl.selected)
+        }, inScenario === 'removed' ? 'btn whatif-on' : 'btn'))
+      }
+      if (inScenario === 'dependent') whatIf.append(el('span', 'tag', 'Out: needs a removed element'))
+      details.append(whatIf)
     }
     if (info.type === 'edge') {
       const ends = el('p', 'muted')

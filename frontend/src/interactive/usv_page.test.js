@@ -178,3 +178,25 @@ describe('reachability [IV7.3]', () => {
     expect(buttons()).not.toContain('Reaches →')
   })
 })
+
+describe('what-if [IV7.5]', () => {
+  it('marks a vulnerability patched from the details, shows the effect, and resets', async () => {
+    const { default: fixture } = await import('./fixtures/attack_paths.json')
+    const c = fixture.cases[0]
+    mount('', { svg: c.svg, model: c.model })
+    const vuln = c.model.views.requires[c.remove[0]][0]
+    ctl.select({ type: 'node', id: vuln })
+    const patch = [...parts.details.querySelectorAll('button')].find((b) => b.textContent === 'Mark patched')
+    patch.click()
+    const line = parts.bar.querySelector('.scenario')
+    expect(line.hidden).toBe(false)
+    expect(line.textContent).toContain('1 element removed, 1 with them')
+    expect(line.textContent).toMatch(/Attack paths \d+ → 0/)
+    expect([...parts.details.querySelectorAll('button')].some((b) => b.textContent === 'Undo: Mark patched')).toBe(true)
+    ctl.select({ type: 'node', id: c.remove[0] })
+    expect(parts.details.textContent).toContain('Out: needs a removed element')
+    ;[...line.querySelectorAll('button')].find((b) => b.textContent === 'Reset').click()
+    expect(ctl.state().whatIf).toBeNull()
+    expect(line.hidden).toBe(true)
+  })
+})
