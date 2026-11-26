@@ -10,7 +10,7 @@
  * Copyright (c) 2026 VULNEX. All rights reserved.
  * https://www.vulnex.com
  *
- * Interaction core for SVG-engine pictures [IV1.1, IV1.2, IV2.1-IV2.3, IV3.1, IV3.3, IV5.1].
+ * Interaction core for SVG-engine pictures [IV1.1, IV1.2, IV2.1-IV2.3, IV3.1, IV3.3, IV5.1, IV6.4, IV6.5].
  *
  * One framework-free ES module shared by the web UI and the interactive
  * HTML export. Canonical copy: src/usecvislib/svgengine/static/ (package
@@ -804,8 +804,25 @@ export function describe(model, r) {
   if (!entry) return null
 
   const label = (id) => (model.nodes[id] && model.nodes[id].label) || id
+  const link = (id) => ({ id, label: label(id) })
   let title = entry.label || r.id
   if (r.type === 'edge' && !entry.label) title = `${label(entry.from)} → ${label(entry.to)}`
+
+  // Cross-references the UI can follow: a node's neighbours, its group, a group's members
+  const connections = { to: [], from: [] }
+  if (r.type === 'node') {
+    const seen = { to: new Set(), from: new Set() }
+    for (const e of model.edges) {
+      if (e.from === r.id && e.to !== r.id && !seen.to.has(e.to)) {
+        seen.to.add(e.to)
+        connections.to.push(link(e.to))
+      }
+      if (e.to === r.id && e.from !== r.id && !seen.from.has(e.from)) {
+        seen.from.add(e.from)
+        connections.from.push(link(e.from))
+      }
+    }
+  }
   return {
     type: r.type,
     id: r.id,
@@ -821,8 +838,44 @@ export function describe(model, r) {
     facets: { ...(entry.facets || {}) },
     from: r.type === 'edge' ? label(entry.from) : null,
     to: r.type === 'edge' ? label(entry.to) : null,
-    members: r.type === 'group' ? (entry.members || []).length : null
+    members: r.type === 'group' ? (entry.members || []).length : null,
+    // ids to follow (select + centre)
+    fromId: r.type === 'edge' ? entry.from : null,
+    toId: r.type === 'edge' ? entry.to : null,
+    groupId: entry.group || null,
+    memberList: r.type === 'group' ? (entry.members || []).map(link) : [],
+    connections
   }
+}
+
+// Security identifiers in text, linked to their reference pages (ATLAS before ATT&CK: AML.T0051 is not T0051)
+const REF_PATTERN = /\b(AML\.T\d{4}(?:\.\d{3})?)|\b(CVE-\d{4}-\d{4,})\b|\b(CWE-\d+)\b|\b(T\d{4}(?:\.\d{3})?)\b/g
+
+function refUrl(atlas, cve, cwe, attack) {
+  if (atlas) return `https://atlas.mitre.org/techniques/${atlas}`
+  if (cve) return `https://nvd.nist.gov/vuln/detail/${cve}`
+  if (cwe) return `https://cwe.mitre.org/data/definitions/${cwe.slice(4)}.html`
+  const [technique, sub] = attack.split('.')
+  return `https://attack.mitre.org/techniques/${technique}/${sub ? `${sub}/` : ''}`
+}
+
+/**
+ * Split text into parts, linking CVE, CWE, MITRE ATT&CK and ATLAS identifiers.
+ * The UI sets each part as text (an <a> for linked ones): nothing is parsed as HTML.
+ *
+ * @returns {{text: string, href?: string}[]}
+ */
+export function linkify(text) {
+  const value = String(text)
+  const parts = []
+  let last = 0
+  for (const match of value.matchAll(REF_PATTERN)) {
+    if (match.index > last) parts.push({ text: value.slice(last, match.index) })
+    parts.push({ text: match[0], href: refUrl(match[1], match[2], match[3], match[4]) })
+    last = match.index + match[0].length
+  }
+  if (last < value.length || !parts.length) parts.push({ text: value.slice(last) })
+  return parts
 }
 
 /** http(s) links only: anything else (javascript:, data:, relative) is shown as text. */

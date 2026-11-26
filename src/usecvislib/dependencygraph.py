@@ -422,6 +422,10 @@ class DependencyGraph(VisualizationBase):
             self.logger.error(f"Failed to render graph to {outputfile}: {e}")
             raise DependencyGraphError(f"Failed to render graph: {e}") from e
 
+    def _model_extras(self) -> list[tuple[Any, dict, frozenset]]:
+        known = frozenset({"group", "sloc", "external"})
+        return [(i, e, known) for i, e in self._modules.items() if isinstance(e, dict)]
+
     def _node_ids(self) -> list[tuple[Any, str]]:
         return [(mod_id, "module") for mod_id in self._modules]
 

@@ -406,6 +406,10 @@ class AttackTrees(VisualizationBase):
             self.logger.error(f"Failed to render graph to {outputfile}: {e}")
             raise AttackTreeError(f"Failed to render graph: {e}") from e
 
+    def _model_extras(self) -> list[tuple[Any, dict, frozenset]]:
+        known = frozenset({"cvss", "cvss_vector", "gate"})
+        return [(name, attrs, known) for name, attrs in utils.section_items(self.inputdata.get("nodes", {}))]
+
     def _node_ids(self) -> list[tuple[Any, str]]:
         root = self.inputdata.get("tree", {}).get("root")
         ids = [(name, "node") for name in utils.section_ids(self.inputdata.get("nodes", {}))]

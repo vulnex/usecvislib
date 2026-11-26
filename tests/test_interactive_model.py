@@ -187,3 +187,30 @@ class TestInteractiveModelApi:
             AttackTrees(self.TEMPLATE, str(tmp_path / "x")).interactive_model(svg=svg)["nodes"]
             == (at.interactive_model()["nodes"])
         )
+
+
+class TestUsersOwnFields:
+    """Scalar config keys a module doesn't read show as details [IV6.6]."""
+
+    def test_extras(self, model):
+        node = model.node("web_01")
+        node.add_field("OS", "Linux")
+        node.add_extras(
+            {"owner": "SOC team", "ticket_id": "JIRA-123", "os": "Linux", "fillcolor": "#f00", "_layer": "x",
+             "tags": ["a"], "meta": {"k": 1}, "empty": "", "OS": "dup"},
+            known={"os"},
+        )  # fmt: skip
+        assert node.fields == [("OS", "Linux"), ("Owner", "SOC team"), ("Ticket id", "JIRA-123")]
+
+    def test_from_a_module(self, tmp_path):
+        from usecvislib.killchain import KillChain
+
+        cfg = tmp_path / "kc.toml"
+        cfg.write_text(
+            '[killchain]\nname = "K"\nframework = "kill_chain"\n'
+            '[techniques."T1566"]\nname = "Phish"\nphase = "Delivery"\nseverity = "high"\n'
+            'owner = "SOC team"\nfillcolor = "#ff0000"\n'
+        )
+        model = KillChain(str(cfg), str(tmp_path / "o"), format="svg", render_engine="svg").interactive_model()
+        fields = {f["label"]: f["value"] for f in model["nodes"]["T1566"]["fields"]}
+        assert fields["Owner"] == "SOC team" and "Fillcolor" not in fields

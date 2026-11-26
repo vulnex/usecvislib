@@ -291,6 +291,14 @@ class VisualizationBase(ABC, Generic[T]):
         The default adds nothing.
         """
 
+    def _model_extras(self) -> list[tuple[Any, dict, frozenset]]:
+        """``(id, config entry, keys the module reads)`` per element drawn as a node.
+
+        The interactive model shows the entry's other scalar keys (users' own
+        fields such as an owner or a ticket) as details. Default: none.
+        """
+        return []
+
     def _node_ids(self) -> list[tuple[Any, str]]:
         """``(id, kind)`` for every element the module draws as a node.
 

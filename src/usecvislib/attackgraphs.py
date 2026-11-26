@@ -850,6 +850,15 @@ class AttackGraphs(DriftStylingMixin, VisualizationBase):
             self.logger.error(f"Failed to render graph to {outputfile}: {e}")
             raise AttackGraphError(f"Failed to render graph: {e}") from e
 
+    def _model_extras(self) -> list[tuple[Any, dict, frozenset]]:
+        known = frozenset(
+            {"zone", "ip", "os", "group", "cve", "cvss", "cvss_vector", "host", "affected_host", "level", "port",
+             "protocol", "precondition", "postcondition", "vulnerability", "source", "source_count", "inferred",
+             "confidence"}
+        )  # fmt: skip
+        sections = ("hosts", "vulnerabilities", "privileges", "services", "exploits")
+        return [(i, e, known) for s in sections for i, e in utils.section_items(self.inputdata.get(s, {}))]
+
     def _node_ids(self) -> list[tuple[Any, str]]:
         sections = (("hosts", "host"), ("vulnerabilities", "vulnerability"), ("privileges", "privilege"),
                     ("services", "service"), ("exploits", "exploit"))  # fmt: skip

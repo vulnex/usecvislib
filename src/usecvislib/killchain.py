@@ -642,6 +642,13 @@ class KillChain(VisualizationBase):
         utils.ortho_edge_xlabels(self.dot)
         utils.render_graph(self.dot, outputfile)
 
+    def _model_extras(self) -> list[tuple[Any, dict, frozenset]]:
+        known = frozenset(
+            {"phase", "severity", "detected", "mitigated", "detection", "mitigation", "inferred", "confidence",
+             "source", "source_count"}
+        )  # fmt: skip
+        return [(i, e, known) for i, e in utils.section_items(self.inputdata.get("techniques", {}))]
+
     def _node_ids(self) -> list[tuple[Any, str]]:
         return [(tech_id, "technique") for tech_id in self.techniques]
 
