@@ -198,7 +198,7 @@ def _build_scene(viz, theme: dict[str, Any]) -> tuple[Scene, str, str]:
             logger.warning(f"Node '{name}': gate '{gate}' not supported (AND|OR); ignored")
             gate = None
 
-        node_data = {"node-id": utils.sanitize_node_id(name), "label": name}
+        node_data = {"node-id": utils.sanitize_node_id(name), "label": name, "kind": kind}
         if score is not None:
             node_data["cvss"] = str(score)
         if gate:
@@ -242,6 +242,11 @@ def _build_scene(viz, theme: dict[str, Any]) -> tuple[Scene, str, str]:
             )
 
     return scene, root_id, rankdir
+
+
+def _edge_list(edges) -> str:
+    """``data-edges`` value of a shared rail: every edge it carries, as ``src>dst`` ids."""
+    return " ".join(f"{utils.sanitize_node_id(e.src)}>{utils.sanitize_node_id(e.dst)}" for e in edges)
 
 
 def _edge_endpoints(src, dst, horizontal: bool) -> tuple[float, float, float, float]:
@@ -600,7 +605,7 @@ def _paint_edges(
 
         rails.append((lo, hi, bus, {round(c, 2) for c in drop_ends | {src_cross}}))
         verticals.append((src_cross, src_end, trunk_end, default_color))
-        rail_group = shapes.group(["usv-rail"], {"from": plumbed[0][0].src})
+        rail_group = shapes.group(["usv-rail"], {"from": plumbed[0][0].src, "edges": _edge_list(e for e, _ in plumbed)})
         rail_group.append(shapes.edge_path(rail_path(lo, hi, bus, radii[0], radii[1]), default_color, width))
         rail_group.append(shapes.edge_path(line(src_cross, src_end, src_cross, trunk_end), default_color, width))
         canvas.add("edges", rail_group)
@@ -637,7 +642,9 @@ def _paint_edges(
                 radii.append(-r)
 
         rails.append((lo, hi, bus, member_crosses | {round(stem, 2)}))
-        rail_group = shapes.group(["usv-rail", "usv-rail--merge"], {"to": sink.id})
+        rail_group = shapes.group(
+            ["usv-rail", "usv-rail--merge"], {"to": sink.id, "edges": _edge_list(e for e, _ in merge["members"])}
+        )
         rail_group.append(shapes.edge_path(rail_path(lo, hi, bus, radii[0], radii[1]), default_color, width))
         stem_start = bus
         if not stem_on_member and (abs(stem - lo) < 0.01 or abs(stem - hi) < 0.01):

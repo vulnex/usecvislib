@@ -186,6 +186,7 @@ def _event_data(ev) -> dict[str, str]:
     data = {
         "node-id": utils.sanitize_node_id(ev.id),
         "label": ev.title,
+        "kind": "event",
         "severity": ev.severity,
         "lane": ev.lane,
         "timestamp": ev.timestamp.isoformat(),
@@ -259,7 +260,7 @@ def _phase_bands_vertical(
     for ph in viz.phases:
         x0, x1 = x_of(ph.start), x_of(ph.end)
         w = max(x1 - x0, 1.0)
-        g = shapes.group(["usv-group", "usv-phase"], {"group-id": ph.name})
+        g = shapes.group(["usv-group", "usv-phase"], {"group-id": ph.name, "label": ph.name, "kind": "phase"})
         g.append(shapes.band(x0, top, w, bottom - top, ph.color, opacity=alpha))
         ops.groups.append(g)
         _anchored_label(ops.labels, bounds, x0 + w / 2, top - 5, ph.name, size, family, ph.color, "middle")
@@ -524,7 +525,7 @@ def _render_vertical(viz, theme, ops: _Ops, bounds: _Bounds) -> None:
     for ph in viz.phases:
         y0, y1 = y_of(ph.start), y_of(ph.end)
         h = max(y1 - y0, 1.0)
-        g = shapes.group(["usv-group", "usv-phase"], {"group-id": ph.name})
+        g = shapes.group(["usv-group", "usv-phase"], {"group-id": ph.name, "label": ph.name, "kind": "phase"})
         g.append(shapes.band(band_x0, y0, band_x1 - band_x0, h, ph.color, opacity=alpha))
         ops.groups.append(g)
         bounds.rect(band_x0, y0, band_x1 - band_x0, h)
