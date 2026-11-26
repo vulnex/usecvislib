@@ -115,6 +115,8 @@
         @reach="showReach"
         :reach="reachable"
         :what-if="whatIfInfo"
+        :threats="threatList"
+        @mitigate="(id) => controllerRef && controllerRef.toggleMitigated(id)"
         @what-if="controllerRef && controllerRef.toggleWhatIf({ type: details.type, id: details.id })"
         @navigate="navigateTo"
         :can-fold="canFold && details.type === 'node' && !!controllerRef && controllerRef.canCollapse(details.id)"
@@ -327,6 +329,12 @@ const whatIfInfo = computed(() => {
   if (!c || !d || !viewState.value) return null
   const r = { type: d.type, id: d.id }
   return { label: c.whatIfAction(r), state: c.whatIfState(r) }
+})
+
+const threatList = computed(() => {
+  const d = details.value
+  const c = controllerRef.value
+  return c && d && viewState.value ? c.threatsOf({ type: d.type, id: d.id }) : []
 })
 
 function showReach(direction) {

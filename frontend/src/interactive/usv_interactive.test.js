@@ -822,3 +822,54 @@ group('what-if on privilege gradients [IV7.6]', () => {
     expect(summary.inversions).toEqual({ before: 1, after: 0 })
   })
 })
+
+group('what-if on threat models [IV7.7]', () => {
+  const model = {
+    ...REACH_MODEL,
+    module: 'dfd',
+    views: {
+      stride: { S: ['web', 'app'], T: ['web'], R: ['app>db#0'] },
+      threats: [
+        { id: 'S-1', category: 'S', ref: 'web', cvss: 7.5 },
+        { id: 'takeover', category: 'S', ref: 'app' },
+        { id: 'T-1', category: 'T', ref: 'web' },
+        { id: 'R-1', category: 'R', ref: 'app>db#0' },
+        { id: 'ghost', category: 'S', ref: 'nowhere' }
+      ]
+    }
+  }
+
+  beforeEach(() => {
+    document.body.innerHTML = REACH_SVG
+    svg = document.querySelector('svg')
+    ctl = attach(svg, model)
+  })
+
+  it("lists an element's threats and mitigates them one by one", () => {
+    expect(ctl.threatsOf({ type: 'node', id: 'web' })).toEqual([
+      { id: 'S-1', category: 'S', cvss: 7.5, mitigated: false },
+      { id: 'T-1', category: 'T', cvss: null, mitigated: false }
+    ])
+    expect(ctl.overlays().map((o) => o.name)).toEqual(['stride'])
+    const summary = ctl.toggleMitigated('S-1')
+    expect(summary.threats).toEqual({ before: 4, after: 3, byCategory: { S: { before: 2, after: 1 }, T: { before: 1, after: 1 }, R: { before: 1, after: 1 } } })
+    expect(ctl.threatsOf({ type: 'node', id: 'web' })[0].mitigated).toBe(true)
+    expect(ctl.toggleMitigated('nope').threats.after).toBe(3)
+  })
+
+  it('the STRIDE overlay and badges drop what is mitigated', () => {
+    ctl.overlay('stride')
+    expect(ctl.state().badges).toEqual({ web: 'ST', app: 'S' })
+    ctl.toggleMitigated('S-1')
+    ctl.toggleMitigated('takeover')
+    expect(ctl.state().badges).toEqual({ web: 'T' })
+    ctl.overlay('stride', ['S'])
+    expect(classed('usv-hl')).toEqual([])
+    ctl.toggleMitigated('R-1')
+    ctl.overlay('stride', ['R'])
+    expect(classed('usv-hl')).toEqual([])
+    ctl.whatIf(null)
+    ctl.overlay('stride', ['R'])
+    expect(classed('usv-hl')).toEqual(['app>db'])
+  })
+})

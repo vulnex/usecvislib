@@ -28,7 +28,7 @@ from pathlib import Path
 
 import pytest
 
-from usecvislib import AttackGraphs, PrivilegeGradient
+from usecvislib import AttackGraphs, PrivilegeGradient, ThreatModeling
 from usecvislib.grouping import SUMMARY_PREFIX
 from usecvislib.utils import sanitize_node_id
 
@@ -137,3 +137,17 @@ def test_privilege_gradient_entries(tmp_path):
     views = viz.interactive_model(details="minimal")["views"]
     assert views["entries"] == ["ext_user", "attacker"]
     assert views["inversions"]
+
+
+@pytest.mark.parametrize("template", sorted((TEMPLATES / "threat-models").iterdir()), ids=lambda p: p.name)
+def test_threat_views_follow_the_threat_lists(template, tmp_path):
+    """views.threats lists each element's threats in the order of its "Threats" list [IV7.7]."""
+    model = ThreatModeling(str(template), str(tmp_path / "out"), format="svg", render_engine="svg").interactive_model()
+    threats = model["views"]["threats"]
+    assert len({t["id"] for t in threats}) == len(threats)
+    elements = {**model["nodes"], **{e["id"]: e for e in model["edges"]}}
+    for ref, element in elements.items():
+        lines = next((li["items"] for li in element.get("lists", []) if li["label"] == "Threats"), [])
+        assert [t["category"] for t in threats if t["ref"] == ref] == [line.split(" · ")[0] for line in lines]
+    stride = {letter: set(refs) for letter, refs in model["views"]["stride"].items()}
+    assert stride == {letter: {t["ref"] for t in threats if t["category"] == letter} for letter in stride}

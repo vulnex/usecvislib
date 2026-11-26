@@ -1139,14 +1139,26 @@ class ThreatModeling(VisualizationBase):
 
         threats: dict[int, tuple[Any, list[str], list[str]]] = {}
         stride: dict[str, list[str]] = {}
+        # What-if: every threat on a drawn element, in the order of its "Threats"
+        # list (ids, letters and scores only: kept in details="minimal")
+        items: list[dict[str, Any]] = []
+        used: set[str] = set()
         for category, found in self.analyze_stride().items():
             letter = _STRIDE_LETTERS[category]
-            for threat in found:
+            for number, threat in enumerate(found, 1):
                 cvss = threat.get("cvss")
                 line = f"{letter} · {threat.get('threat', '')}" + (f" (CVSS {cvss:.1f})" if cvss else "")
                 for target in targets.get(str(threat.get("element", "")), []):
                     _, lines, mitigations = threats.setdefault(id(target), (target, [], []))
                     lines.append(line)
+                    threat_id = str(threat.get("id") or f"{letter}-{number}")
+                    while threat_id in used:  # a user id that looks like a generated one
+                        threat_id += "'"
+                    used.add(threat_id)
+                    item: dict[str, Any] = {"id": threat_id, "category": letter, "ref": target.id}
+                    if cvss:
+                        item["cvss"] = round(float(cvss), 1)
+                    items.append(item)
                     if threat.get("mitigation") and threat["mitigation"] not in mitigations:
                         mitigations.append(threat["mitigation"])
                     if target.id not in stride.setdefault(letter, []):
@@ -1154,6 +1166,8 @@ class ThreatModeling(VisualizationBase):
         for target, lines, mitigations in threats.values():
             target.add_list("Threats", lines)
             target.add_list("Mitigations", mitigations)
+        if items:
+            model.views["threats"] = items
         if stride:
             model.views["stride"] = {letter: stride[letter] for letter in _STRIDE_LETTERS.values() if letter in stride}
             model.add_facet("stride", model.views["stride"])  # STRIDE order
@@ -1342,6 +1356,7 @@ class ThreatModeling(VisualizationBase):
                     "cvss": score,
                     "cvss_vector": cvss_vector,
                     "user_defined": True,
+                    "id": str(threat_id),
                 }
             )
 
