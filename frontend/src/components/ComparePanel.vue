@@ -112,6 +112,20 @@
         {{ error }}
       </div>
 
+      <!-- Drift picture: the changes drawn, interactive [IV7.2] -->
+      <div v-if="driftMode && diffResult && diffResult.has_changes" class="drift-section">
+        <div class="drift-header">
+          <h3>Drift picture</h3>
+          <label class="drift-option">
+            <input v-model="onlyChanges" type="checkbox" @change="loadDrift" />
+            Only changes and their neighbours
+          </label>
+        </div>
+        <p v-if="driftError" class="error-message">{{ driftError }}</p>
+        <p v-else-if="driftLoading" class="drift-loading">Drawing the drift picture…</p>
+        <InteractiveSvg v-if="drift" :svg-text="drift.svg" :model="drift.model" :export-html="exportDrift" />
+      </div>
+
       <!-- Diff Results -->
       <div v-if="diffResult" class="diff-section">
         <!-- Summary -->
@@ -181,7 +195,15 @@
 
 <script setup>
 import { ref, inject, watch, computed } from 'vue'
-import { compareContents, downloadTextFile, getTimestamp } from '../services/api.js'
+import {
+  compareContents,
+  downloadTextFile,
+  exportDriftHtmlFromContent,
+  getTimestamp,
+  interactiveDriftFromContent
+} from '../services/api.js'
+import { detectTemplateType, TemplateType } from '../utils/template-detector.js'
+import InteractiveSvg from './InteractiveSvg.vue'
 
 // Watch for clean trigger from parent
 const cleanTrigger = inject('cleanTrigger')
@@ -200,6 +222,10 @@ const generateReport = ref(true)
 const loading = ref(false)
 const error = ref(null)
 const diffResult = ref(null)
+const drift = ref(null)
+const driftLoading = ref(false)
+const driftError = ref(null)
+const onlyChanges = ref(false)
 const isDraggingOld = ref(false)
 const isDraggingNew = ref(false)
 const oldFileInput = ref(null)
@@ -344,6 +370,35 @@ function resetPanel() {
   diffResult.value = null
 }
 
+// The drift picture exists for attack graphs and privilege gradients
+const DRIFT_MODES = { [TemplateType.ATTACK_GRAPH]: 'attack_graph', [TemplateType.PRIVILEGE_GRADIENT]: 'privilege_gradient' }
+const driftMode = computed(() => {
+  if (!oldContent.value) return null
+  return DRIFT_MODES[detectTemplateType(oldContent.value, oldFormat.value).type] || null
+})
+
+function driftParams() {
+  return { mode: driftMode.value, show_unchanged: !onlyChanges.value }
+}
+
+async function loadDrift() {
+  if (!driftMode.value) return
+  driftLoading.value = true
+  driftError.value = null
+  try {
+    drift.value = await interactiveDriftFromContent(oldContent.value, newContent.value, oldFormat.value, driftParams())
+  } catch (err) {
+    drift.value = null
+    driftError.value = err.response?.data?.detail || err.message || 'Failed to draw the drift picture'
+  } finally {
+    driftLoading.value = false
+  }
+}
+
+function exportDrift(details = 'full') {
+  return exportDriftHtmlFromContent(oldContent.value, newContent.value, oldFormat.value, driftParams(), details)
+}
+
 async function compareConfigs() {
   if (!canCompare.value) return
 
@@ -360,6 +415,8 @@ async function compareConfigs() {
       [],
       generateReport.value
     )
+    drift.value = null
+    if (diffResult.value.has_changes && driftMode.value) loadDrift()
   } catch (err) {
     error.value = err.response?.data?.detail || err.message || 'Failed to compare files'
   } finally {
@@ -645,5 +702,32 @@ function downloadReport() {
   max-height: 300px;
   overflow-y: auto;
   white-space: pre-wrap;
+}
+.drift-section {
+  margin-bottom: 1.5rem;
+}
+
+.drift-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.drift-header h3 {
+  margin: 0;
+}
+
+.drift-option {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.drift-loading {
+  color: var(--text-secondary);
 }
 </style>
