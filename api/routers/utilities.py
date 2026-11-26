@@ -55,6 +55,7 @@ from ..helpers import (
     get_template_format,
     handle_errors,
     in_worker,
+    reject_html,
     run_sync_with_timeout,
     sanitize_filename_for_log,
     save_upload_file,
@@ -1036,6 +1037,7 @@ async def render_drift(
     "fixed": [...], "changed": [{"from", "to", "type", "old_severity",
     "new_severity", "old_trust_gap", "new_trust_gap"}]}`.
     """
+    reject_html(format, "the drift picture")
     from usecvislib.diffrender import SUPPORTED_TYPES, render_diff, resolve_diff_colors
 
     temps = TempFiles()

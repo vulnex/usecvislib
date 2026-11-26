@@ -40,7 +40,8 @@ def Usage() -> None:
     print("  -i, --ifile <file>      Input file (required)")
     print("                          Supports: .toml, .tml, .json, .yaml, .yml, .mmd")
     print("  -o, --ofile <file>      Output file (required)")
-    print("  -f, --format <format>   Output format: png, pdf, svg, dot (default: png)")
+    print("  -f, --format <format>   Output format: png, pdf, svg, dot (default: png);")
+    print("                          html: interactive page (needs --render-engine svg)")
     print("  -m, --mode <mode>       Visualization mode:")
     for m in registry.MODULES:
         print(f"                            {m.mode} - {m.label}{' (default)' if m.mode == 0 else ''}")
@@ -68,6 +69,8 @@ def Usage() -> None:
     print("                          Requires -f svg; Graphviz modes only: 0, 1, 3, 6, 7, 8, 12")
     print("")
     print("  --render-engine <eng>   Rendering engine: graphviz (default) or svg")
+    print("  --details <level>       html output: full (default) or minimal (labels, kinds,")
+    print("                          severity and structure only, for sharing)")
     print("                          svg: modern hand-painted output with the mode's sv_* styles (see -s)")
     svg_modes = ", ".join(str(m.mode) for m in registry.svg_modules())
     print(f"                          Supported for modes {svg_modes} (MAESTRO: -v graph view only)")
@@ -119,7 +122,7 @@ def validate_format(format: str) -> bool:
     Returns:
         True if format is valid, False otherwise.
     """
-    return format in ["png", "pdf", "svg", "dot"]
+    return format in ["png", "pdf", "svg", "dot", "html"]
 
 
 _STYLE_CONFIGS = (
@@ -263,6 +266,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     direction = "TB"  # Cloud diagram direction
     shine = False  # Post-process SVG output with shine styling
     render_engine = "graphviz"  # Rendering engine: graphviz or svg
+    details = "full"  # Interactive model detail level for html output
     group_by = None  # Modes 3 / 6: host field (or ip/N) / component field to group by
     collapse = None  # Modes 3 / 6: none | all | auto | comma-separated group ids
     max_nodes = None  # Modes 3 / 6: node target for --collapse auto
@@ -296,6 +300,7 @@ def main(argv: Optional[list[str]] = None) -> int:
                 "direction=",
                 "shine",
                 "render-engine=",
+                "details=",
                 "group-by=",
                 "collapse=",
                 "max-nodes=",
@@ -348,6 +353,8 @@ def main(argv: Optional[list[str]] = None) -> int:
             shine = True
         elif opt == "--render-engine":
             render_engine = arg.lower()
+        elif opt == "--details":
+            details = arg.lower()
         elif opt == "--group-by":
             group_by = arg
         elif opt == "--collapse":
@@ -445,7 +452,7 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     # Validate format (cloud diagrams also write jpg)
     if not (validate_format(format) or (mode == 5 and format == "jpg")):
-        error_exit(f"Invalid format: {format}. Must be png, pdf, svg, or dot.")
+        error_exit(f"Invalid format: {format}. Must be png, pdf, svg, dot, or html.")
     if format == "dot" and (mode in (2, 10) or (mode == 12 and visualization == "heatmap")):
         error_exit("Format 'dot' is Graphviz-only; this visualization is a chart. Use png, pdf or svg.")
 
@@ -467,7 +474,17 @@ def main(argv: Optional[list[str]] = None) -> int:
                 f"Render engine 'svg' currently supports modes {supported} (MAESTRO: graph view only); got mode {mode}."
             )
         if format == "dot":
-            error_exit("Format 'dot' is Graphviz-specific. Use png, pdf, or svg with --render-engine svg.")
+            error_exit("Format 'dot' is Graphviz-specific. Use png, pdf, svg, or html with --render-engine svg.")
+    elif format == "html":
+        error_exit("Format 'html' is the interactive page of an SVG-engine picture: add --render-engine svg.")
+    if details not in ("full", "minimal"):
+        error_exit(f"Invalid --details: {details}. Must be full or minimal.")
+    if details != "full" and format != "html":
+        error_exit("--details applies to -f html only.")
+    # The CLI draws one picture per run: the class default carries --details to it
+    from .base import VisualizationBase
+
+    VisualizationBase.interactive_details = details
 
     # Validate shine (Graphviz SVG post-processing only)
     if shine:

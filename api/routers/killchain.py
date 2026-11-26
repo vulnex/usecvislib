@@ -76,6 +76,10 @@ async def visualize_kill_chain(
         default=RenderEngine.GRAPHVIZ,
         description="Rendering engine: graphviz (default) or svg (modern swimlane, sv_* styles)",
     ),
+    details: DetailLevel = Query(
+        default=DetailLevel.FULL,
+        description="format=html only: full, or minimal (labels, kinds, severity and structure, for sharing)",
+    ),
 ):
     """Generate a kill chain / MITRE ATT&CK visualization from an uploaded file.
 
@@ -94,6 +98,7 @@ async def visualize_kill_chain(
             styleid = ""  # let the engine pick sv_default
 
         kc = KillChain(input_path, output_base, format=format.value, styleid=styleid, render_engine=render_engine.value)
+        kc.interactive_details = details.value  # format=html
         await run_sync_with_timeout(
             kc.build, REQUEST_TIMEOUT_VISUALIZE, "kill chain visualization", on_abandon=temps.cleanup
         )

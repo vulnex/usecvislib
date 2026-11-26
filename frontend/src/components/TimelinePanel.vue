@@ -128,7 +128,7 @@
           <p>PDF generated successfully</p>
           <p class="pdf-hint">Click "Download" to save the PDF file</p>
         </div>
-        <InteractiveSvg v-else-if="svgText" :svg-text="svgText" :model="svgModel" />
+        <InteractiveSvg v-else-if="svgText" :svg-text="svgText" :model="svgModel" :export-html="svgExport" />
         <ZoomableImage v-else :src="imageUrl" alt="Incident Timeline Visualization" />
         <p v-if="renderEngine !== 'svg' && imageUrl && format !== 'pdf'" class="interactive-hint">
           Tip: choose Render Engine <strong>SVG</strong> and Format <strong>SVG</strong> for an interactive view (details on click, search, filters).
@@ -246,6 +246,7 @@ const imageUrl = ref(null)
 const imageBlob = ref(null)
 const svgText = ref(null)
 const svgModel = ref(null)
+const svgExport = ref(null)
 const stats = ref(null)
 const validation = ref(null)
 const isDragging = ref(false)
@@ -367,6 +368,7 @@ function clearResults() {
   imageBlob.value = null
   svgText.value = null
   svgModel.value = null
+  svgExport.value = null
   stats.value = null
   validation.value = null
 }
@@ -400,11 +402,12 @@ async function generateVisualization() {
     const result =
       renderEngine.value === 'svg' && format.value === 'svg'
         ? await loadInteractive('timeline', editorContent.value, fileFormat.value, { style: style.value, mode: mode.value }, fetchPicture)
-        : { blob: await fetchPicture(), svg: null, model: null }
+        : { blob: await fetchPicture(), svg: null, model: null, exportHtml: null }
     imageBlob.value = result.blob
     imageUrl.value = createImageUrl(result.blob)
     svgText.value = result.svg
     svgModel.value = result.model
+    svgExport.value = result.exportHtml
   } catch (err) {
     error.value = err.response?.data?.detail || err.message || 'Failed to generate visualization'
   } finally {

@@ -89,6 +89,10 @@ async def visualize_component_diagram(
         default=RenderEngine.GRAPHVIZ,
         description="Rendering engine: graphviz (default) or svg (modern cards over a Graphviz-computed layout, sv_* styles)",
     ),
+    details: DetailLevel = Query(
+        default=DetailLevel.FULL,
+        description="format=html only: full, or minimal (labels, kinds, severity and structure, for sharing)",
+    ),
 ):
     """
     Generate a component diagram visualization from an uploaded configuration file.
@@ -112,6 +116,7 @@ async def visualize_component_diagram(
         cd = ComponentDiagram(
             input_for_viz, output_base, format=format.value, styleid=styleid, render_engine=render_engine.value
         )
+        cd.interactive_details = details.value  # format=html
         await run_sync_with_timeout(
             cd.BuildComponentDiagram,
             REQUEST_TIMEOUT_VISUALIZE,
@@ -218,6 +223,10 @@ async def visualize_dependency_graph(
         default=RenderEngine.GRAPHVIZ,
         description="Rendering engine: graphviz (default) or svg (modern cards over a Graphviz-computed layout, sv_* styles)",
     ),
+    details: DetailLevel = Query(
+        default=DetailLevel.FULL,
+        description="format=html only: full, or minimal (labels, kinds, severity and structure, for sharing)",
+    ),
 ):
     """
     Generate a dependency graph visualization from an uploaded configuration file.
@@ -242,6 +251,7 @@ async def visualize_dependency_graph(
         dg = DependencyGraph(
             input_for_viz, output_base, format=format.value, styleid=styleid, render_engine=render_engine.value
         )
+        dg.interactive_details = details.value  # format=html
         await run_sync_with_timeout(
             dg.BuildDependencyGraph,
             REQUEST_TIMEOUT_VISUALIZE,

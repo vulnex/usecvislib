@@ -130,7 +130,7 @@
         </div>
         <!-- SVG-engine SVG is inlined (sanitized) for hover/click interactivity;
              Graphviz/Matplotlib output and rasters stay in an <img>. -->
-        <InteractiveSvg v-else-if="svgText" :svg-text="svgText" :model="svgModel" />
+        <InteractiveSvg v-else-if="svgText" :svg-text="svgText" :model="svgModel" :export-html="svgExport" />
         <ZoomableImage v-else :src="imageUrl" alt="MAESTRO Threat Model" />
         <p v-if="renderEngine !== 'svg' && imageUrl && format !== 'pdf'" class="interactive-hint">
           Tip: choose Render Engine <strong>SVG</strong> and Format <strong>SVG</strong> for an interactive view (details on click, search, filters).
@@ -376,6 +376,7 @@ const error = ref(null)
 const imageUrl = ref(null)
 const svgText = ref(null)
 const svgModel = ref(null)
+const svgExport = ref(null)
 
 // SVG-engine (sv_*) presets replace the ma_* list when that engine is chosen;
 // the two are not interchangeable, and SVG only renders the graph view.
@@ -487,6 +488,7 @@ function clearResults() {
   imageBlob.value = null
   svgText.value = null
   svgModel.value = null
+  svgExport.value = null
   stats.value = null
   validation.value = null
   threatList.value = null
@@ -521,11 +523,12 @@ async function generateVisualization() {
     const result =
       renderEngine.value === 'svg' && format.value === 'svg'
         ? await loadInteractive('maestro', editorContent.value, fileFormat.value, { style: style.value }, fetchPicture)
-        : { blob: await fetchPicture(), svg: null, model: null }
+        : { blob: await fetchPicture(), svg: null, model: null, exportHtml: null }
     imageBlob.value = result.blob
     imageUrl.value = createImageUrl(result.blob)
     svgText.value = result.svg
     svgModel.value = result.model
+    svgExport.value = result.exportHtml
   } catch (err) {
     error.value = err.response?.data?.detail || err.message || 'Failed to generate visualization'
   } finally {

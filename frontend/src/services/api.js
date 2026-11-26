@@ -493,6 +493,30 @@ export async function interactiveFromContent(route, content, configFormat = 'tom
 }
 
 /**
+ * Download the interactive HTML page of an SVG-engine picture (/visualize/<route>?format=html).
+ * @param {string} route - Module route (see interactiveFromContent; same names as /visualize)
+ * @param {string} content - Configuration content
+ * @param {string} configFormat - Configuration format
+ * @param {object} params - style and the module's options
+ * @param {string} details - 'full' or 'minimal' (labels, kinds, severity and structure, for sharing)
+ * @returns {Promise<Blob>}
+ */
+export async function exportHtmlFromContent(route, content, configFormat = 'toml', params = {}, details = 'full') {
+  const file = createFileFromContent(content, route.replace(/-/g, '_'), configFormat)
+  const formData = new FormData()
+  formData.append('file', file)
+  const query = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== null && v !== undefined && v !== ''))
+  // MAESTRO: the SVG engine paints the agent graph view
+  if (route === 'maestro') query.view = 'graph'
+  const response = await api.post(`/visualize/${route}`, formData, {
+    params: { ...query, format: 'html', render_engine: 'svg', details },
+    responseType: 'blob',
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
+  return response.data
+}
+
+/**
  * Preview an SVG-engine picture interactively: one /interactive call whose SVG is also the download.
  * Falls back to the plain picture (no model) when the API has no interactive route (404) or the
  * interactive render fails on the server (5xx); client errors (4xx) propagate as usual.
@@ -501,17 +525,19 @@ export async function interactiveFromContent(route, content, configFormat = 'tom
  * @param {string} configFormat - Configuration format
  * @param {object} params - Query options (see interactiveFromContent)
  * @param {() => Promise<Blob>} fallback - The module's visualize call (format=svg, render_engine=svg)
- * @returns {Promise<{blob: Blob, svg: string, model: object|null}>}
+ * @returns {Promise<{blob: Blob, svg: string, model: object|null, exportHtml: Function|null}>}
+ *   exportHtml(details) downloads the interactive page of the same input and options.
  */
 export async function loadInteractive(route, content, configFormat, params, fallback) {
   try {
     const { svg, model } = await interactiveFromContent(route, content, configFormat, params)
-    return { blob: new Blob([svg], { type: 'image/svg+xml' }), svg, model }
+    const exportHtml = (details = 'full') => exportHtmlFromContent(route, content, configFormat, params, details)
+    return { blob: new Blob([svg], { type: 'image/svg+xml' }), svg, model, exportHtml }
   } catch (err) {
     const status = err.response?.status
     if (status !== undefined && status !== 404 && status < 500) throw err
     const blob = await fallback()
-    return { blob, svg: await blob.text(), model: null }
+    return { blob, svg: await blob.text(), model: null, exportHtml: null }
   }
 }
 

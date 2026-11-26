@@ -77,6 +77,10 @@ async def visualize_timeline(
         default=RenderEngine.GRAPHVIZ,
         description="Rendering engine: graphviz (Matplotlib, default) or svg (modern, sv_* styles)",
     ),
+    details: DetailLevel = Query(
+        default=DetailLevel.FULL,
+        description="format=html only: full, or minimal (labels, kinds, severity and structure, for sharing)",
+    ),
 ):
     """Generate an incident timeline visualization from an uploaded file.
 
@@ -102,6 +106,7 @@ async def visualize_timeline(
             mode=mode.value,
             render_engine=render_engine.value,
         )
+        tl.interactive_details = details.value  # format=html
         await run_sync_with_timeout(
             tl.build, REQUEST_TIMEOUT_VISUALIZE, "timeline visualization", on_abandon=temps.cleanup
         )

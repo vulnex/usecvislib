@@ -101,6 +101,10 @@ async def visualize_attack_graph(
     max_nodes: Optional[int] = Query(
         default=None, ge=1, le=10000, description="Node target for collapse=auto (default 300)"
     ),
+    details: DetailLevel = Query(
+        default=DetailLevel.FULL,
+        description="format=html only: full, or minimal (labels, kinds, severity and structure, for sharing)",
+    ),
 ):
     """
     Generate an attack graph visualization from an uploaded configuration file.
@@ -167,6 +171,7 @@ async def visualize_attack_graph(
             collapse=collapse_option(collapse),
             max_nodes=max_nodes,
         )
+        ag.interactive_details = details.value  # format=html
         await run_sync_with_timeout(
             ag.BuildAttackGraph, REQUEST_TIMEOUT_VISUALIZE, "attack graph visualization", on_abandon=temps.cleanup
         )

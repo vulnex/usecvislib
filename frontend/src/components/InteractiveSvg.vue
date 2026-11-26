@@ -38,6 +38,19 @@
       </button>
       <span v-if="!model" class="view-only" title="This API returned no interactive model">view only</span>
       <span v-else-if="!details" class="hint">Click a node or connection for details</span>
+      <span v-if="exportHtml" class="export">
+        <button class="export-btn" :disabled="exporting" title="One offline HTML file with this view" @click="downloadHtml('full')">
+          {{ exporting ? 'Exporting…' : 'Export HTML' }}
+        </button>
+        <button
+          class="export-btn"
+          :disabled="exporting"
+          title="Labels, kinds, severity and structure only: for sharing outside the team"
+          @click="downloadHtml('minimal')"
+        >
+          minimal
+        </button>
+      </span>
     </div>
     <GraphToolbar
       v-if="viewState"
@@ -110,7 +123,8 @@ import PathPicker from './interactive/PathPicker.vue'
 const props = defineProps({
   svgText: { type: String, required: true },
   model: { type: Object, default: null }, // interactive model from /interactive/<module>
-  pathProvider: { type: Function, default: null } // (source, target) => Promise<node-id paths> (attack graphs)
+  pathProvider: { type: Function, default: null }, // (source, target) => Promise<node-id paths> (attack graphs)
+  exportHtml: { type: Function, default: null } // (details) => Promise<Blob>: the interactive HTML page
 })
 
 const emit = defineEmits(['node-click', 'select'])
@@ -136,6 +150,7 @@ const cursor = ref(-1)
 const toolbar = ref(null)
 const pathPicker = ref(null)
 const overlayList = ref([])
+const exporting = ref(false)
 const canFold = ref(false)
 // shallowRef: the template reads controller.canCollapse(), the controller itself isn't reactive state
 const controllerRef = shallowRef(null)
@@ -277,6 +292,23 @@ function onOverlay(name, keys) {
 function onFold(depth) {
   if (depth) controller.collapseToDepth(depth)
   else controller.expandAll()
+}
+
+// The interactive page of this picture, as one offline file
+async function downloadHtml(details) {
+  exporting.value = true
+  try {
+    const blob = await props.exportHtml(details)
+    const name = (props.model && props.model.title ? props.model.title : 'visualization').replace(/[^\w.-]+/g, '_')
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `${name}${details === 'minimal' ? '-minimal' : ''}.html`
+    link.click()
+    URL.revokeObjectURL(url)
+  } finally {
+    exporting.value = false
+  }
 }
 
 function onReset() {
@@ -468,6 +500,26 @@ onBeforeUnmount(detach)
   position: relative;
   flex: 1;
   min-width: 0;
+}
+
+.export {
+  display: inline-flex;
+  gap: 0.25rem;
+  margin-left: 0.5rem;
+}
+
+.export-btn {
+  padding: 0.2rem 0.55rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  background: white;
+  cursor: pointer;
+  font-size: 0.78rem;
+}
+
+.export-btn:disabled {
+  opacity: 0.5;
+  cursor: wait;
 }
 
 .hint,

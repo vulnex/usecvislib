@@ -189,3 +189,48 @@ def test_attack_paths_accepts_drawn_ids(source, target):
     (path,) = response.json()["paths"]
     assert path["path"] == ["internet", "web.01", "db.root"]  # ids as written in the file
     assert path["node_ids"] == ["internet", "web_01", "db_root"]  # ids as drawn / in the interactive model
+
+
+# --------------------------------------------------------------------------
+# format=html on /visualize: the interactive page [IV4.5]
+# --------------------------------------------------------------------------
+
+
+def _visualize(route: str, template: str, **params):
+    path = TEMPLATES / template
+    files = {"file": (path.name, path.read_bytes(), "application/octet-stream")}
+    return client.post(f"/visualize/{route}", files=files, params=params)
+
+
+def test_visualize_html_page():
+    response = _visualize("attack-tree", "attack-trees/insider_threat.tml", format="html", render_engine="svg")
+    assert response.status_code == 200, response.text
+    assert response.headers["content-type"].startswith("text/html")
+    page = response.text
+    assert page.startswith("<!DOCTYPE html>") and 'id="usv-model"' in page and "Content-Security-Policy" in page
+    assert '"fields"' in page
+
+
+def test_visualize_html_minimal():
+    page = _visualize(
+        "kill-chain", "kill-chains/apt_intrusion.tml", format="html", render_engine="svg", details="minimal"
+    ).text
+    assert "details: minimal" in page and '"fields"' not in page
+
+
+@pytest.mark.parametrize("route,template", [(r, t) for r, t, _ in ROUTES])
+def test_visualize_html_needs_the_svg_engine(route, template):
+    response = _visualize(route, template, format="html", render_engine="graphviz")
+    assert response.status_code == 400, response.text
+    assert "render_engine='svg'" in response.json()["detail"]
+
+
+def test_html_rejected_without_an_svg_engine():
+    path = next((TEMPLATES / "custom-diagrams").rglob("*.toml"))
+    files = {"file": (path.name, path.read_bytes(), "application/octet-stream")}
+    response = client.post("/custom-diagrams/visualize", files=files, params={"format": "html"})
+    assert response.status_code == 400 and "no SVG engine" in response.json()["detail"]
+
+
+def test_formats_lists_html():
+    assert "html" in client.get("/formats").json()["formats"]
