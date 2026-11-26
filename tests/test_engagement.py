@@ -1,0 +1,122 @@
+#
+# VULNEX -Universal Security Visualization Library-
+#
+# File: test_engagement.py
+# Author: Simon Roses Femerling
+# Created: 2026-11-26
+# Last Modified: 2026-11-26
+# Version: 0.7.0
+# License: Apache-2.0
+# Copyright (c) 2026 VULNEX. All rights reserved.
+# https://www.vulnex.com
+#
+
+"""Engagement manifests: the pictures of one assessment and what they share [IV7.9]."""
+
+import re
+import shutil
+from pathlib import Path
+
+import pytest
+
+from usecvislib.engagement import Engagement, shared_references
+
+TEMPLATES = Path(__file__).resolve().parent.parent / "templates"
+LOG4SHELL = TEMPLATES / "engagements" / "log4shell_response" / "engagement.toml"
+
+
+def _refs(link):
+    return sorted((r["picture"], r["id"]) for r in link["refs"])
+
+
+class TestBundledEngagement:
+    def test_validates_and_builds(self):
+        engagement = Engagement(LOG4SHELL)
+        assert engagement.validate() == []
+        built = engagement.build()
+        assert built["name"] == "Log4Shell response: payments-svc"
+        assert [p["id"] for p in built["pictures"]] == ["dependencies", "attack_paths", "intrusion"]
+        assert built["pictures"][0]["title"] == "How log4j-core gets in"
+        for picture in built["pictures"]:
+            assert picture["svg"].lstrip().startswith(("<svg", "<?xml"))
+            assert picture["model"]["nodes"]
+
+    def test_links_what_the_pictures_share(self):
+        links = {link["key"]: link for link in Engagement(LOG4SHELL).build()["links"]}
+        assert _refs(links["cve:CVE-2021-44228"]) == [
+            ("attack_paths", "log4shell"),
+            ("dependencies", "log4j-core"),
+            ("intrusion", "T1190"),
+        ]
+        assert _refs(links["attack:T1190"]) == [("attack_paths", "exploit_log4shell"), ("intrusion", "T1190")]
+        assert _refs(links["label:payments-svc"]) == [
+            ("attack_paths", "payments_svc"),
+            ("dependencies", "payments-svc"),
+        ]
+        # Only what two pictures share; edges count by their own text, not the ids they join
+        assert all(len({r["picture"] for r in link["refs"]}) > 1 for link in links.values())
+        assert not any(r["type"] == "edge" for link in links.values() for r in link["refs"])
+
+    def test_minimal_links_labels_and_ids_only(self):
+        links = {link["key"] for link in Engagement(LOG4SHELL).build(details="minimal")["links"]}
+        assert "attack:T1190" in links  # in labels and ids
+        assert "cve:CVE-2021-44228" not in links  # only in fields, which minimal drops
+
+
+def _manifest(tmp_path, text):
+    shutil.copy(TEMPLATES / "attack-graphs" / "simple_network.tml", tmp_path / "net.tml")
+    (tmp_path / "engagement.toml").write_text(text, encoding="utf-8")
+    return Engagement(tmp_path / "engagement.toml")
+
+
+class TestValidation:
+    @pytest.mark.parametrize(
+        "pictures,message",
+        [
+            ("", "lists no pictures"),
+            ('[[pictures]]\nmodule = "attack_graph"\nconfig = "net.tml"', "needs an id"),
+            ('[[pictures]]\nid = "a b"\nmodule = "attack_graph"\nconfig = "net.tml"', "needs an id"),
+            ('[[pictures]]\nid = "a"\nmodule = "binary"\nconfig = "net.tml"', "unknown module 'binary'"),
+            ('[[pictures]]\nid = "a"\nmodule = "attack_graph"', "has no config"),
+            ('[[pictures]]\nid = "a"\nmodule = "attack_graph"\nconfig = "/etc/passwd"', "must be a path relative"),
+            ('[[pictures]]\nid = "a"\nmodule = "attack_graph"\nconfig = "../net.tml"', "outside the manifest's folder"),
+            ('[[pictures]]\nid = "a"\nmodule = "attack_graph"\nconfig = "missing.tml"', "not found"),
+            (
+                '[[pictures]]\nid = "a"\nmodule = "attack_graph"\nconfig = "net.tml"\noptions = { colour = "red" }',
+                "unknown option(s) colour",
+            ),
+        ],
+    )
+    def test_structure(self, tmp_path, pictures, message):
+        engagement = _manifest(tmp_path, f'[engagement]\nname = "E"\n{pictures}\n')
+        errors = engagement.validate()
+        assert any(message in e for e in errors), errors
+        with pytest.raises(ValueError, match=re.escape(message)):
+            engagement.build()
+
+    def test_duplicate_ids(self, tmp_path):
+        picture = '[[pictures]]\nid = "a"\nmodule = "attack_graph"\nconfig = "net.tml"\n'
+        assert any("listed twice" in e for e in _manifest(tmp_path, picture * 2).validate())
+
+    def test_picture_problems_are_named(self, tmp_path):
+        (tmp_path / "broken.tml").write_text('[graph]\nname = "x"\n', encoding="utf-8")
+        engagement = _manifest(tmp_path, '[[pictures]]\nid = "bad"\nmodule = "attack_graph"\nconfig = "broken.tml"\n')
+        errors = engagement.validate()
+        assert errors and all(e.startswith("Picture 'bad': ") for e in errors)
+
+    def test_pictures_keyed_by_id_and_manifest_data(self, tmp_path):
+        engagement = _manifest(tmp_path, '[pictures.net]\nmodule = "attack_graph"\nconfig = "net.tml"\n')
+        assert engagement.validate() == []
+        assert engagement.name == "Engagement"
+        data = Engagement({"pictures": [{"id": "n", "module": "attack_graph", "config": "net.tml"}]}, base_dir=tmp_path)
+        assert [p["id"] for p in data.build(details="minimal")["pictures"]] == ["n"]
+        with pytest.raises(ValueError, match="base_dir"):
+            Engagement({"pictures": []})
+        with pytest.raises(ValueError, match="Invalid details"):
+            data.build(details="all")
+
+
+def test_atlas_ids_are_not_also_attack_ids():
+    model = {"nodes": {"x": {"label": "Prompt injection AML.T0051"}}, "edges": []}
+    links = shared_references([{"id": "a", "model": model}, {"id": "b", "model": model}])
+    assert [link["key"] for link in links] == ["atlas:AML.T0051", "label:prompt injection aml.t0051"]

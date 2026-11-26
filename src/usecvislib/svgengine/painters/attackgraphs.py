@@ -78,15 +78,27 @@ def _build_scene(viz, theme: dict[str, Any]) -> Scene:
     scene = Scene(module=MODULE_SLUG, meta={"name": name})
 
     def add_node(
-        node_id, lines, kind, fill, severity=None, cvss=None, text_color=None, element=None, extra=None, inferred=False
+        node_id,
+        lines,
+        kind,
+        fill,
+        severity=None,
+        cvss=None,
+        text_color=None,
+        element=None,
+        extra=None,
+        inferred=False,
+        label=None,
     ):
+        # The whole label, however many lines it wraps to (summary cards: the first line)
+        label = " ".join(str(label).split()) if label is not None else (lines[0] if lines else str(node_id))
         if text_color is None:
             # white on the amber privilege fill read at ~2:1
             text_color = utils.readable_text_color(fill) or "#ffffff"
         text_w, text_h = metrics.measure_block(lines, font["family"], size)
         node_data = {
             "node-id": utils.sanitize_node_id(node_id),
-            "label": lines[0] if lines else str(node_id),
+            "label": label,
             "kind": kind,
         }
         if severity:
@@ -112,7 +124,7 @@ def _build_scene(viz, theme: dict[str, Any]) -> Scene:
         scene.nodes.append(
             SceneNode(
                 id=node_id,
-                label=lines[0] if lines else str(node_id),
+                label=label,
                 kind="node",
                 lines=lines,
                 width=max(min_w, text_w + 2 * pad_x),
@@ -137,7 +149,7 @@ def _build_scene(viz, theme: dict[str, Any]) -> Scene:
             _add_summary_node(add_node, host_id, mark, view, ag, use_cvss_colors, theme)
             continue
         label = host.get("label", host_id) if isinstance(host, dict) else host_id
-        add_node(host_id, _wrap(label, font, size, max_w), "host", ag["host"], element=host)
+        add_node(host_id, _wrap(label, font, size, max_w), "host", ag["host"], element=host, label=label)
 
     # Vulnerabilities (CVSS-driven fill + severity/cvss badge)
     for vuln_id, vuln in _items(data.get("vulnerabilities", {})):
@@ -161,7 +173,15 @@ def _build_scene(viz, theme: dict[str, Any]) -> Scene:
             if severity in ("low", "none"):
                 text_color = "#000000"
         add_node(
-            vuln_id, lines, "vulnerability", fill, severity=severity, cvss=cvss, text_color=text_color, element=vuln
+            vuln_id,
+            lines,
+            "vulnerability",
+            fill,
+            severity=severity,
+            cvss=cvss,
+            text_color=text_color,
+            element=vuln,
+            label=label,
         )
 
     # Privileges (optional [level] suffix)
@@ -171,7 +191,7 @@ def _build_scene(viz, theme: dict[str, Any]) -> Scene:
         level = priv.get("level") if isinstance(priv, dict) else None
         if level:
             lines.append(f"[{level}]")
-        add_node(priv_id, lines, "privilege", ag["privilege"], element=priv)
+        add_node(priv_id, lines, "privilege", ag["privilege"], element=priv, label=label)
 
     # Services (optional :port suffix)
     for svc_id, svc in _items(data.get("services", {})):
@@ -180,7 +200,7 @@ def _build_scene(viz, theme: dict[str, Any]) -> Scene:
         port = svc.get("port") if isinstance(svc, dict) else None
         if port:
             lines.append(f":{port}")
-        add_node(svc_id, lines, "service", ag["service"], element=svc)
+        add_node(svc_id, lines, "service", ag["service"], element=svc, label=label)
 
     # Exploits
     for exploit_id, exploit in _items(data.get("exploits", {})):
@@ -190,9 +210,20 @@ def _build_scene(viz, theme: dict[str, Any]) -> Scene:
             # A hypothesis: muted fill, dashed outline, "(inferred)" line
             inf = theme["inferred"]
             lines = [*_wrap(label, font, size, max_w), str(inf["marker"])]
-            add_node(exploit_id, lines, "exploit", inf["fill"], text_color=inf["text"], element=exploit, inferred=True)
+            add_node(
+                exploit_id,
+                lines,
+                "exploit",
+                inf["fill"],
+                text_color=inf["text"],
+                element=exploit,
+                inferred=True,
+                label=label,
+            )
         else:
-            add_node(exploit_id, _wrap(label, font, size, max_w), "exploit", ag["exploit"], element=exploit)
+            add_node(
+                exploit_id, _wrap(label, font, size, max_w), "exploit", ag["exploit"], element=exploit, label=label
+            )
 
     if not scene.nodes:
         raise utils.RenderError("Attack graph has no nodes to render")

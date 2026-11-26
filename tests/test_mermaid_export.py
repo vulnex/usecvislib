@@ -33,7 +33,9 @@ FORMATS = {".toml": "toml", ".tml": "toml", ".json": "json", ".yaml": "yaml"}
 ALL = sorted(
     p
     for p in TEMPLATES.rglob("*")
-    if p.suffix in FORMATS and p.name != "binvis_config.toml" and "trends" not in p.relative_to(TEMPLATES).parts
+    if p.suffix in FORMATS
+    and p.name not in ("binvis_config.toml", "engagement.toml")  # engagement manifests list pictures
+    and "trends" not in p.relative_to(TEMPLATES).parts
 )
 
 
