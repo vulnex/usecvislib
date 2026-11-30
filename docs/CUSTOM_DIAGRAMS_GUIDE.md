@@ -81,10 +81,9 @@ The `usecvis` command has no custom-diagram mode: use the Python API above, the 
 
 ```bash
 # Generate visualization
-curl -X POST "http://localhost:8000/visualize/custom-diagram" \
+curl -X POST "http://localhost:8003/custom-diagrams/visualize?format=png&style=cd_default" \
+  -H "X-API-Key: $USECVISLIB_API_KEY" \
   -F "file=@diagram.toml" \
-  -F "format=png" \
-  -F "style=cd_default" \
   --output diagram.png
 ```
 
@@ -588,76 +587,125 @@ class VisualizationResult:
 
 ## REST API
 
+Routes are under `/custom-diagrams/`. With Docker Compose the API listens on `http://localhost:8003` and needs the `X-API-Key` header when authentication is on (the default); a local `uvicorn api.main:app` listens on port 8000. `format` and `style` are query parameters; the configuration is a multipart `file` upload. The full schema is at `/docs`.
+
 ### Endpoints
 
-#### POST `/visualize/custom-diagram`
+#### POST `/custom-diagrams/visualize`
 
 Generate a custom diagram visualization.
 
 **Request:**
-- `file`: Configuration file (TOML/JSON/YAML)
-- `format`: Output format (png, svg, pdf) - default: png
-- `style`: Style preset - default: cd_default
+- `file` (form): configuration file (TOML/JSON/YAML)
+- `format` (query): `png` (default), `svg` or `pdf`
+- `style` (query): style preset, e.g. `cd_dark` (default: the config's `[diagram] style`)
 
-**Response:** Image file (binary)
+**Response:** image file (binary)
 
 ```bash
-curl -X POST "http://localhost:8000/visualize/custom-diagram" \
+curl -X POST "http://localhost:8003/custom-diagrams/visualize?format=png&style=cd_default" \
+  -H "X-API-Key: $USECVISLIB_API_KEY" \
   -F "file=@diagram.toml" \
-  -F "format=png" \
-  -F "style=cd_default" \
   --output diagram.png
 ```
 
-#### POST `/visualize/custom-diagram/content`
+Custom diagrams have no SVG-engine picture, so `format=html` is a 400.
 
-Generate from content string.
-
-**Request Body (JSON):**
-```json
-{
-  "content": "...",
-  "format": "png",
-  "style": "cd_default",
-  "config_format": "toml"
-}
-```
-
-#### POST `/validate/custom-diagram`
+#### POST `/custom-diagrams/validate`
 
 Validate a custom diagram configuration.
 
 **Request:**
-- `file`: Configuration file
+- `file` (form): configuration file
 
 **Response:**
 ```json
 {
   "valid": true,
   "errors": [],
-  "warnings": []
+  "warnings": [],
+  "node_count": 7,
+  "edge_count": 7,
+  "cluster_count": 0
 }
 ```
+
+#### POST `/custom-diagrams/stats`
+
+Statistics for a custom diagram.
+
+**Request:**
+- `file` (form): configuration file
+
+**Response:**
+```json
+{
+  "title": "Flowchart",
+  "total_nodes": 7,
+  "total_edges": 7,
+  "total_clusters": 0,
+  "node_types": { "start": 1, "io": 2, "decision": 1, "process": 2, "end": 1 },
+  "edge_types": { "flow": 5, "yes": 1, "no": 1 },
+  "layout": "hierarchical",
+  "direction": "TB"
+}
+```
+
+#### POST `/custom-diagrams/from-template`
+
+Generate a diagram from a bundled template.
+
+**Query Parameters:**
+- `template_id` (required): a template id from `GET /custom-diagrams/templates`, e.g. `general/flowchart`
+- `format`: `png` (default), `svg` or `pdf`
+- `style`: style preset
+
+**Response:** image file (binary)
+
+```bash
+curl -X POST "http://localhost:8003/custom-diagrams/from-template?template_id=general/flowchart&format=svg" \
+  -H "X-API-Key: $USECVISLIB_API_KEY" \
+  --output flowchart.svg
+```
+
+#### POST `/custom-diagrams/import`
+
+Draw another module's configuration as a custom diagram.
+
+**Request:**
+- `file` (form): the source configuration
+- `source_type` (query, required): `attack_tree`, `attack_graph` or `threat_model`
+- `format`, `style` (query): as for `visualize`
+
+**Response:** image file (binary)
 
 #### GET `/custom-diagrams/shapes`
 
 Get available shapes.
 
 **Query Parameters:**
-- `category`: Filter by category (optional)
+- `category`: filter by category (optional)
 
 **Response:**
 ```json
 {
   "shapes": [
     {
-      "id": "rectangle",
-      "name": "Rectangle",
+      "id": "circle",
+      "name": "Circle",
       "category": "basic",
-      "description": "A standard rectangle shape"
+      "description": "A perfect circle shape",
+      "shape": "circle",
+      "fillcolor": "#FFFFFF",
+      "bordercolor": "#333333",
+      "fontcolor": null,
+      "style": "filled",
+      "tags": [],
+      "custom": false
     }
   ],
-  "categories": ["basic", "security", "network", "flow", "uml", "containers"]
+  "total": 1,
+  "categories": ["basic", "containers", "flow", "network", "security", "uml"]
 }
 ```
 
@@ -672,10 +720,13 @@ Get details for a specific shape.
   "name": "Server",
   "category": "security",
   "description": "A server or computing node",
-  "graphviz": { "shape": "box3d", "style": "filled" },
-  "default_style": { "fillcolor": "#4A90D9", "fontcolor": "white" },
-  "ports": ["n", "s", "e", "w"],
-  "tags": ["infrastructure", "compute"]
+  "shape": "box3d",
+  "fillcolor": "#4A90D9",
+  "bordercolor": null,
+  "fontcolor": "white",
+  "style": "filled",
+  "tags": [],
+  "custom": false
 }
 ```
 
@@ -684,48 +735,41 @@ Get details for a specific shape.
 Get available templates.
 
 **Query Parameters:**
-- `category`: Filter by category (optional)
+- `category`: filter by category (optional)
 
 **Response:**
 ```json
 {
   "templates": [
     {
-      "id": "flowchart",
-      "name": "Flowchart",
-      "category": "general",
-      "description": "Basic flowchart diagram",
-      "path": "general/flowchart.toml"
+      "id": "security/risk-matrix",
+      "name": "Risk Assessment Matrix",
+      "category": "security",
+      "description": "Likelihood vs Impact risk visualization",
+      "filename": "risk-matrix.toml",
+      "node_count": 14,
+      "edge_count": 7
     }
   ],
-  "categories": ["general", "software", "network", "security", "business"]
+  "total": 1,
+  "categories": ["business", "general", "network", "security", "software"]
 }
 ```
 
 #### GET `/custom-diagrams/templates/{template_id}`
 
-Get template content.
+Get a template's content (`template_id` as listed, e.g. `general/flowchart`).
 
 **Response:**
 ```json
 {
-  "id": "flowchart",
-  "name": "Flowchart",
+  "id": "general/flowchart",
   "category": "general",
-  "content": "...",
-  "format": "toml"
+  "name": "flowchart",
+  "format": "toml",
+  "content": "..."
 }
 ```
-
-#### POST `/visualize/custom-diagram/template/{template_id}`
-
-Generate diagram from template.
-
-**Query Parameters:**
-- `format`: Output format (png, svg, pdf)
-- `style`: Style preset
-
-**Response:** Image file (binary)
 
 #### GET `/custom-diagrams/styles`
 
@@ -734,13 +778,9 @@ Get available style presets.
 **Response:**
 ```json
 {
-  "styles": [
-    {
-      "id": "cd_default",
-      "name": "Default",
-      "description": "Default light theme"
-    }
-  ]
+  "styles": ["cd_default", "cd_dark", "cd_light", "..."],
+  "default": "cd_default",
+  "descriptions": { "cd_default": "Default clean style", "...": "..." }
 }
 ```
 
@@ -751,34 +791,9 @@ Get available layout algorithms.
 **Response:**
 ```json
 {
-  "layouts": [
-    {
-      "id": "hierarchical",
-      "name": "Hierarchical",
-      "description": "Top-down or left-right tree layout"
-    }
-  ]
-}
-```
-
-#### POST `/analyze/custom-diagram`
-
-Get statistics for a custom diagram.
-
-**Request:**
-- `file`: Configuration file
-
-**Response:**
-```json
-{
-  "title": "My Diagram",
-  "description": "...",
-  "node_count": 10,
-  "edge_count": 12,
-  "node_types": ["process", "decision"],
-  "edge_types": ["flow", "yes", "no"],
-  "layout": "hierarchical",
-  "direction": "TB"
+  "layouts": ["hierarchical", "radial", "force", "circular", "grid", "swimlane"],
+  "default": "hierarchical",
+  "descriptions": { "hierarchical": "Top-down or left-right tree layout (dot)", "...": "..." }
 }
 ```
 
