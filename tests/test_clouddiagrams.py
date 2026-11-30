@@ -352,6 +352,23 @@ class TestCloudDiagramsStats:
         assert stats["total_clusters"] == 1
         assert stats["direction"] == "LR"
 
+    def test_providers_in_order_of_first_use(self):
+        """Not a set's order, which changed from run to run."""
+        nodes = [
+            ("a", "gcp.compute.GCE"),
+            ("b", "aws.compute.EC2"),
+            ("c", "azure.compute.VM"),
+            ("d", "aws.database.RDS"),
+            ("e", "onprem.database.PostgreSQL"),
+            ("f", "k8s.compute.Pod"),
+        ]
+        config = '[diagram]\ntitle = "T"\n' + "".join(
+            f'[[nodes]]\nid = "{n}"\nlabel = "{n}"\nicon = "{i}"\n' for n, i in nodes
+        )
+        cd = CloudDiagrams(validate_diagrams=False)
+        cd.load_from_string(config, format="toml")
+        assert cd.get_stats()["providers_used"] == ["gcp", "aws", "azure", "onprem", "k8s"]
+
 
 # =============================================================================
 # CloudDiagrams Tests - Validation

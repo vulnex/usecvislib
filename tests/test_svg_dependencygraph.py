@@ -295,3 +295,8 @@ class TestCouplingPreset:
         coolest = min((m for m in dg._modules if m in degree), key=degree.get)
         assert dg._coupling_color(hottest) != dg._coupling_color(coolest)
         assert dg._coupling_color(hottest) == "#c01e1e"
+
+
+def test_stats_groups_in_configuration_order():
+    """Not a set's order, which changed from run to run."""
+    assert DependencyGraph(FIXTURE, "unused").get_stats()["groups"] == ["api", "core", "utils", "features", "external"]

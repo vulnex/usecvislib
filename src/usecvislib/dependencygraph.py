@@ -497,11 +497,8 @@ class DependencyGraph(VisualizationBase):
         external_count = sum(1 for m in self._modules.values() if self._is_external(m))
         internal_count = len(self._modules) - external_count
 
-        groups = set()
-        for m in self._modules.values():
-            g = m.get("group", "")
-            if g:
-                groups.add(g)
+        # In the order the configuration first names them (a set's order changed from run to run)
+        groups = dict.fromkeys(m["group"] for m in self._modules.values() if m.get("group"))
 
         return {
             "title": title,
