@@ -31,11 +31,12 @@ Complete Python API reference for the Universal Security Visualization Library.
 8. [Export Functionality](#export-functionality)
 9. [Async Support](#async-support)
 10. [Diff and Comparison](#diff-and-comparison)
-11. [Constants and Enums](#constants-and-enums)
-12. [Utility Functions](#utility-functions)
-13. [Error Handling](#error-handling)
-14. [Advanced Usage](#advanced-usage)
-15. [Integration Examples](#integration-examples)
+11. [Engagements and Reports](#engagements-and-reports)
+12. [Constants and Enums](#constants-and-enums)
+13. [Utility Functions](#utility-functions)
+14. [Error Handling](#error-handling)
+15. [Advanced Usage](#advanced-usage)
+16. [Integration Examples](#integration-examples)
 
 ---
 
@@ -178,7 +179,8 @@ page.build()                       # writes model.html
 ```
 
 Schema: `usecvislib/models/interactive_model.schema.json`. See the
-[Interactive Guide](INTERACTIVE_GUIDE.md).
+[Interactive Guide](INTERACTIVE_GUIDE.md). For several linked pictures in one
+page, and for report pages, see [Engagements and Reports](#engagements-and-reports).
 
 ---
 
@@ -3274,6 +3276,130 @@ change = Change(
 )
 print(str(change))  # "~ hosts.webserver.ip: 10.0.1.10 -> 10.0.1.20"
 ```
+
+### Interactive Drift
+
+`interactive_drift()` takes the same inputs as `render_diff()` (plus `details`) and returns the drift picture with its interactive model, from one SVG-engine render. This is what Tools > File Compare shows in the web UI.
+
+```python
+from usecvislib.diffrender import interactive_drift
+
+drift = interactive_drift("week1.tml", "week2.tml", "attack_graph", details="full")
+drift["svg"]                     # the drift picture
+drift["model"]["views"]["drift"] # added / removed / modified (and inversions for privilege gradients)
+drift["summary"]                 # {"added": ..., "removed": ..., "modified": ..., "total": ...}
+```
+
+---
+
+## Engagements and Reports
+
+Both build on the interactive HTML export (SVG engine). See the [Interactive Guide](INTERACTIVE_GUIDE.md#engagements-several-pictures-linked) for the manifest format and the findings each module reports.
+
+### Engagement
+
+An engagement manifest (TOML, JSON or YAML) lists the pictures of one assessment. Building it renders every picture with its interactive model and links what the pictures share: CVE, CWE, MITRE ATT&CK and ATLAS ids, and elements with the same name.
+
+#### Import
+
+```python
+from usecvislib.engagement import Engagement
+```
+
+#### Constructor
+
+```python
+# From a manifest file: config paths are relative to its folder
+engagement = Engagement("templates/engagements/log4shell_response/engagement.toml")
+
+# From manifest data: base_dir is required
+engagement = Engagement(data, base_dir="configs/")
+```
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `manifest` | `str \| Path \| dict` | Path to the manifest, or its data |
+| `base_dir` | `str \| Path` | Folder config paths are relative to (default: the manifest's folder; required with data) |
+
+Config paths must be relative and stay inside `base_dir`. A manifest lists at most 25 pictures.
+
+#### Attributes
+
+| Attribute | Description |
+|-----------|-------------|
+| `name` | `[engagement] name` (default `"Engagement"`) |
+| `description` | `[engagement] description` |
+| `pictures` | The manifest's pictures, as a list of dicts |
+
+#### Methods
+
+##### `validate() -> List[str]`
+
+Problems with the manifest and with each picture's configuration (`[]` when valid). It checks the options each module takes:
+
+| Module | Options |
+|--------|---------|
+| Attack trees, threat models, component diagrams, dependency graphs | none |
+| Kill chain, MAESTRO | `view` |
+| Incident timeline, vuln tree | `mode` |
+| Attack graphs | `group_by`, `collapse`, `max_nodes` |
+| Privilege gradients | `group_by`, `collapse`, `max_nodes`, `keep`, `keep_ids` |
+
+##### `build(details: str = "full") -> Dict[str, Any]`
+
+Renders every picture with its interactive model. Returns `{"name", "description", "pictures": [{"id", "module", "title", "svg", "model"}], "links": [...]}`. `details="minimal"` keeps only labels, kinds, severity and structure. Raises `ValueError` if the manifest has problems.
+
+##### `build_html(details: str = "full") -> str`
+
+One offline interactive page: a tab per picture, with "Also in" links between them.
+
+```python
+engagement = Engagement("engagement.toml")
+problems = engagement.validate()
+if not problems:
+    with open("engagement.html", "w", encoding="utf-8") as f:
+        f.write(engagement.build_html())
+```
+
+### ReportOptions
+
+Turns the interactive HTML export into a report: the picture's findings tables, a title, a logo, a classification banner (top and bottom) and a footer. Set it on any SVG-engine visualization with `format="html"`.
+
+#### Import
+
+```python
+from usecvislib.svgengine.report import ReportOptions
+```
+
+#### Fields
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `title` | `str` | `None` | Report title (default: the picture's title) |
+| `logo` | `str` | `None` | Image file (PNG, JPEG, GIF, SVG or WebP; at most 512 KB) or a base64 `data:image/...` URI |
+| `classification` | `str` | `None` | Banner text at the top and bottom, e.g. `"CONFIDENTIAL"` |
+| `footer` | `str` | `None` | Footer text |
+| `redact` | `List[str]` | `[]` | Field and list labels to leave out (any case); `"description"` removes descriptions |
+| `findings` | `bool` | `True` | `False` leaves the findings tables out |
+
+Redaction removes the named fields from the details, the findings and the embedded model. It does not change the drawn picture.
+
+```python
+from usecvislib import AttackGraphs
+from usecvislib.svgengine.report import ReportOptions
+
+ag = AttackGraphs("network.tml", "review", format="html", render_engine="svg")
+ag.report_options = ReportOptions(
+    title="Perimeter review",
+    classification="CONFIDENTIAL",
+    footer="Q4 assessment",
+    logo="logo.png",
+    redact=["IP", "Owner"],
+)
+ag.build()  # writes review.html
+```
+
+`report_options` applies to `format="html"` with `render_engine="svg"`; other formats ignore it.
 
 ---
 

@@ -108,15 +108,22 @@ usecvis [options]
 | `-i` | `--ifile <file>` | Input file path | Yes |
 | `-o` | `--ofile <file>` | Output file path (without extension) | Yes |
 | `-f` | `--format <format>` | Output format: `png`, `pdf`, `svg`, `dot`, `html` (interactive page; needs `--render-engine svg`) | No (default: `png`) |
-| `-m` | `--mode <mode>` | Visualization mode (0-3) | No (default: `0`) |
+| `-m` | `--mode <mode>` | Visualization mode (0-12) | No (default: `0`) |
 | `-s` | `--styleid <id>` | Style identifier from config | No |
 | `-S` | `--stylefile <file>` | Custom style file path | No |
 | `-v` | `--visualization <type>` | Binary visualization type | No (mode 2 only) |
-| `-r` | `--report` | Generate STRIDE report | No (mode 1 only) |
+| `-r` | `--report` | Generate the STRIDE Markdown report (not `--html-report`) | No (mode 1 only) |
 | `-p` | `--paths <src,tgt>` | Find attack paths | No (mode 3 only) |
 | `-c` | `--critical` | Analyze critical nodes | No (mode 3 only) |
 | | `--render-engine <eng>` | Rendering engine: `graphviz` (default) or `svg` | No |
-| | `--details <level>` | `-f html` only: `full` (default) or `minimal` (labels, kinds, severity and structure, for sharing) | No |
+| | `--details <level>` | `-f html` and `--engagement` only: `full` (default) or `minimal` (labels, kinds, severity and structure, for sharing) | No |
+| | `--engagement` | `-i` is an engagement manifest: write one offline interactive page, a tab per picture, linked (`-o <file>[.html]`, no `-m`) | No |
+| | `--html-report` | `-f html` as a report: the picture's findings tables | No |
+| | `--report-title <text>` | Report title (default: the picture's title) | No (`-f html` only) |
+| | `--report-logo <file>` | Report logo: PNG, JPEG, GIF, SVG or WebP, at most 512 KB | No (`-f html` only) |
+| | `--classification <text>` | Classification banner at the top and bottom (e.g. `CONFIDENTIAL`) | No (`-f html` only) |
+| | `--report-footer <text>` | Report footer | No (`-f html` only) |
+| | `--redact <labels>` | Comma-separated field labels to leave out of details, findings and the embedded model (e.g. `IP,Owner`) | No (`-f html` only) |
 | | `--shine` | Modernize Graphviz SVG output (fonts, shadows) | No (requires `-f svg`) |
 
 ### Visualization Modes
@@ -168,6 +175,48 @@ usecvis -i attack.toml -o output -m 0 -f svg --shine
 usecvis -i attack.toml -o output -m 0 -f html --render-engine svg
 usecvis -i model.tml -o model -m 1 -f html --render-engine svg --details minimal
 ```
+
+### Engagements
+
+An engagement manifest lists the pictures of one assessment. `--engagement`
+builds them all into one offline HTML page: a tab per picture, with links
+between elements that share a CVE, CWE, MITRE ATT&CK or ATLAS id, or a name.
+The manifest is checked first; problems are listed and nothing is written.
+
+```bash
+# One page for the bundled example: writes log4shell.html
+usecvis -i templates/engagements/log4shell_response/engagement.toml -o log4shell --engagement
+
+# Without the details, for sharing
+usecvis -i engagement.toml -o log4shell --engagement --details minimal
+```
+
+No `-m` is needed: the manifest names each picture's module. See
+[Engagements](INTERACTIVE_GUIDE.md#engagements-several-pictures-linked) for
+the manifest format.
+
+### HTML Reports
+
+`--html-report` turns the interactive page (`-f html --render-engine svg`)
+into a report: the picture's findings, each row selecting its element. The
+`--report-*`, `--classification` and `--redact` options add branding and
+leave fields out; any of them also makes a report. They apply to `-f html`
+only. This is not `-r` / `--report`, which writes the STRIDE Markdown report
+of a threat model.
+
+```bash
+# A report with a title, logo, classification banner and footer
+usecvis -i network.tml -o review -m 3 -f html --render-engine svg --html-report \
+        --report-title "Perimeter review" --report-logo logo.png \
+        --classification "CONFIDENTIAL" --report-footer "Q4 assessment"
+
+# Leave IP addresses and owners out of the details, findings and embedded data
+usecvis -i model.tml -o model-report -m 1 -f html --render-engine svg --html-report --redact "IP,Owner"
+```
+
+Redaction does not change the drawn picture: keep values you must not share
+out of labels. See [Reports](INTERACTIVE_GUIDE.md#reports) for the findings
+each module reports.
 
 ---
 

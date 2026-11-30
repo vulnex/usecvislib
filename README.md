@@ -42,7 +42,7 @@ A comprehensive Python library, REST API and web application for creating securi
 - **Drift and comparison** - `render_diff()` draws what changed between two versions of an attack graph or privilege gradient (added / removed / modified, new and fixed inversions); `compare_files()` and `compare_series()` diff any module
 - **Batch processing** - Render many files at once, from the library, CLI, API or web UI
 - **MCP server** - [usecvislib-mcp](https://github.com/vulnex/usecvislib-mcp) exposes the library to AI assistants (66 tools, see [MCP tools](docs/MCP_TOOLS.md))
-- **REST API** - FastAPI-based API (100 routes) with OpenAPI documentation
+- **REST API** - FastAPI-based API (112 routes) with OpenAPI documentation
 - **Web Frontend** - Vue.js 3 application with dark theme UI ([UI Guide](docs/UI_GUIDE.md))
 - **Multi-Format Support** - TOML, JSON, and YAML configuration files
 - **Format Conversion** - Convert between configuration formats (including Mermaid export)
@@ -260,6 +260,13 @@ usecvis -m 3 -i week2.tml --diff week1.tml -o drift -f png --changes-only
 
 # Group a large attack graph by zone and collapse it
 usecvis -m 3 -i scan.toml -o graph -f png --group-by zone --collapse auto
+
+# Interactive HTML page, as a report with branding and redaction
+usecvis -m 3 -i network.toml -o review -f html --render-engine svg --html-report \
+        --report-title "Perimeter review" --classification CONFIDENTIAL --redact "IP,Owner"
+
+# An engagement: several linked pictures in one offline page
+usecvis -i templates/engagements/log4shell_response/engagement.toml -o log4shell --engagement
 
 # Format Conversion (including Mermaid export)
 usecvis -i attack.toml -o output --convert json
@@ -616,7 +623,7 @@ The FastAPI-based REST API provides programmatic access to all features.
 
 ### Endpoints
 
-100 routes in all; the main ones by module (each `visualize` route takes an uploaded file plus `format`, `style` and, where supported, `render_engine`):
+112 routes in all; the main ones by module (each `visualize` route takes an uploaded file plus `format`, `style` and, where supported, `render_engine`; on the ten SVG-engine modules, `format=html` also takes `details` and the report options `report`, `report_title`, `classification`, `report_footer`, `redact`, `findings` and a `logo` upload):
 
 | Category | Endpoints |
 |----------|-----------|
@@ -634,6 +641,7 @@ The FastAPI-based REST API provides programmatic access to all features.
 | **Custom Diagrams** | `POST /custom-diagrams/visualize`, `/custom-diagrams/validate`, `/custom-diagrams/stats`, `/custom-diagrams/import`, `/custom-diagrams/from-template`; `GET /custom-diagrams/shapes`, `/custom-diagrams/templates`, `/custom-diagrams/layouts`, `/custom-diagrams/styles` |
 | **Mermaid** | `POST /visualize/mermaid`, `/analyze/mermaid`; `GET /mermaid/templates`, `/mermaid/template/{category}/{name}`, `/mermaid/themes`, `/mermaid/types` |
 | **Cloud** | `POST /visualize/cloud`, `/analyze/cloud`, `/cloud/generate-code`; `GET /cloud/templates`, `/cloud/template/{category}/{name}`, `/cloud/icons`, `/cloud/providers` |
+| **Interactive** | `POST /interactive/attack-tree`, `/interactive/threat-model`, `/interactive/attack-graph`, `/interactive/privilege-gradient`, `/interactive/component-diagram`, `/interactive/dependency-graph`, `/interactive/kill-chain`, `/interactive/timeline`, `/interactive/vuln-tree`, `/interactive/maestro` (picture and interactive model), `/interactive/drift` (drift picture and model), `/interactive/engagement` (manifest and its config files; `format=json` or `html`) |
 | **Drift and comparison** | `POST /diff/compare`, `/diff/render` (drift picture; summary in `X-Diff-Summary`, inversions in `X-Diff-Inversions`) |
 | **Batch, export, convert** | `POST /batch/visualize`, `/export/data`, `/export/sections`, `/convert` |
 | **Images and icons** | `POST /images/upload`; `GET /images`, `/images/{image_id}`, `/icons`, `/icons/categories` |
@@ -702,11 +710,12 @@ usecvislib/
 │   ├── vuln-trees/           # Vulnerability dependency tree templates
 │   ├── maestro/              # MAESTRO agentic threat model templates
 │   ├── drift/                # Two versions each, for drift pictures
+│   ├── engagements/          # Engagement manifests linking several pictures
 │   └── trends/               # Trend chart data
 ├── scripts/
 │   └── build_gallery.py      # Regenerates the render gallery (vulnex/usecvislib-gallery)
-├── docs/                     # Guides: CLI, Python API, templates, UI, MAESTRO, MCP tools
-├── tests/                    # Test suite (3,200+ tests, byte-exact SVG goldens)
+├── docs/                     # Guides: CLI, Python API, templates, UI, interactive views, MAESTRO, MCP tools
+├── tests/                    # Test suite (3,700+ tests, byte-exact SVG goldens)
 ├── docker-compose.yml        # Docker Compose config
 ├── Dockerfile                # Docker image
 ├── requirements.txt          # Python dependencies
