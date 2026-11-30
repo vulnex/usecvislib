@@ -375,7 +375,7 @@ class TestImageReferenceResolution:
 
             importlib.reload(api.auth)
             importlib.reload(api.main)
-            import api.routers.attack_trees as at
+            import api.helpers as helpers  # visualize routes resolve images there
 
             seen = []
 
@@ -386,7 +386,7 @@ class TestImageReferenceResolution:
             template = os.path.join(
                 os.path.dirname(__file__), "..", "templates", "attack-trees", "network_infrastructure.toml"
             )
-            with open(template, "rb") as f, patch.object(at, "resolve_images_to_temp", spy):
+            with open(template, "rb") as f, patch.object(helpers, "resolve_images_to_temp", spy):
                 TestClient(api.main.app).post(
                     "/visualize/attack-tree",
                     files={"file": ("tree.toml", f, "application/octet-stream")},

@@ -8,7 +8,6 @@
 #
 
 import logging
-import os
 from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Query, Request, UploadFile
@@ -23,23 +22,18 @@ from ..auth import request_api_key
 from ..config import (
     RATE_LIMIT_ANALYZE,
     RATE_LIMIT_VISUALIZE,
-    REQUEST_TIMEOUT_VISUALIZE,
-    TEMP_DIR,
     limiter,
 )
 from ..helpers import (
     TempFiles,
-    apply_report,
     collapse_option,
-    file_response,
     handle_errors,
     in_worker,
-    interactive_response,
+    interactive_upload,
     report_params,
-    resolve_images_to_temp,
-    run_sync_with_timeout,
     save_upload_file,
     validate_config_file_extension,
+    visualize_response,
 )
 from ..schemas import (
     DetailLevel,
@@ -131,37 +125,25 @@ async def visualize_privilege_gradient(
     """
     temps = TempFiles()
     with handle_errors(temps, _CLIENT_ERRORS):
-        validate_config_file_extension(file.filename)
-        input_path = temps.add(save_upload_file(file))
-        output_base = temps.add_prefix(os.path.join(TEMP_DIR, f"output_{os.urandom(8).hex()}"))
-        input_for_viz = resolve_images_to_temp(input_path, temps, request_api_key(request))
-
-        styleid = style.value
-        if render_engine == RenderEngine.SVG and style == PrivilegeGradientStyle.DEFAULT:
-            styleid = ""  # let the engine pick sv_default
-        pg = PrivilegeGradient(
-            input_for_viz,
-            output_base,
-            format=format.value,
-            styleid=styleid,
-            render_engine=render_engine.value,
+        return await visualize_response(
+            file,
+            temps,
+            background_tasks,
+            PrivilegeGradient,
+            format=format,
+            style=style,
+            render_engine=render_engine,
+            details=details,
+            report=report,
+            operation="privilege gradient visualization",
+            filename="privilege_gradient",
             group_by=group_by,
             collapse=collapse_option(collapse),
             max_nodes=max_nodes,
             keep=keep,
             keep_ids=keep_ids,
-        )
-        pg.interactive_details = details.value  # format=html
-        apply_report(pg, report, format)
-        await run_sync_with_timeout(
-            pg.BuildPrivilegeGradient,
-            REQUEST_TIMEOUT_VISUALIZE,
-            "privilege gradient visualization",
-            on_abandon=temps.cleanup,
-        )
-
-        return file_response(
-            f"{output_base}.{format.value}", format, f"privilege_gradient.{format.value}", temps, background_tasks
+            api_key=request_api_key(request),
+            images=True,
         )
 
 
@@ -317,24 +299,18 @@ async def interactive_privilege_gradient(
     """
     temps = TempFiles()
     with handle_errors(temps, _CLIENT_ERRORS):
-        validate_config_file_extension(file.filename)
-        input_path = temps.add(save_upload_file(file))
-        input_path = resolve_images_to_temp(input_path, temps, request_api_key(request))
-        styleid = "" if style == PrivilegeGradientStyle.DEFAULT else style.value
-        return await interactive_response(
-            lambda: PrivilegeGradient(
-                input_path,
-                "unused",
-                format="svg",
-                styleid=styleid,
-                render_engine="svg",
-                group_by=group_by,
-                collapse=collapse_option(collapse),
-                max_nodes=max_nodes,
-                keep=keep,
-                keep_ids=keep_ids,
-            ),
-            details.value,
-            "privilege gradient interactive view",
+        return await interactive_upload(
+            file,
             temps,
+            PrivilegeGradient,
+            style=style,
+            details=details,
+            operation="privilege gradient interactive view",
+            group_by=group_by,
+            collapse=collapse_option(collapse),
+            max_nodes=max_nodes,
+            keep=keep,
+            keep_ids=keep_ids,
+            api_key=request_api_key(request),
+            images=True,
         )

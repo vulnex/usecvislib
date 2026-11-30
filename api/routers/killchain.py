@@ -8,7 +8,6 @@
 #
 
 import logging
-import os
 from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Query, Request, UploadFile
@@ -21,21 +20,17 @@ from usecvislib.utils import ConfigError, FileError
 from ..config import (
     RATE_LIMIT_ANALYZE,
     RATE_LIMIT_VISUALIZE,
-    REQUEST_TIMEOUT_VISUALIZE,
-    TEMP_DIR,
     limiter,
 )
 from ..helpers import (
     TempFiles,
-    apply_report,
-    file_response,
     handle_errors,
     in_worker,
-    interactive_response,
+    interactive_upload,
     report_params,
-    run_sync_with_timeout,
     save_upload_file,
     validate_config_file_extension,
+    visualize_response,
 )
 from ..schemas import (
     DetailLevel,
@@ -94,23 +89,18 @@ async def visualize_kill_chain(
     """
     temps = TempFiles()
     with handle_errors(temps, _CLIENT_ERRORS):
-        validate_config_file_extension(file.filename)
-        input_path = temps.add(save_upload_file(file))
-        output_base = temps.add_prefix(os.path.join(TEMP_DIR, f"output_{os.urandom(8).hex()}"))
-
-        styleid = style.value
-        if render_engine == RenderEngine.SVG and style == KillChainStyle.DEFAULT:
-            styleid = ""  # let the engine pick sv_default
-
-        kc = KillChain(input_path, output_base, format=format.value, styleid=styleid, render_engine=render_engine.value)
-        kc.interactive_details = details.value  # format=html
-        apply_report(kc, report, format)
-        await run_sync_with_timeout(
-            kc.build, REQUEST_TIMEOUT_VISUALIZE, "kill chain visualization", on_abandon=temps.cleanup
-        )
-
-        return file_response(
-            f"{output_base}.{format.value}", format, f"kill_chain.{format.value}", temps, background_tasks
+        return await visualize_response(
+            file,
+            temps,
+            background_tasks,
+            KillChain,
+            format=format,
+            style=style,
+            render_engine=render_engine,
+            details=details,
+            report=report,
+            operation="kill chain visualization",
+            filename="kill_chain",
         )
 
 
@@ -187,12 +177,11 @@ async def interactive_kill_chain(
     """
     temps = TempFiles()
     with handle_errors(temps, _CLIENT_ERRORS):
-        validate_config_file_extension(file.filename)
-        input_path = temps.add(save_upload_file(file))
-        styleid = "" if style == KillChainStyle.DEFAULT else style.value
-        return await interactive_response(
-            lambda: KillChain(input_path, "unused", format="svg", styleid=styleid, render_engine="svg"),
-            details.value,
-            "kill chain interactive view",
+        return await interactive_upload(
+            file,
             temps,
+            KillChain,
+            style=style,
+            details=details,
+            operation="kill chain interactive view",
         )

@@ -8,7 +8,6 @@
 #
 
 import logging
-import os
 from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Query, Request, UploadFile
@@ -24,22 +23,17 @@ from ..auth import request_api_key
 from ..config import (
     RATE_LIMIT_ANALYZE,
     RATE_LIMIT_VISUALIZE,
-    REQUEST_TIMEOUT_VISUALIZE,
-    TEMP_DIR,
     limiter,
 )
 from ..helpers import (
     TempFiles,
-    apply_report,
-    file_response,
     handle_errors,
     in_worker,
-    interactive_response,
+    interactive_upload,
     report_params,
-    resolve_images_to_temp,
-    run_sync_with_timeout,
     save_upload_file,
     validate_config_file_extension,
+    visualize_response,
 )
 from ..schemas import (
     ComponentDiagramStats,
@@ -109,29 +103,20 @@ async def visualize_component_diagram(
     """
     temps = TempFiles()
     with handle_errors(temps, _COMPONENT_CLIENT_ERRORS):
-        validate_config_file_extension(file.filename)
-        input_path = temps.add(save_upload_file(file))
-        output_base = temps.add_prefix(os.path.join(TEMP_DIR, f"output_{os.urandom(8).hex()}"))
-        input_for_viz = resolve_images_to_temp(input_path, temps, request_api_key(request))
-
-        styleid = style.value
-        if render_engine == RenderEngine.SVG and style == ComponentDiagramStyle.DEFAULT:
-            styleid = ""  # let the engine pick sv_default
-
-        cd = ComponentDiagram(
-            input_for_viz, output_base, format=format.value, styleid=styleid, render_engine=render_engine.value
-        )
-        cd.interactive_details = details.value  # format=html
-        apply_report(cd, report, format)
-        await run_sync_with_timeout(
-            cd.BuildComponentDiagram,
-            REQUEST_TIMEOUT_VISUALIZE,
-            "component diagram visualization",
-            on_abandon=temps.cleanup,
-        )
-
-        return file_response(
-            f"{output_base}.{format.value}", format, f"component_diagram.{format.value}", temps, background_tasks
+        return await visualize_response(
+            file,
+            temps,
+            background_tasks,
+            ComponentDiagram,
+            format=format,
+            style=style,
+            render_engine=render_engine,
+            details=details,
+            report=report,
+            operation="component diagram visualization",
+            filename="component_diagram",
+            api_key=request_api_key(request),
+            images=True,
         )
 
 
@@ -246,29 +231,20 @@ async def visualize_dependency_graph(
     """
     temps = TempFiles()
     with handle_errors(temps, _DEPENDENCY_CLIENT_ERRORS):
-        validate_config_file_extension(file.filename)
-        input_path = temps.add(save_upload_file(file))
-        output_base = temps.add_prefix(os.path.join(TEMP_DIR, f"output_{os.urandom(8).hex()}"))
-        input_for_viz = resolve_images_to_temp(input_path, temps, request_api_key(request))
-
-        styleid = style.value
-        if render_engine == RenderEngine.SVG and style == DependencyGraphStyle.DEFAULT:
-            styleid = ""  # let the engine pick sv_default
-
-        dg = DependencyGraph(
-            input_for_viz, output_base, format=format.value, styleid=styleid, render_engine=render_engine.value
-        )
-        dg.interactive_details = details.value  # format=html
-        apply_report(dg, report, format)
-        await run_sync_with_timeout(
-            dg.BuildDependencyGraph,
-            REQUEST_TIMEOUT_VISUALIZE,
-            "dependency graph visualization",
-            on_abandon=temps.cleanup,
-        )
-
-        return file_response(
-            f"{output_base}.{format.value}", format, f"dependency_graph.{format.value}", temps, background_tasks
+        return await visualize_response(
+            file,
+            temps,
+            background_tasks,
+            DependencyGraph,
+            format=format,
+            style=style,
+            render_engine=render_engine,
+            details=details,
+            report=report,
+            operation="dependency graph visualization",
+            filename="dependency_graph",
+            api_key=request_api_key(request),
+            images=True,
         )
 
 
@@ -360,15 +336,15 @@ async def interactive_component_diagram(
     """
     temps = TempFiles()
     with handle_errors(temps, _COMPONENT_CLIENT_ERRORS):
-        validate_config_file_extension(file.filename)
-        input_path = temps.add(save_upload_file(file))
-        input_path = resolve_images_to_temp(input_path, temps, request_api_key(request))
-        styleid = "" if style == ComponentDiagramStyle.DEFAULT else style.value
-        return await interactive_response(
-            lambda: ComponentDiagram(input_path, "unused", format="svg", styleid=styleid, render_engine="svg"),
-            details.value,
-            "component diagram interactive view",
+        return await interactive_upload(
+            file,
             temps,
+            ComponentDiagram,
+            style=style,
+            details=details,
+            operation="component diagram interactive view",
+            api_key=request_api_key(request),
+            images=True,
         )
 
 
@@ -397,13 +373,13 @@ async def interactive_dependency_graph(
     """
     temps = TempFiles()
     with handle_errors(temps, _DEPENDENCY_CLIENT_ERRORS):
-        validate_config_file_extension(file.filename)
-        input_path = temps.add(save_upload_file(file))
-        input_path = resolve_images_to_temp(input_path, temps, request_api_key(request))
-        styleid = "" if style == DependencyGraphStyle.DEFAULT else style.value
-        return await interactive_response(
-            lambda: DependencyGraph(input_path, "unused", format="svg", styleid=styleid, render_engine="svg"),
-            details.value,
-            "dependency graph interactive view",
+        return await interactive_upload(
+            file,
             temps,
+            DependencyGraph,
+            style=style,
+            details=details,
+            operation="dependency graph interactive view",
+            api_key=request_api_key(request),
+            images=True,
         )

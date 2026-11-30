@@ -45,6 +45,7 @@ from api.helpers import (
     _progress_store,
     cleanup_files,
     clear_progress,
+    engine_styleid,
     file_response,
     get_content_type,
     get_file_extension,
@@ -68,11 +69,25 @@ from api.helpers import (
     with_timeout,
     write_config_file,
 )
-from api.schemas import OutputFormat
+from api.schemas import AttackTreeStyle, KillChainStyle, OutputFormat, RenderEngine
 
 # =============================================================================
 # validate_path_component
 # =============================================================================
+
+
+class TestEngineStyleid:
+    """Visualize and interactive routes pick the style id here."""
+
+    def test_svg_engine_default_style_is_left_to_the_engine(self):
+        # The enums default to a Graphviz preset the SVG engine does not have (it uses sv_default)
+        assert engine_styleid(AttackTreeStyle.DEFAULT, RenderEngine.SVG) == ""
+        assert engine_styleid(KillChainStyle.DEFAULT, "svg") == ""
+
+    def test_explicit_or_graphviz_styles_pass_through(self):
+        assert engine_styleid(AttackTreeStyle.DEFAULT, RenderEngine.GRAPHVIZ) == AttackTreeStyle.DEFAULT.value
+        sv = next(s for s in KillChainStyle if s.value.startswith("sv_") and s != KillChainStyle.DEFAULT)
+        assert engine_styleid(sv, RenderEngine.SVG) == sv.value
 
 
 class TestValidatePathComponent:
