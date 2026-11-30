@@ -21,6 +21,8 @@ Reference: https://www.first.org/cvss/v4.0/specification-document
 Example vector: CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N
 """
 
+import itertools
+import math
 import re
 from dataclasses import dataclass
 from enum import Enum
@@ -344,7 +346,7 @@ MACROVECTOR_LOOKUP: dict[str, float] = {
     "112111": 2.6,
     "112121": 1.5,
     "112201": 2.3,
-    "112211": 1.6,
+    "112211": 1.3,
     "112221": 0.6,
     "200000": 9.3,
     "200001": 8.7,
@@ -440,7 +442,10 @@ MACROVECTOR_LOOKUP: dict[str, float] = {
 
 # Maximum severity vectors for each MacroVector (highest severity in each class)
 # Used for interpolation depth calculation
-MAX_SEVERITY: dict[str, dict[str, list[str]]] = {
+# The highest-severity vectors of each equivalence class (EQ3 and EQ6 together),
+# as in the FIRST reference implementation: a vector's severity distance is
+# measured from the first of these that it does not exceed.
+MAX_COMPOSED: dict[str, dict[str, Any]] = {
     "eq1": {
         "0": ["AV:N/PR:N/UI:N"],
         "1": ["AV:A/PR:N/UI:N", "AV:N/PR:L/UI:N", "AV:N/PR:N/UI:P"],
@@ -451,13 +456,25 @@ MAX_SEVERITY: dict[str, dict[str, list[str]]] = {
         "1": ["AC:H/AT:N", "AC:L/AT:P"],
     },
     "eq3": {
-        "0": ["VC:H/VI:H"],
-        "1": ["VC:L/VI:H", "VC:H/VI:L"],
-        "2": ["VC:L/VI:L"],
+        "0": {
+            "0": ["VC:H/VI:H/VA:H/CR:H/IR:H/AR:H"],
+            "1": ["VC:H/VI:H/VA:L/CR:M/IR:M/AR:H", "VC:H/VI:H/VA:H/CR:M/IR:M/AR:M"],
+        },
+        "1": {
+            "0": ["VC:L/VI:H/VA:H/CR:H/IR:H/AR:H", "VC:H/VI:L/VA:H/CR:H/IR:H/AR:H"],
+            "1": [
+                "VC:L/VI:H/VA:L/CR:H/IR:M/AR:H",
+                "VC:L/VI:H/VA:H/CR:H/IR:M/AR:M",
+                "VC:H/VI:L/VA:H/CR:M/IR:H/AR:M",
+                "VC:H/VI:L/VA:L/CR:M/IR:H/AR:H",
+                "VC:L/VI:L/VA:H/CR:H/IR:H/AR:M",
+            ],
+        },
+        "2": {"1": ["VC:L/VI:L/VA:L/CR:H/IR:H/AR:H"]},
     },
     "eq4": {
-        "0": ["SC:H/SI:H/SA:H"],
-        "1": ["SC:H/SI:H/SA:L", "SC:H/SI:L/SA:H", "SC:L/SI:H/SA:H"],
+        "0": ["SC:H/SI:S/SA:S"],
+        "1": ["SC:H/SI:H/SA:H"],
         "2": ["SC:L/SI:L/SA:L"],
     },
     "eq5": {
@@ -465,11 +482,37 @@ MAX_SEVERITY: dict[str, dict[str, list[str]]] = {
         "1": ["E:P"],
         "2": ["E:U"],
     },
-    "eq6": {
-        "0": ["CR:H/VC:H", "IR:H/VI:H", "AR:H/VA:H"],
-        "1": ["CR:M/VC:H", "IR:M/VI:H", "AR:M/VA:H", "CR:H/VC:L", "IR:H/VI:L", "AR:H/VA:L"],
-    },
 }
+
+# The depth of each equivalence class, in severity steps of 0.1
+MAX_SEVERITY: dict[str, Any] = {
+    "eq1": {0: 1, 1: 4, 2: 5},
+    "eq2": {0: 1, 1: 2},
+    "eq3eq6": {0: {0: 7, 1: 6}, 1: {0: 8, 1: 8}, 2: {1: 10}},
+    "eq4": {0: 6, 1: 5, 2: 4},
+    "eq5": {0: 1, 1: 1, 2: 1},
+}
+
+# Severity of each metric value, in steps of 0.1 (0 = most severe)
+SEVERITY_LEVELS: dict[str, dict[str, float]] = {
+    "AV": {"N": 0.0, "A": 0.1, "L": 0.2, "P": 0.3},
+    "PR": {"N": 0.0, "L": 0.1, "H": 0.2},
+    "UI": {"N": 0.0, "P": 0.1, "A": 0.2},
+    "AC": {"L": 0.0, "H": 0.1},
+    "AT": {"N": 0.0, "P": 0.1},
+    "VC": {"H": 0.0, "L": 0.1, "N": 0.2},
+    "VI": {"H": 0.0, "L": 0.1, "N": 0.2},
+    "VA": {"H": 0.0, "L": 0.1, "N": 0.2},
+    "SC": {"H": 0.1, "L": 0.2, "N": 0.3},
+    "SI": {"S": 0.0, "H": 0.1, "L": 0.2, "N": 0.3},
+    "SA": {"S": 0.0, "H": 0.1, "L": 0.2, "N": 0.3},
+    "CR": {"H": 0.0, "M": 0.1, "L": 0.2},
+    "IR": {"H": 0.0, "M": 0.1, "L": 0.2},
+    "AR": {"H": 0.0, "M": 0.1, "L": 0.2},
+    "E": {"U": 0.2, "P": 0.1, "A": 0.0},
+}
+
+_EPSILON = 10**-6
 
 
 # =============================================================================
@@ -618,9 +661,9 @@ class CVSSVector4:
         # EQ1: Attack Vector / Privileges Required / User Interaction
         if av == "N" and pr == "N" and ui == "N":
             eq1 = 0
-        elif (av == "N" or pr == "N" or ui == "N") and not (av == "N" and pr == "N" and ui == "N"):
+        elif (av == "N" or pr == "N" or ui == "N") and av != "P":
             eq1 = 1
-        else:
+        else:  # AV:P, or none of AV:N / PR:N / UI:N
             eq1 = 2
 
         # EQ2: Attack Complexity / Attack Requirements
@@ -660,101 +703,105 @@ class CVSSVector4:
 
         return f"{eq1}{eq2}{eq3}{eq4}{eq5}{eq6}"
 
+    def _effective_metrics(self) -> dict[str, str]:
+        """Every metric's effective value (modified metrics applied, defaults for X)."""
+        return {
+            "AV": self._get_effective_av(),
+            "AC": self._get_effective_ac(),
+            "AT": self._get_effective_at(),
+            "PR": self._get_effective_pr(),
+            "UI": self._get_effective_ui(),
+            "VC": self._get_effective_vc(),
+            "VI": self._get_effective_vi(),
+            "VA": self._get_effective_va(),
+            "SC": self._get_effective_sc(),
+            "SI": self._get_effective_si(),
+            "SA": self._get_effective_sa(),
+            "E": self._get_effective_e(),
+            "CR": self._get_effective_cr(),
+            "IR": self._get_effective_ir(),
+            "AR": self._get_effective_ar(),
+        }
+
     def calculate_score(self) -> float:
-        """Calculate the CVSS 4.0 score using MacroVector lookup and interpolation.
+        """Calculate the CVSS 4.0 score as the FIRST specification defines it.
+
+        The score of the vector's MacroVector (lookup table), lowered by the
+        mean of the vector's relative severity distances, in each equivalence
+        class, from the highest-severity vector of that class towards the
+        next lower MacroVector.
 
         Returns:
             CVSS score (0.0 - 10.0)
         """
-        # Get MacroVector
-        macrovector = self.derive_macrovector()
-
-        # Lookup base score
-        if macrovector not in MACROVECTOR_LOOKUP:
-            # Find closest match or return 0
+        metrics = self._effective_metrics()
+        if all(metrics[m] == "N" for m in ("VC", "VI", "VA", "SC", "SI", "SA")):
             return 0.0
 
-        base_score = MACROVECTOR_LOOKUP[macrovector]
+        macrovector = self.derive_macrovector()
+        value = MACROVECTOR_LOOKUP[macrovector]
+        eq1, eq2, eq3, eq4, eq5, eq6 = (int(c) for c in macrovector)
 
-        # For simplicity, return the MacroVector score without interpolation
-        # Full interpolation requires computing severity distance which is complex
-        # This gives accurate scores for highest-severity vectors in each class
+        def lookup(*levels: int) -> float:
+            return MACROVECTOR_LOOKUP.get("".join(str(level) for level in levels), float("nan"))
 
-        # Apply simple interpolation based on metric severity
-        severity_adjustment = self._calculate_severity_adjustment(macrovector)
+        # Score of the next lower MacroVector in each equivalence class
+        lower_eq1 = lookup(eq1 + 1, eq2, eq3, eq4, eq5, eq6)
+        lower_eq2 = lookup(eq1, eq2 + 1, eq3, eq4, eq5, eq6)
+        if eq3 == 0 and eq6 == 0:  # two lower neighbours: the higher of them
+            lower_eq3eq6 = max(lookup(eq1, eq2, 0, eq4, eq5, 1), lookup(eq1, eq2, 1, eq4, eq5, 0))
+        elif eq3 == 1 and eq6 == 0:
+            lower_eq3eq6 = lookup(eq1, eq2, eq3, eq4, eq5, eq6 + 1)
+        else:
+            lower_eq3eq6 = lookup(eq1, eq2, eq3 + 1, eq4, eq5, eq6)
+        lower_eq4 = lookup(eq1, eq2, eq3, eq4 + 1, eq5, eq6)
+        lower_eq5 = lookup(eq1, eq2, eq3, eq4, eq5 + 1, eq6)
 
-        final_score = max(0.0, base_score - severity_adjustment)
+        # The highest-severity vector of the MacroVector that this vector does not exceed
+        def level(metric: str, value: str) -> float:
+            return SEVERITY_LEVELS[metric][value]
 
-        # Round to 1 decimal place
-        return round(final_score, 1)
+        maxima = itertools.product(
+            MAX_COMPOSED["eq1"][str(eq1)],
+            MAX_COMPOSED["eq2"][str(eq2)],
+            MAX_COMPOSED["eq3"][str(eq3)][str(eq6)],
+            MAX_COMPOSED["eq4"][str(eq4)],
+            MAX_COMPOSED["eq5"][str(eq5)],
+        )
+        distances: dict[str, float] = {}
+        for parts in maxima:
+            maximum = dict(part.split(":") for part in "/".join(parts).split("/"))
+            candidate = {m: level(m, metrics[m]) - level(m, maximum[m]) for m in maximum}
+            if all(d >= 0 for d in candidate.values()):
+                distances = candidate
+                break
 
-    def _calculate_severity_adjustment(self, macrovector: str) -> float:
-        """Calculate severity adjustment for interpolation within MacroVector.
+        current = {
+            "eq1": distances["AV"] + distances["PR"] + distances["UI"],
+            "eq2": distances["AC"] + distances["AT"],
+            "eq3eq6": sum(distances[m] for m in ("VC", "VI", "VA", "CR", "IR", "AR")),
+            "eq4": distances["SC"] + distances["SI"] + distances["SA"],
+        }
+        step = 0.1
+        depth = {
+            "eq1": MAX_SEVERITY["eq1"][eq1] * step,
+            "eq2": MAX_SEVERITY["eq2"][eq2] * step,
+            "eq3eq6": MAX_SEVERITY["eq3eq6"][eq3][eq6] * step,
+            "eq4": MAX_SEVERITY["eq4"][eq4] * step,
+        }
+        lower = {"eq1": lower_eq1, "eq2": lower_eq2, "eq3eq6": lower_eq3eq6, "eq4": lower_eq4}
 
-        This is a simplified interpolation that adjusts score based on how
-        far the vector is from the highest severity in its MacroVector.
-        """
-        adjustment = 0.0
+        # Mean of the normalized distances, over the classes that have a lower MacroVector
+        # (EQ5 has no distance within its class but still counts when it has one)
+        normalized = [(value - lower[eq]) * (current[eq] / depth[eq]) for eq in lower if lower[eq] == lower[eq]]
+        if lower_eq5 == lower_eq5:
+            normalized.append(0.0)
+        if normalized:
+            value -= sum(normalized) / len(normalized)
 
-        av = self._get_effective_av()
-        ac = self._get_effective_ac()
-        at = self._get_effective_at()
-        pr = self._get_effective_pr()
-        ui = self._get_effective_ui()
-        vc = self._get_effective_vc()
-        vi = self._get_effective_vi()
-        va = self._get_effective_va()
-        sc = self._get_effective_sc()
-        si = self._get_effective_si()
-        sa = self._get_effective_sa()
-
-        # EQ1 adjustments (within same EQ class)
-        eq1 = int(macrovector[0])
-        if eq1 == 0:
-            # Highest is AV:N/PR:N/UI:N - no adjustment needed
-            pass
-        elif eq1 == 1:
-            # Adjust based on which metric is not at highest
-            if av != "N":
-                adjustment += 0.1
-            if pr != "N":
-                adjustment += 0.1
-            if ui != "N":
-                adjustment += 0.1
-
-        # EQ2 adjustments
-        eq2 = int(macrovector[1])
-        if eq2 == 1:
-            # Not at lowest complexity
-            if ac == "H":
-                adjustment += 0.1
-            if at == "P":
-                adjustment += 0.1
-
-        # EQ3 adjustments (vulnerable system impact)
-        eq3 = int(macrovector[2])
-        if eq3 == 1:
-            if vc != "H":
-                adjustment += 0.1
-            if vi != "H":
-                adjustment += 0.1
-            if va != "H":
-                adjustment += 0.1
-        elif eq3 == 2 and va == "N":
-            # Already at lowest level
-            adjustment += 0.1
-
-        # EQ4 adjustments (subsequent system impact)
-        eq4 = int(macrovector[3])
-        if eq4 == 1:
-            if sc != "H":
-                adjustment += 0.05
-            if si != "H":
-                adjustment += 0.05
-            if sa != "H":
-                adjustment += 0.05
-
-        return min(adjustment, 1.0)  # Cap adjustment
+        value = min(max(value, 0.0), 10.0)
+        # Round half up (not Python's half to even), as the reference calculator does
+        return math.floor((value + _EPSILON) * 10 + 0.5) / 10
 
     def to_dict(self) -> dict[str, Any]:
         """Convert vector to dictionary representation."""
