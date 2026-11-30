@@ -1,0 +1,551 @@
+{
+ "model": {
+  "edges": [
+   {
+    "fields": [
+     {
+      "label": "Incident",
+      "value": "Operation Nightfall"
+     },
+     {
+      "label": "Threat actor",
+      "value": "APT-Nightfall"
+     }
+    ],
+    "from": "T1595",
+    "id": "T1595>T1566#0",
+    "kind": "incident",
+    "to": "T1566"
+   },
+   {
+    "fields": [
+     {
+      "label": "Incident",
+      "value": "Operation Nightfall"
+     },
+     {
+      "label": "Threat actor",
+      "value": "APT-Nightfall"
+     }
+    ],
+    "from": "T1566",
+    "id": "T1566>T1204#0",
+    "kind": "incident",
+    "to": "T1204"
+   },
+   {
+    "fields": [
+     {
+      "label": "Incident",
+      "value": "Operation Nightfall"
+     },
+     {
+      "label": "Threat actor",
+      "value": "APT-Nightfall"
+     }
+    ],
+    "from": "T1204",
+    "id": "T1204>T1547#0",
+    "kind": "incident",
+    "to": "T1547"
+   },
+   {
+    "fields": [
+     {
+      "label": "Incident",
+      "value": "Operation Nightfall"
+     },
+     {
+      "label": "Threat actor",
+      "value": "APT-Nightfall"
+     }
+    ],
+    "from": "T1547",
+    "id": "T1547>T1071#0",
+    "kind": "incident",
+    "to": "T1071"
+   },
+   {
+    "fields": [
+     {
+      "label": "Incident",
+      "value": "Operation Nightfall"
+     },
+     {
+      "label": "Threat actor",
+      "value": "APT-Nightfall"
+     }
+    ],
+    "from": "T1071",
+    "id": "T1071>T1041#0",
+    "kind": "incident",
+    "to": "T1041"
+   }
+  ],
+  "facets": {
+   "coverage": [
+    "covered",
+    "partial",
+    "gap"
+   ],
+   "group": [
+    "Reconnaissance",
+    "Weaponization",
+    "Delivery",
+    "Exploitation",
+    "Installation",
+    "Command_and_Control",
+    "Actions_on_Objectives"
+   ],
+   "kind": [
+    "technique"
+   ],
+   "severity": [
+    "critical",
+    "high",
+    "medium",
+    "low"
+   ]
+  },
+  "groups": {
+   "Actions_on_Objectives": {
+    "kind": "phase",
+    "label": "Actions on Objectives",
+    "members": [
+     "T1041",
+     "T1486"
+    ]
+   },
+   "Command_and_Control": {
+    "kind": "phase",
+    "label": "Command and Control",
+    "members": [
+     "T1071"
+    ]
+   },
+   "Delivery": {
+    "kind": "phase",
+    "label": "Delivery",
+    "members": [
+     "T1566"
+    ]
+   },
+   "Exploitation": {
+    "kind": "phase",
+    "label": "Exploitation",
+    "members": [
+     "T1204",
+     "T1203"
+    ]
+   },
+   "Installation": {
+    "kind": "phase",
+    "label": "Installation",
+    "members": [
+     "T1547"
+    ]
+   },
+   "Reconnaissance": {
+    "kind": "phase",
+    "label": "Reconnaissance",
+    "members": [
+     "T1595",
+     "T1589"
+    ]
+   },
+   "Weaponization": {
+    "kind": "phase",
+    "label": "Weaponization",
+    "members": [
+     "T1587"
+    ]
+   }
+  },
+  "module": "killchain",
+  "nodes": {
+   "T1041": {
+    "facets": {
+     "coverage": "gap"
+    },
+    "fields": [
+     {
+      "label": "Technique",
+      "value": "T1041"
+     },
+     {
+      "label": "Phase",
+      "value": "Actions on Objectives"
+     },
+     {
+      "label": "Severity",
+      "value": "critical"
+     },
+     {
+      "label": "Detected",
+      "value": "no"
+     },
+     {
+      "label": "Mitigated",
+      "value": "no"
+     }
+    ],
+    "group": "Actions_on_Objectives",
+    "kind": "technique",
+    "label": "Exfiltration Over C2 Channel",
+    "lists": [
+     {
+      "items": [
+       "Operation Nightfall"
+      ],
+      "label": "Incidents"
+     }
+    ],
+    "severity": "critical"
+   },
+   "T1071": {
+    "facets": {
+     "coverage": "partial"
+    },
+    "fields": [
+     {
+      "label": "Technique",
+      "value": "T1071"
+     },
+     {
+      "label": "Phase",
+      "value": "Command and Control"
+     },
+     {
+      "label": "Severity",
+      "value": "high"
+     },
+     {
+      "label": "Detected",
+      "value": "yes"
+     },
+     {
+      "label": "Mitigated",
+      "value": "no"
+     }
+    ],
+    "group": "Command_and_Control",
+    "kind": "technique",
+    "label": "Application Layer Protocol",
+    "lists": [
+     {
+      "items": [
+       "Operation Nightfall"
+      ],
+      "label": "Incidents"
+     }
+    ],
+    "severity": "high"
+   },
+   "T1203": {
+    "facets": {
+     "coverage": "gap"
+    },
+    "fields": [
+     {
+      "label": "Technique",
+      "value": "T1203"
+     },
+     {
+      "label": "Phase",
+      "value": "Exploitation"
+     },
+     {
+      "label": "Severity",
+      "value": "critical"
+     },
+     {
+      "label": "Detected",
+      "value": "no"
+     },
+     {
+      "label": "Mitigated",
+      "value": "no"
+     }
+    ],
+    "group": "Exploitation",
+    "kind": "technique",
+    "label": "Exploitation for Client Execution",
+    "severity": "critical"
+   },
+   "T1204": {
+    "facets": {
+     "coverage": "partial"
+    },
+    "fields": [
+     {
+      "label": "Technique",
+      "value": "T1204"
+     },
+     {
+      "label": "Phase",
+      "value": "Exploitation"
+     },
+     {
+      "label": "Severity",
+      "value": "high"
+     },
+     {
+      "label": "Detected",
+      "value": "yes"
+     },
+     {
+      "label": "Mitigated",
+      "value": "no"
+     }
+    ],
+    "group": "Exploitation",
+    "kind": "technique",
+    "label": "User Execution",
+    "lists": [
+     {
+      "items": [
+       "Operation Nightfall"
+      ],
+      "label": "Incidents"
+     }
+    ],
+    "severity": "high"
+   },
+   "T1486": {
+    "facets": {
+     "coverage": "partial"
+    },
+    "fields": [
+     {
+      "label": "Technique",
+      "value": "T1486"
+     },
+     {
+      "label": "Phase",
+      "value": "Actions on Objectives"
+     },
+     {
+      "label": "Severity",
+      "value": "critical"
+     },
+     {
+      "label": "Detected",
+      "value": "yes"
+     },
+     {
+      "label": "Mitigated",
+      "value": "no"
+     }
+    ],
+    "group": "Actions_on_Objectives",
+    "kind": "technique",
+    "label": "Data Encrypted for Impact",
+    "severity": "critical"
+   },
+   "T1547": {
+    "facets": {
+     "coverage": "covered"
+    },
+    "fields": [
+     {
+      "label": "Technique",
+      "value": "T1547"
+     },
+     {
+      "label": "Phase",
+      "value": "Installation"
+     },
+     {
+      "label": "Severity",
+      "value": "high"
+     },
+     {
+      "label": "Detected",
+      "value": "yes"
+     },
+     {
+      "label": "Mitigated",
+      "value": "yes"
+     }
+    ],
+    "group": "Installation",
+    "kind": "technique",
+    "label": "Boot/Logon Autostart",
+    "lists": [
+     {
+      "items": [
+       "Operation Nightfall"
+      ],
+      "label": "Incidents"
+     }
+    ],
+    "severity": "high"
+   },
+   "T1566": {
+    "facets": {
+     "coverage": "covered"
+    },
+    "fields": [
+     {
+      "label": "Technique",
+      "value": "T1566"
+     },
+     {
+      "label": "Phase",
+      "value": "Delivery"
+     },
+     {
+      "label": "Severity",
+      "value": "high"
+     },
+     {
+      "label": "Detected",
+      "value": "yes"
+     },
+     {
+      "label": "Mitigated",
+      "value": "yes"
+     }
+    ],
+    "group": "Delivery",
+    "kind": "technique",
+    "label": "Spearphishing Attachment",
+    "lists": [
+     {
+      "items": [
+       "Operation Nightfall"
+      ],
+      "label": "Incidents"
+     }
+    ],
+    "severity": "high"
+   },
+   "T1587": {
+    "facets": {
+     "coverage": "gap"
+    },
+    "fields": [
+     {
+      "label": "Technique",
+      "value": "T1587"
+     },
+     {
+      "label": "Phase",
+      "value": "Weaponization"
+     },
+     {
+      "label": "Severity",
+      "value": "medium"
+     },
+     {
+      "label": "Detected",
+      "value": "no"
+     },
+     {
+      "label": "Mitigated",
+      "value": "no"
+     }
+    ],
+    "group": "Weaponization",
+    "kind": "technique",
+    "label": "Develop Malware",
+    "severity": "medium"
+   },
+   "T1589": {
+    "facets": {
+     "coverage": "gap"
+    },
+    "fields": [
+     {
+      "label": "Technique",
+      "value": "T1589"
+     },
+     {
+      "label": "Phase",
+      "value": "Reconnaissance"
+     },
+     {
+      "label": "Severity",
+      "value": "low"
+     },
+     {
+      "label": "Detected",
+      "value": "no"
+     },
+     {
+      "label": "Mitigated",
+      "value": "no"
+     }
+    ],
+    "group": "Reconnaissance",
+    "kind": "technique",
+    "label": "Gather Victim Identity Info",
+    "severity": "low"
+   },
+   "T1595": {
+    "facets": {
+     "coverage": "partial"
+    },
+    "fields": [
+     {
+      "label": "Technique",
+      "value": "T1595"
+     },
+     {
+      "label": "Phase",
+      "value": "Reconnaissance"
+     },
+     {
+      "label": "Severity",
+      "value": "low"
+     },
+     {
+      "label": "Detected",
+      "value": "yes"
+     },
+     {
+      "label": "Mitigated",
+      "value": "no"
+     }
+    ],
+    "group": "Reconnaissance",
+    "kind": "technique",
+    "label": "Active Scanning",
+    "lists": [
+     {
+      "items": [
+       "Operation Nightfall"
+      ],
+      "label": "Incidents"
+     }
+    ],
+    "severity": "low"
+   }
+  },
+  "title": "APT Intrusion - Cyber Kill Chain",
+  "version": 1,
+  "views": {
+   "coverage": {
+    "detected": [
+     "T1595",
+     "T1566",
+     "T1204",
+     "T1547",
+     "T1071",
+     "T1486"
+    ],
+    "gap": [
+     "T1589",
+     "T1587",
+     "T1203",
+     "T1041"
+    ],
+    "mitigated": [
+     "T1566",
+     "T1547"
+    ]
+   }
+  }
+ },
+ "svg": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1556.37\" height=\"337.73\" viewBox=\"-44 -44 1556.37 337.73\" preserveAspectRatio=\"xMidYMid meet\" class=\"usv-svg usv-killchain\" data-usv-engine=\"svg\" data-usv-module=\"killchain\" data-usv-theme=\"sv_default\"><defs><filter id=\"usv-shadow-0\" x=\"-20%\" y=\"-20%\" width=\"140%\" height=\"140%\"><feDropShadow dx=\"0\" dy=\"1.2\" stdDeviation=\"2.2\" flood-color=\"#0f172a\" flood-opacity=\"0.28\" /></filter><marker id=\"usv-arrow-1\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 9 5 L 0 9 z\" fill=\"#64748b\" /></marker><marker id=\"usv-arrow-2\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 9 5 L 0 9 z\" fill=\"#94a3b8\" /></marker></defs><style type=\"text/css\">\n.usv-killchain text { font-family: Helvetica Neue, Helvetica, Arial, sans-serif; }\n.usv-killchain .usv-node:hover rect { stroke-width: 2.2; }\n</style><rect x=\"-44\" y=\"-44\" width=\"1556.37\" height=\"337.73\" rx=\"0\" fill=\"#f8fafc\" stroke=\"none\" stroke-width=\"0\" /><g class=\"usv-flow\" data-from=\"Reconnaissance\" data-to=\"Weaponization\"><path d=\"M 200.84 16.24 L 226.84 16.24\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"2\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-flow\" data-from=\"Weaponization\" data-to=\"Delivery\"><path d=\"M 378.72 16.24 L 404.72 16.24\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"2\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-flow\" data-from=\"Delivery\" data-to=\"Exploitation\"><path d=\"M 606.92 16.24 L 632.92 16.24\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"2\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-flow\" data-from=\"Exploitation\" data-to=\"Installation\"><path d=\"M 802.41 16.24 L 828.41 16.24\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"2\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-flow\" data-from=\"Installation\" data-to=\"Command_and_Control\"><path d=\"M 995.13 16.24 L 1021.13 16.24\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"2\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-flow\" data-from=\"Command_and_Control\" data-to=\"Actions_on_Objectives\"><path d=\"M 1229.46 16.24 L 1255.46 16.24\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"2\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--incident\" data-from=\"T1595\" data-incident=\"INC-2026-014\" data-to=\"T1566\"><path d=\"M 166.92 81.33 C 285.82 81.33 285.82 81.33 404.72 81.33\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-2)\" /></g><g class=\"usv-edge usv-edge--incident\" data-from=\"T1566\" data-incident=\"INC-2026-014\" data-to=\"T1204\"><path d=\"M 606.92 81.33 C 629.29 81.33 629.29 81.33 651.67 81.33\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-2)\" /></g><g class=\"usv-edge usv-edge--incident\" data-from=\"T1204\" data-incident=\"INC-2026-014\" data-to=\"T1547\"><path d=\"M 783.67 81.33 C 806.04 81.33 806.04 81.33 828.41 81.33\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-2)\" /></g><g class=\"usv-edge usv-edge--incident\" data-from=\"T1547\" data-incident=\"INC-2026-014\" data-to=\"T1071\"><path d=\"M 995.13 81.33 C 1010.66 81.33 1010.66 81.33 1026.19 81.33\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-2)\" /></g><g class=\"usv-edge usv-edge--incident\" data-from=\"T1071\" data-incident=\"INC-2026-014\" data-to=\"T1041\"><path d=\"M 1224.4 81.33 C 1239.93 81.33 1239.93 81.33 1255.46 81.33\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-2)\" /></g><g class=\"usv-phase\" data-group-id=\"Reconnaissance\" data-kind=\"phase\" data-label=\"Reconnaissance\" data-phase=\"Reconnaissance\"><rect x=\"0\" y=\"0\" width=\"200.84\" height=\"32.48\" rx=\"16.24\" fill=\"#1e3a5f\" stroke=\"#1e3a5f\" stroke-width=\"0\" filter=\"url(#usv-shadow-0)\" /><text x=\"100.42\" y=\"19.76\" text-anchor=\"middle\" font-size=\"12.8\" fill=\"#ffffff\" font-weight=\"bold\">Reconnaissance</text></g><g class=\"usv-phase\" data-group-id=\"Weaponization\" data-kind=\"phase\" data-label=\"Weaponization\" data-phase=\"Weaponization\"><rect x=\"226.84\" y=\"0\" width=\"151.88\" height=\"32.48\" rx=\"16.24\" fill=\"#1e3a5f\" stroke=\"#1e3a5f\" stroke-width=\"0\" filter=\"url(#usv-shadow-0)\" /><text x=\"302.78\" y=\"19.76\" text-anchor=\"middle\" font-size=\"12.8\" fill=\"#ffffff\" font-weight=\"bold\">Weaponization</text></g><g class=\"usv-phase\" data-group-id=\"Delivery\" data-kind=\"phase\" data-label=\"Delivery\" data-phase=\"Delivery\"><rect x=\"404.72\" y=\"0\" width=\"202.21\" height=\"32.48\" rx=\"16.24\" fill=\"#1e3a5f\" stroke=\"#1e3a5f\" stroke-width=\"0\" filter=\"url(#usv-shadow-0)\" /><text x=\"505.82\" y=\"19.76\" text-anchor=\"middle\" font-size=\"12.8\" fill=\"#ffffff\" font-weight=\"bold\">Delivery</text></g><g class=\"usv-phase\" data-group-id=\"Exploitation\" data-kind=\"phase\" data-label=\"Exploitation\" data-phase=\"Exploitation\"><rect x=\"632.92\" y=\"0\" width=\"169.49\" height=\"32.48\" rx=\"16.24\" fill=\"#1e3a5f\" stroke=\"#1e3a5f\" stroke-width=\"0\" filter=\"url(#usv-shadow-0)\" /><text x=\"717.67\" y=\"19.76\" text-anchor=\"middle\" font-size=\"12.8\" fill=\"#ffffff\" font-weight=\"bold\">Exploitation</text></g><g class=\"usv-phase\" data-group-id=\"Installation\" data-kind=\"phase\" data-label=\"Installation\" data-phase=\"Installation\"><rect x=\"828.41\" y=\"0\" width=\"166.72\" height=\"32.48\" rx=\"16.24\" fill=\"#1e3a5f\" stroke=\"#1e3a5f\" stroke-width=\"0\" filter=\"url(#usv-shadow-0)\" /><text x=\"911.77\" y=\"19.76\" text-anchor=\"middle\" font-size=\"12.8\" fill=\"#ffffff\" font-weight=\"bold\">Installation</text></g><g class=\"usv-phase\" data-group-id=\"Command_and_Control\" data-kind=\"phase\" data-label=\"Command and Control\" data-phase=\"Command and Control\"><rect x=\"1021.13\" y=\"0\" width=\"208.33\" height=\"32.48\" rx=\"16.24\" fill=\"#1e3a5f\" stroke=\"#1e3a5f\" stroke-width=\"0\" filter=\"url(#usv-shadow-0)\" /><text x=\"1125.3\" y=\"19.76\" text-anchor=\"middle\" font-size=\"12.8\" fill=\"#ffffff\" font-weight=\"bold\">Command and Control</text></g><g class=\"usv-phase\" data-group-id=\"Actions_on_Objectives\" data-kind=\"phase\" data-label=\"Actions on Objectives\" data-phase=\"Actions on Objectives\"><rect x=\"1255.46\" y=\"0\" width=\"212.91\" height=\"32.48\" rx=\"16.24\" fill=\"#1e3a5f\" stroke=\"#1e3a5f\" stroke-width=\"0\" filter=\"url(#usv-shadow-0)\" /><text x=\"1361.91\" y=\"19.76\" text-anchor=\"middle\" font-size=\"12.8\" fill=\"#ffffff\" font-weight=\"bold\">Actions on Objectives</text></g><g class=\"usv-node usv-node--technique usv-cover--partial usv-sev--low\" data-coverage=\"partial\" data-detected=\"true\" data-kind=\"technique\" data-label=\"Active Scanning\" data-mitigated=\"false\" data-node-id=\"T1595\" data-phase=\"Reconnaissance\"><rect x=\"33.91\" y=\"52.48\" width=\"133.01\" height=\"57.7\" rx=\"10\" fill=\"#e0a53f\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"100.42\" y=\"75.48\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">T1595</text><text x=\"100.42\" y=\"94.33\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">Active Scanning</text></g><g class=\"usv-node usv-node--technique usv-cover--gap usv-sev--low\" data-coverage=\"gap\" data-detected=\"false\" data-kind=\"technique\" data-label=\"Gather Victim Identity Info\" data-mitigated=\"false\" data-node-id=\"T1589\" data-phase=\"Reconnaissance\"><rect x=\"0\" y=\"122.18\" width=\"200.84\" height=\"57.7\" rx=\"10\" fill=\"#e74c3c\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"100.42\" y=\"145.18\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">T1589</text><text x=\"100.42\" y=\"164.03\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Gather Victim Identity Info</text></g><g class=\"usv-node usv-node--technique usv-cover--gap usv-sev--medium\" data-coverage=\"gap\" data-detected=\"false\" data-kind=\"technique\" data-label=\"Develop Malware\" data-mitigated=\"false\" data-node-id=\"T1587\" data-phase=\"Weaponization\"><rect x=\"232.71\" y=\"122.18\" width=\"140.13\" height=\"57.7\" rx=\"10\" fill=\"#e74c3c\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"302.78\" y=\"145.18\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">T1587</text><text x=\"302.78\" y=\"164.03\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Develop Malware</text></g><g class=\"usv-node usv-node--technique usv-cover--covered usv-sev--high\" data-coverage=\"covered\" data-detected=\"true\" data-kind=\"technique\" data-label=\"Spearphishing Attachment\" data-mitigated=\"true\" data-node-id=\"T1566\" data-phase=\"Delivery\"><rect x=\"404.72\" y=\"52.48\" width=\"202.21\" height=\"57.7\" rx=\"10\" fill=\"#27ae60\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"505.82\" y=\"75.48\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">T1566</text><text x=\"505.82\" y=\"94.33\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Spearphishing Attachment</text></g><g class=\"usv-node usv-node--technique usv-cover--partial usv-sev--high\" data-coverage=\"partial\" data-detected=\"true\" data-kind=\"technique\" data-label=\"User Execution\" data-mitigated=\"false\" data-node-id=\"T1204\" data-phase=\"Exploitation\"><rect x=\"651.67\" y=\"52.48\" width=\"132\" height=\"57.7\" rx=\"10\" fill=\"#e0a53f\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"717.67\" y=\"75.48\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">T1204</text><text x=\"717.67\" y=\"94.33\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">User Execution</text></g><g class=\"usv-node usv-node--technique usv-cover--gap usv-sev--critical\" data-coverage=\"gap\" data-detected=\"false\" data-kind=\"technique\" data-label=\"Exploitation for Client Execution\" data-mitigated=\"false\" data-node-id=\"T1203\" data-phase=\"Exploitation\"><rect x=\"632.92\" y=\"122.18\" width=\"169.49\" height=\"76.55\" rx=\"10\" fill=\"#e74c3c\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"717.67\" y=\"145.18\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">T1203</text><text x=\"717.67\" y=\"164.03\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Exploitation for Client</text><text x=\"717.67\" y=\"182.88\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Execution</text></g><g class=\"usv-node usv-node--technique usv-cover--covered usv-sev--high\" data-coverage=\"covered\" data-detected=\"true\" data-kind=\"technique\" data-label=\"Boot/Logon Autostart\" data-mitigated=\"true\" data-node-id=\"T1547\" data-phase=\"Installation\"><rect x=\"828.41\" y=\"52.48\" width=\"166.72\" height=\"57.7\" rx=\"10\" fill=\"#27ae60\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"911.77\" y=\"75.48\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">T1547</text><text x=\"911.77\" y=\"94.33\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Boot/Logon Autostart</text></g><g class=\"usv-node usv-node--technique usv-cover--partial usv-sev--high\" data-coverage=\"partial\" data-detected=\"true\" data-kind=\"technique\" data-label=\"Application Layer Protocol\" data-mitigated=\"false\" data-node-id=\"T1071\" data-phase=\"Command and Control\"><rect x=\"1026.19\" y=\"52.48\" width=\"198.21\" height=\"57.7\" rx=\"10\" fill=\"#e0a53f\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"1125.3\" y=\"75.48\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">T1071</text><text x=\"1125.3\" y=\"94.33\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">Application Layer Protocol</text></g><g class=\"usv-node usv-node--technique usv-cover--gap usv-sev--critical\" data-coverage=\"gap\" data-detected=\"false\" data-kind=\"technique\" data-label=\"Exfiltration Over C2 Channel\" data-mitigated=\"false\" data-node-id=\"T1041\" data-phase=\"Actions on Objectives\"><rect x=\"1255.46\" y=\"52.48\" width=\"212.91\" height=\"57.7\" rx=\"10\" fill=\"#e74c3c\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"1361.91\" y=\"75.48\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">T1041</text><text x=\"1361.91\" y=\"94.33\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Exfiltration Over C2 Channel</text></g><g class=\"usv-node usv-node--technique usv-cover--partial usv-sev--critical\" data-coverage=\"partial\" data-detected=\"true\" data-kind=\"technique\" data-label=\"Data Encrypted for Impact\" data-mitigated=\"false\" data-node-id=\"T1486\" data-phase=\"Actions on Objectives\"><rect x=\"1261.45\" y=\"122.18\" width=\"200.92\" height=\"57.7\" rx=\"10\" fill=\"#e0a53f\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"1361.91\" y=\"145.18\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">T1486</text><text x=\"1361.91\" y=\"164.03\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">Data Encrypted for Impact</text></g><g class=\"usv-badge usv-badge--coverage\" data-value=\"D·\" data-ref=\"T1595\"><rect x=\"153.02\" y=\"102.69\" width=\"19.81\" height=\"14.98\" rx=\"7.49\" fill=\"#0f172a\" stroke=\"#f8fafc\" stroke-width=\"1.5\" /><text x=\"162.92\" y=\"113.55\" text-anchor=\"middle\" font-size=\"9.36\" font-weight=\"bold\" fill=\"#ffffff\">D·</text></g><g class=\"usv-badge usv-badge--coverage\" data-value=\"··\" data-ref=\"T1589\"><rect x=\"189.09\" y=\"172.39\" width=\"15.5\" height=\"14.98\" rx=\"7.49\" fill=\"#0f172a\" stroke=\"#f8fafc\" stroke-width=\"1.5\" /><text x=\"196.84\" y=\"183.25\" text-anchor=\"middle\" font-size=\"9.36\" font-weight=\"bold\" fill=\"#ffffff\">··</text></g><g class=\"usv-badge usv-badge--coverage\" data-value=\"··\" data-ref=\"T1587\"><rect x=\"361.09\" y=\"172.39\" width=\"15.5\" height=\"14.98\" rx=\"7.49\" fill=\"#0f172a\" stroke=\"#f8fafc\" stroke-width=\"1.5\" /><text x=\"368.84\" y=\"183.25\" text-anchor=\"middle\" font-size=\"9.36\" font-weight=\"bold\" fill=\"#ffffff\">··</text></g><g class=\"usv-badge usv-badge--coverage\" data-value=\"DM\" data-ref=\"T1566\"><rect x=\"590.09\" y=\"102.69\" width=\"25.66\" height=\"14.98\" rx=\"7.49\" fill=\"#0f172a\" stroke=\"#f8fafc\" stroke-width=\"1.5\" /><text x=\"602.92\" y=\"113.55\" text-anchor=\"middle\" font-size=\"9.36\" font-weight=\"bold\" fill=\"#ffffff\">DM</text></g><g class=\"usv-badge usv-badge--coverage\" data-value=\"D·\" data-ref=\"T1204\"><rect x=\"769.76\" y=\"102.69\" width=\"19.81\" height=\"14.98\" rx=\"7.49\" fill=\"#0f172a\" stroke=\"#f8fafc\" stroke-width=\"1.5\" /><text x=\"779.67\" y=\"113.55\" text-anchor=\"middle\" font-size=\"9.36\" font-weight=\"bold\" fill=\"#ffffff\">D·</text></g><g class=\"usv-badge usv-badge--coverage\" data-value=\"··\" data-ref=\"T1203\"><rect x=\"790.66\" y=\"191.24\" width=\"15.5\" height=\"14.98\" rx=\"7.49\" fill=\"#0f172a\" stroke=\"#f8fafc\" stroke-width=\"1.5\" /><text x=\"798.41\" y=\"202.1\" text-anchor=\"middle\" font-size=\"9.36\" font-weight=\"bold\" fill=\"#ffffff\">··</text></g><g class=\"usv-badge usv-badge--coverage\" data-value=\"DM\" data-ref=\"T1547\"><rect x=\"978.31\" y=\"102.69\" width=\"25.66\" height=\"14.98\" rx=\"7.49\" fill=\"#0f172a\" stroke=\"#f8fafc\" stroke-width=\"1.5\" /><text x=\"991.13\" y=\"113.55\" text-anchor=\"middle\" font-size=\"9.36\" font-weight=\"bold\" fill=\"#ffffff\">DM</text></g><g class=\"usv-badge usv-badge--coverage\" data-value=\"D·\" data-ref=\"T1071\"><rect x=\"1210.5\" y=\"102.69\" width=\"19.81\" height=\"14.98\" rx=\"7.49\" fill=\"#0f172a\" stroke=\"#f8fafc\" stroke-width=\"1.5\" /><text x=\"1220.4\" y=\"113.55\" text-anchor=\"middle\" font-size=\"9.36\" font-weight=\"bold\" fill=\"#ffffff\">D·</text></g><g class=\"usv-badge usv-badge--coverage\" data-value=\"··\" data-ref=\"T1041\"><rect x=\"1456.62\" y=\"102.69\" width=\"15.5\" height=\"14.98\" rx=\"7.49\" fill=\"#0f172a\" stroke=\"#f8fafc\" stroke-width=\"1.5\" /><text x=\"1464.37\" y=\"113.55\" text-anchor=\"middle\" font-size=\"9.36\" font-weight=\"bold\" fill=\"#ffffff\">··</text></g><g class=\"usv-badge usv-badge--coverage\" data-value=\"D·\" data-ref=\"T1486\"><rect x=\"1448.47\" y=\"172.39\" width=\"19.81\" height=\"14.98\" rx=\"7.49\" fill=\"#0f172a\" stroke=\"#f8fafc\" stroke-width=\"1.5\" /><text x=\"1458.38\" y=\"183.25\" text-anchor=\"middle\" font-size=\"9.36\" font-weight=\"bold\" fill=\"#ffffff\">D·</text></g><text x=\"-22\" y=\"-19.8\" text-anchor=\"start\" font-size=\"15\" font-weight=\"600\" fill=\"#111827\" opacity=\"0.65\" letter-spacing=\"0.4\">APT Intrusion - Cyber Kill Chain</text><g class=\"usv-legend\"><rect x=\"0\" y=\"228.41\" width=\"16.64\" height=\"10.4\" rx=\"3\" fill=\"#27ae60\" stroke=\"none\" stroke-width=\"0\" /><text x=\"20.8\" y=\"236.73\" text-anchor=\"start\" font-size=\"10.4\" fill=\"#111827\">Detected + Mitigated</text><rect x=\"152.72\" y=\"228.41\" width=\"16.64\" height=\"10.4\" rx=\"3\" fill=\"#e0a53f\" stroke=\"none\" stroke-width=\"0\" /><text x=\"173.52\" y=\"236.73\" text-anchor=\"start\" font-size=\"10.4\" fill=\"#111827\">Partial coverage</text><rect x=\"278.22\" y=\"228.41\" width=\"16.64\" height=\"10.4\" rx=\"3\" fill=\"#e74c3c\" stroke=\"none\" stroke-width=\"0\" /><text x=\"299.02\" y=\"236.73\" text-anchor=\"start\" font-size=\"10.4\" fill=\"#111827\">No coverage</text><text x=\"385.18\" y=\"236.73\" text-anchor=\"start\" font-size=\"10.4\" fill=\"#111827\">Chips: D = detected, M = mitigated, · = no</text></g></svg>"
+}
