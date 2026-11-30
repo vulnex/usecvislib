@@ -356,7 +356,7 @@ class DependencyGraph(VisualizationBase):
             node_attrs = {**external_style}
             version = mod_data.get("version", "")
             if version:
-                label = f"<<B>{utils.escape_dot_label(mod_name)}</B><BR/><FONT POINT-SIZE='8'><I>v{utils.escape_dot_label(str(version))}</I></FONT>>"
+                label = f"<<B>{utils.escape_html_label(mod_name)}</B><BR/><FONT POINT-SIZE='8'><I>v{utils.escape_html_label(str(version))}</I></FONT>>"
             else:
                 label = mod_name
         else:
@@ -377,7 +377,7 @@ class DependencyGraph(VisualizationBase):
 
             # SLOC label
             if sloc and sloc > 0:
-                label = f"<<B>{utils.escape_dot_label(mod_name)}</B><BR/><FONT POINT-SIZE='8'>{sloc:,} SLOC</FONT>>"
+                label = f"<<B>{utils.escape_html_label(mod_name)}</B><BR/><FONT POINT-SIZE='8'>{sloc:,} SLOC</FONT>>"
             else:
                 label = mod_name
 

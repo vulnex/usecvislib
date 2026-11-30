@@ -957,9 +957,9 @@ class MaestroThreatModel(VisualizationBase):
         if threat_count > 0:
             severity_label = self._severity_badge(worst, threat_count)
         return (
-            f"<<B>{utils.escape_dot_label(agent.name)}</B>"
-            f"<BR/><FONT POINT-SIZE='9'><I>{utils.escape_dot_label(agent.type)} "
-            f"| {utils.escape_dot_label(agent.autonomy)}</I></FONT>"
+            f"<<B>{utils.escape_html_label(agent.name)}</B>"
+            f"<BR/><FONT POINT-SIZE='9'><I>{utils.escape_html_label(agent.type)} "
+            f"| {utils.escape_html_label(agent.autonomy)}</I></FONT>"
             f"{severity_label}>"
         )
 
@@ -986,9 +986,9 @@ class MaestroThreatModel(VisualizationBase):
             )
             severity_label = self._severity_badge(worst, len(layer_threats))
         return (
-            f"<<B>{utils.escape_dot_label(agent.name)}</B>"
-            f"<BR/><FONT POINT-SIZE='9'><I>{utils.escape_dot_label(agent.type)} "
-            f"| {utils.escape_dot_label(agent.autonomy)}</I></FONT>"
+            f"<<B>{utils.escape_html_label(agent.name)}</B>"
+            f"<BR/><FONT POINT-SIZE='9'><I>{utils.escape_html_label(agent.type)} "
+            f"| {utils.escape_html_label(agent.autonomy)}</I></FONT>"
             f"{severity_label}>"
         )
 
@@ -1013,9 +1013,9 @@ class MaestroThreatModel(VisualizationBase):
 
     def _asset_label(self, asset: Asset) -> str:
         return (
-            f"<<B>{utils.escape_dot_label(asset.name)}</B>"
+            f"<<B>{utils.escape_html_label(asset.name)}</B>"
             f"<BR/><FONT POINT-SIZE='9'>sensitivity: "
-            f"{utils.escape_dot_label(asset.sensitivity)}</FONT>>"
+            f"{utils.escape_html_label(asset.sensitivity)}</FONT>>"
         )
 
     def _max_severity_for_agent(self, agent_id: str) -> str:
@@ -1158,9 +1158,9 @@ class MaestroThreatModel(VisualizationBase):
             sev_row = f"<BR/><FONT POINT-SIZE='9'>{' '.join(parts)}</FONT>"
 
         return (
-            f"<<B>{utils.escape_dot_label(agent.name)}</B>"
-            f"<BR/><FONT POINT-SIZE='9'><I>{utils.escape_dot_label(agent.type)} "
-            f"| {utils.escape_dot_label(agent.autonomy)}</I></FONT>"
+            f"<<B>{utils.escape_html_label(agent.name)}</B>"
+            f"<BR/><FONT POINT-SIZE='9'><I>{utils.escape_html_label(agent.type)} "
+            f"| {utils.escape_html_label(agent.autonomy)}</I></FONT>"
             f"{sev_row}>"
         )
 
@@ -1435,7 +1435,7 @@ class MaestroThreatModel(VisualizationBase):
             else:
                 color = str(cross_style.get("color", "#78909c"))
                 rows = "".join(
-                    f'<FONT COLOR="{c}">{utils.escape_dot_label(t.id)} ({len(t.layers)} layers)</FONT><BR ALIGN="LEFT"/>'
+                    f'<FONT COLOR="{c}">{utils.escape_html_label(t.id)} ({len(t.layers)} layers)</FONT><BR ALIGN="LEFT"/>'
                     for t, c in chains
                 )
                 label = f"<{rows}>"

@@ -926,6 +926,30 @@ def process_node_image(
 # =============================================================================
 
 
+def escape_html_label(value: Any, max_length: int = 1000) -> str:
+    """Escape a value for use inside a Graphviz HTML-like label (``<...>``).
+
+    ``escape_dot_label`` is for quoted labels: its ``\\<`` is not valid inside
+    an HTML-like label, where ``<``, ``>`` and ``&`` must be entities, or
+    Graphviz rejects the label and the picture is not drawn.
+
+    Args:
+        value: The value to escape (will be converted to string).
+        max_length: Maximum allowed length (truncated if exceeded).
+
+    Returns:
+        Text safe inside an HTML-like label.
+    """
+    if value is None:
+        return ""
+    s = str(value)
+    if len(s) > max_length:
+        s = s[: max_length - 3] + "..."
+    s = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", s)
+    s = " ".join(s.split())  # a line break or tab would need <BR/>: one space instead
+    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+
+
 def escape_dot_label(value: Any, max_length: int = 1000) -> str:
     """Escape a value for safe use in Graphviz DOT labels.
 

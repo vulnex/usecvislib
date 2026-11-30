@@ -237,7 +237,7 @@ class ComponentDiagram(VisualizationBase):
 
                     # Build HTML-like label with name + tech
                     if comp_tech:
-                        label = f"<<B>{utils.escape_dot_label(comp_name)}</B><BR/><FONT POINT-SIZE='9'><I>{utils.escape_dot_label(comp_tech)}</I></FONT>>"
+                        label = f"<<B>{utils.escape_html_label(comp_name)}</B><BR/><FONT POINT-SIZE='9'><I>{utils.escape_html_label(comp_tech)}</I></FONT>>"
                     else:
                         label = comp_name
 
@@ -317,6 +317,12 @@ class ComponentDiagram(VisualizationBase):
 
         if not self._components:
             errors.append("No components defined in any layer")
+
+        # Both engines draw components by their id: one without is left out of the picture
+        for layer in self._layers:
+            for n, comp in enumerate(layer.get("components", [])):
+                if isinstance(comp, dict) and not comp.get("id"):
+                    errors.append(f"Component {n} of layer '{layer.get('name', 'Unknown')}' has no id: it is not drawn")
 
         # Check connection references
         all_comp_ids = set(self._components.keys())
