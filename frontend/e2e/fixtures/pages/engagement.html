@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PtH0wOpfUPt4k2TvPog+vTBtj4O/3NUDs8+Vn7Ujwcw='; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DLRvFoC+eZ6Rj69RAfgnfggonr6H5GQAg6NVYXIPTig='; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="generator" content="USecVisLib 0.7.0">
 <title>Log4Shell response: payments-svc</title>
 <style>
@@ -2230,8 +2230,9 @@ function alsoIn(r) {
     const index = data.pictures.findIndex((p) => p.id === x.picture)
     const picture = data.pictures[index]
     const entry = x.type === 'node' ? picture.model.nodes[x.id] : picture.model.edges.find((e) => e.id === x.id)
+    const nameOnly = x.reasons.length === 1 && x.reasons[0] === 'same name' // say so: not an identifier match
     return {
-      text: `${picture.title} · ${(entry && entry.label) || x.id}`,
+      text: `${picture.title} · ${(entry && entry.label) || x.id}${nameOnly ? ' (same name)' : ''}`,
       title: `Shares ${x.reasons.join(', ')}`,
       go: () => show(index, { type: x.type, id: x.id })
     }

@@ -81,6 +81,10 @@ test('engagement tool: pictures and Also-in links', async ({ page }) => {
   await link.click()
   await expect(page.locator('.picture-tab.active')).toContainText('From the internet to the payments database')
   await expect(page.locator('.details-panel h4')).toHaveText('Log4Shell')
+
+  // A link by name alone says so
+  await page.locator('.engagement g.usv-node[data-node-id="payments_svc"]').click({ force: true })
+  await expect(page.locator('.details-panel .ref', { hasText: 'payments-svc' })).toContainText('(same name)')
 })
 
 test('CVSS calculator: temporal metrics and CVSS 4.0 scores', async ({ page }) => {

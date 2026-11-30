@@ -3342,12 +3342,16 @@ engagement = Engagement(data, base_dir="configs/")
 
 Config paths must be relative and stay inside `base_dir`. A manifest lists at most 25 pictures.
 
+Elements with the same name in two pictures are linked unless the manifest's `[engagement]` section says otherwise: `ignore_labels = ["Internet", ...]` skips those names (any case), `link_labels = false` links by identifiers only. `validate()` reports other values.
+
 #### Attributes
 
 | Attribute | Description |
 |-----------|-------------|
 | `name` | `[engagement] name` (default `"Engagement"`) |
 | `description` | `[engagement] description` |
+| `link_labels` | `[engagement] link_labels` (default `True`): link same-named elements |
+| `ignore_labels` | `[engagement] ignore_labels` (default `[]`): names not to link |
 | `pictures` | The manifest's pictures, as a list of dicts |
 
 #### Methods

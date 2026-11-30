@@ -313,8 +313,9 @@ function alsoIn(r) {
     const index = data.pictures.findIndex((p) => p.id === x.picture)
     const picture = data.pictures[index]
     const entry = x.type === 'node' ? picture.model.nodes[x.id] : picture.model.edges.find((e) => e.id === x.id)
+    const nameOnly = x.reasons.length === 1 && x.reasons[0] === 'same name' // say so: not an identifier match
     return {
-      text: `${picture.title} · ${(entry && entry.label) || x.id}`,
+      text: `${picture.title} · ${(entry && entry.label) || x.id}${nameOnly ? ' (same name)' : ''}`,
       title: `Shares ${x.reasons.join(', ')}`,
       go: () => show(index, { type: x.type, id: x.id })
     }
