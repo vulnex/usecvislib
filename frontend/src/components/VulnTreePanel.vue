@@ -211,6 +211,7 @@
 
 <script setup>
 import { ref, inject, watch, computed } from 'vue'
+import { useObjectUrl } from '../composables/useObjectUrl.js'
 import ConfigEditor from './ConfigEditor.vue'
 import InteractiveSvg from './InteractiveSvg.vue'
 import ZoomableImage from './ZoomableImage.vue'
@@ -244,7 +245,7 @@ const mode = ref('tree')
 const renderEngine = ref('svg') // interactive by default; Graphviz one click away
 const loading = ref(false)
 const error = ref(null)
-const imageUrl = ref(null)
+const imageUrl = useObjectUrl()
 const imageBlob = ref(null)
 const svgText = ref(null)
 const svgModel = ref(null)

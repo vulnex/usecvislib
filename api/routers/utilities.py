@@ -32,7 +32,7 @@ from usecvislib.threatmodeling import PyTMWrapper
 from usecvislib.utils import ConfigError, FileError, ReadConfigFile, USecVisLibError, detect_format
 from usecvislib.utils import convert_format as utils_convert_format
 
-from ..auth import issue_job_token
+from ..auth import issue_job_token, request_api_key
 from ..config import (
     ENABLE_TRACEBACK_LOGGING,
     FORMAT_EXTENSIONS,
@@ -57,6 +57,7 @@ from ..helpers import (
     get_template_format,
     handle_errors,
     in_worker,
+    resolve_images_to_temp,
     run_sync_with_timeout,
     sanitize_filename_for_log,
     save_upload_file,
@@ -1452,7 +1453,9 @@ async def interactive_engagement(
             target = os.path.join(folder, name)
             if os.path.exists(target):
                 raise HTTPException(status_code=400, detail=f"Config file '{name}' uploaded twice")
-            shutil.move(save_upload_file(upload), target)
+            # Image ids resolved as for a single picture (POST /images/upload, this key's namespace)
+            uploaded = temps.add(save_upload_file(upload))
+            shutil.move(resolve_images_to_temp(uploaded, temps, request_api_key(request)), target)
         engagement = Engagement(data, base_dir=folder)
         if format == "html":
             page = await run_sync_with_timeout(

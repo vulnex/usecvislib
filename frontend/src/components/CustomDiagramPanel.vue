@@ -311,6 +311,7 @@
 
 <script setup>
 import { ref, computed, onMounted, watch, inject } from 'vue'
+import { useObjectUrl } from '../composables/useObjectUrl.js'
 import {
   getCustomDiagramShapes,
   getCustomDiagramTemplates,
@@ -363,7 +364,7 @@ const imageUploader = ref(null)
 const selectedImageId = ref(null)
 
 // Result state
-const imageUrl = ref(null)
+const imageUrl = useObjectUrl()
 const imageBlob = ref(null)
 const stats = ref(null)
 const validationResult = ref(null)
