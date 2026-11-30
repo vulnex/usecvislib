@@ -2175,7 +2175,7 @@ The grouping options are described in "Grouping and collapse" under Privilege Gr
 
 ### CVSS Module
 
-Calculate and parse CVSS scores. Supports both CVSS 3.1 and CVSS 4.0.
+Calculate and parse CVSS scores. Supports CVSS 3.0 and 3.1 (base and temporal metrics) and CVSS 4.0 (base, threat and environmental metrics), scored as the FIRST specifications define them. The parse, calculate and validate functions return a tuple with a success flag and an error message rather than raising.
 
 #### Unified Interface (Recommended)
 
@@ -2200,7 +2200,7 @@ if success:
 # Works with 3.1 vectors too
 success, vector, error = parse_cvss_vector_unified("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H")
 if success:
-    print(f"Score: {vector.base_score}")  # 9.8
+    print(f"Score: {vector.calculate_score()}")  # 9.8
 
 # Detect version from vector string
 version = detect_cvss_version("CVSS:4.0/AV:N/AC:L/...")  # "4.0"
@@ -2211,15 +2211,18 @@ is_cvss4_vector("CVSS:4.0/...")  # True
 is_cvss3_vector("CVSS:3.1/...")  # True
 
 # Calculate score from any version vector
-score = calculate_cvss_from_vector_unified("CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N")
+success, score, error = calculate_cvss_from_vector_unified(
+    "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"
+)  # (True, 9.3, None)
 
-# Get score from value or vector (version-agnostic)
-score, calculated = get_cvss_score_unified(None, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N")
+# Get score from value or vector (version-agnostic); a vector wins over a value
+score, error = get_cvss_score_unified(None, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N")
+score, error = get_cvss_score_unified(7.5, None)  # (7.5, None)
 ```
 
 #### CVSS 4.0 Module
 
-Full CVSS 4.0 implementation with MacroVector scoring:
+CVSS 4.0 scoring as the FIRST specification defines it (MacroVector lookup and severity-distance interpolation):
 
 ```python
 from usecvislib import (
@@ -2240,12 +2243,12 @@ if success:
     print(f"Vuln Confidentiality: {vector.vuln_conf}")    # ImpactMetric.HIGH
     print(f"Subseq Confidentiality: {vector.subseq_conf}")  # ImpactMetric.NONE
 
-    # Calculate score using MacroVector algorithm
+    # Calculate score (threat and environmental metrics included when present)
     score = vector.calculate_score()
     print(f"Score: {score}")  # 9.3
 
-    # Get severity
-    severity = vector.get_severity()  # "Critical"
+    # Severity label: see Severity Helpers below
+    severity = cvss_to_severity_label(score)  # "Critical"
 
     # Generate vector string
     vector_str = vector.to_vector_string()
@@ -2254,7 +2257,9 @@ if success:
 is_valid, error = validate_cvss4_vector("CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N")
 
 # Direct score calculation
-score = calculate_cvss4_from_vector("CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N")
+success, score, error = calculate_cvss4_from_vector(
+    "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/E:P"
+)  # (True, 8.9, None)
 ```
 
 **CVSS 4.0 Base Metrics (11 required):**
@@ -2279,9 +2284,11 @@ score = calculate_cvss4_from_vector("CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H
 |--------|--------|-------------|
 | E | X, A, P, U | Exploit Maturity |
 
-#### CVSS 3.1 Module
+**Optional Environmental Metrics:** CR, IR, AR (X, H, M, L: security requirements) and the modified base metrics MAV, MAC, MAT, MPR, MUI, MVC, MVI, MVA, MSC, MSI, MSA (MSI and MSA also take S, Safety).
 
-For direct CVSS 3.1 operations:
+#### CVSS 3.x Module
+
+For direct CVSS 3.0 / 3.1 operations:
 
 ```python
 from usecvislib.cvss import (
@@ -2293,20 +2300,32 @@ from usecvislib.cvss import (
     get_cvss_score
 )
 
-# Parse a CVSS 3.1 vector string
-vector = parse_cvss_vector("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H")
+# Parse a CVSS 3.1 vector string, with its optional temporal metrics
+success, vector, error = parse_cvss_vector("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H/E:P/RL:O/RC:C")
 
-print(f"Version: {vector.version}")      # CVSSVersion.V3_1
-print(f"Base Score: {vector.base_score}")  # 9.8
-print(f"Attack Vector: {vector.attack_vector}")  # AttackVector.NETWORK
-print(f"Scope: {vector.scope}")           # Scope.UNCHANGED
+print(f"Version: {vector.version}")                # CVSSVersion.V3_1
+print(f"Base Score: {vector.base_score()}")        # 9.8
+print(f"Temporal Score: {vector.temporal_score()}")  # 8.8
+print(f"Score: {vector.calculate_score()}")        # 8.8: the temporal score
+print(f"Attack Vector: {vector.attack_vector}")    # AttackVector.NETWORK
+print(f"Scope: {vector.scope}")                    # Scope.UNCHANGED
 
 # Calculate score
-score = calculate_cvss_from_vector("CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N")
+success, score, error = calculate_cvss_from_vector("CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N")  # (True, 6.1, None)
 
 # Validate
 is_valid, error = validate_cvss_vector("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H")
 ```
+
+A vector's score (the one attack trees, attack graphs and threat models use) is its temporal score: the base score when it has no temporal metrics. The temporal metrics follow the base metrics, each optional, in this order:
+
+| Metric | Values | Description |
+|--------|--------|-------------|
+| E | X, H, F, P, U | Exploit Code Maturity |
+| RL | X, U, W, T, O | Remediation Level |
+| RC | X, C, R, U | Report Confidence |
+
+Environmental metrics (CR, IR, AR, MAV...) are not supported for CVSS 3.x: such a vector is invalid.
 
 #### CVSS Enums
 

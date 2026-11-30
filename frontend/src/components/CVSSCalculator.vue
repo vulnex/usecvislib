@@ -182,6 +182,31 @@
             </div>
           </div>
         </div>
+
+        <!-- Temporal Metrics (collapsible) -->
+        <div class="collapsible-section">
+          <button class="collapsible-header" @click="showTemporalMetrics = !showTemporalMetrics">
+            <span>Temporal Metrics (Optional)</span>
+            <span class="chevron" :class="{ rotated: showTemporalMetrics }">&#9660;</span>
+          </button>
+          <div v-if="showTemporalMetrics" class="collapsible-content">
+            <div class="metrics-grid">
+              <div v-for="metric in temporalMetrics31" :key="metric.key" class="metric-group">
+                <label>
+                  {{ metric.label }}
+                  <span class="info-icon" :data-tooltip="metricDescriptions31[metric.key]">ⓘ</span>
+                </label>
+                <div class="radio-group">
+                  <label class="radio-option" v-for="opt in metric.options" :key="opt.value">
+                    <input type="radio" v-model="metrics31[metric.key]" :value="opt.value" />
+                    <span class="radio-label">{{ opt.label }}</span>
+                    <span class="radio-desc">{{ opt.description }}</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- CVSS 4.0 Metrics -->
@@ -473,6 +498,7 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue'
+import { cvss3Score, parseCvss3 } from '../utils/cvss3.js'
 import { cvss4Score } from '../utils/cvss4.js'
 
 const emit = defineEmits(['apply', 'update:score', 'update:vector'])
@@ -485,12 +511,7 @@ const selectedVersion = ref('4.0')
 // =============================================================================
 // CVSS 3.1 Configuration
 // =============================================================================
-const AV_WEIGHTS_31 = { N: 0.85, A: 0.62, L: 0.55, P: 0.2 }
-const AC_WEIGHTS_31 = { L: 0.77, H: 0.44 }
-const PR_WEIGHTS_UNCHANGED_31 = { N: 0.85, L: 0.62, H: 0.27 }
-const PR_WEIGHTS_CHANGED_31 = { N: 0.85, L: 0.68, H: 0.50 }
-const UI_WEIGHTS_31 = { N: 0.85, R: 0.62 }
-const IMPACT_WEIGHTS_31 = { N: 0, L: 0.22, H: 0.56 }
+// Scores: ../utils/cvss3.js
 
 const attackVectorOptions31 = [
   { value: 'N', label: 'Network', description: 'Exploitable from the network' },
@@ -534,8 +555,46 @@ const metricDescriptions31 = {
   scope: 'Scope (S) captures if vulnerability impacts resources beyond its security scope. Unchanged means limited to vulnerable component; Changed means can affect other resources.',
   confidentiality: 'Confidentiality Impact (C) measures impact on information confidentiality. None means no loss; Low means some disclosure; High means all disclosed.',
   integrity: 'Integrity Impact (I) measures impact on data trustworthiness. None means no loss; Low means limited modification; High means complete loss.',
-  availability: 'Availability Impact (A) measures impact on resource accessibility. None means no impact; Low means reduced performance; High means complete denial.'
+  availability: 'Availability Impact (A) measures impact on resource accessibility. None means no impact; Low means reduced performance; High means complete denial.',
+  exploitCodeMaturity: 'Exploit Code Maturity (E) measures the likelihood of attack from the current state of exploit techniques and code.',
+  remediationLevel: 'Remediation Level (RL): an official fix, temporary fix or workaround lowers the score.',
+  reportConfidence: 'Report Confidence (RC) measures confidence in the existence of the vulnerability and the credibility of its details.'
 }
+
+const temporalMetrics31 = [
+  {
+    key: 'exploitCodeMaturity',
+    label: 'Exploit Code Maturity (E)',
+    options: [
+      { value: 'X', label: 'Not Defined', description: 'Assume High' },
+      { value: 'H', label: 'High', description: 'Functional autonomous code, or no exploit required' },
+      { value: 'F', label: 'Functional', description: 'Functional exploit code available' },
+      { value: 'P', label: 'Proof-of-Concept', description: 'Proof-of-concept code exists' },
+      { value: 'U', label: 'Unproven', description: 'No exploit code available' }
+    ]
+  },
+  {
+    key: 'remediationLevel',
+    label: 'Remediation Level (RL)',
+    options: [
+      { value: 'X', label: 'Not Defined', description: 'Assume Unavailable' },
+      { value: 'U', label: 'Unavailable', description: 'No solution available' },
+      { value: 'W', label: 'Workaround', description: 'Unofficial, non-vendor solution' },
+      { value: 'T', label: 'Temporary Fix', description: 'Official but temporary fix' },
+      { value: 'O', label: 'Official Fix', description: 'Complete vendor solution' }
+    ]
+  },
+  {
+    key: 'reportConfidence',
+    label: 'Report Confidence (RC)',
+    options: [
+      { value: 'X', label: 'Not Defined', description: 'Assume Confirmed' },
+      { value: 'C', label: 'Confirmed', description: 'Detailed reports or reproduction' },
+      { value: 'R', label: 'Reasonable', description: 'Significant details published' },
+      { value: 'U', label: 'Unknown', description: 'Reports of impact only' }
+    ]
+  }
+]
 
 const metrics31 = ref({
   attackVector: 'N',
@@ -545,7 +604,10 @@ const metrics31 = ref({
   scope: 'U',
   confidentiality: 'H',
   integrity: 'H',
-  availability: 'H'
+  availability: 'H',
+  exploitCodeMaturity: 'X',
+  remediationLevel: 'X',
+  reportConfidence: 'X'
 })
 
 // =============================================================================
@@ -642,6 +704,7 @@ const metrics40 = ref({
 })
 
 // Collapsible sections state
+const showTemporalMetrics = ref(false)
 const showThreatMetrics = ref(false)
 const showEnvironmentalMetrics = ref(false)
 
@@ -654,7 +717,6 @@ const importError = ref('')
 const importSuccess = ref('')
 
 // Vector patterns
-const CVSS31_PATTERN = /^CVSS:3\.[01]\/AV:([NALP])\/AC:([LH])\/PR:([NLH])\/UI:([NR])\/S:([UC])\/C:([NLH])\/I:([NLH])\/A:([NLH])$/i
 const CVSS40_BASE_PATTERN = /^CVSS:4\.0\/AV:([NALP])\/AC:([LH])\/AT:([NP])\/PR:([NLH])\/UI:([NPA])\/VC:([HLN])\/VI:([HLN])\/VA:([HLN])\/SC:([HLN])\/SI:([HLN])\/SA:([HLN])/i
 
 // =============================================================================
@@ -663,7 +725,12 @@ const CVSS40_BASE_PATTERN = /^CVSS:4\.0\/AV:([NALP])\/AC:([LH])\/AT:([NP])\/PR:(
 const vectorString = computed(() => {
   if (selectedVersion.value === '3.1') {
     const m = metrics31.value
-    return `CVSS:3.1/AV:${m.attackVector}/AC:${m.attackComplexity}/PR:${m.privilegesRequired}/UI:${m.userInteraction}/S:${m.scope}/C:${m.confidentiality}/I:${m.integrity}/A:${m.availability}`
+    let vector = `CVSS:3.1/AV:${m.attackVector}/AC:${m.attackComplexity}/PR:${m.privilegesRequired}/UI:${m.userInteraction}/S:${m.scope}/C:${m.confidentiality}/I:${m.integrity}/A:${m.availability}`
+    // Temporal metrics, when defined, in the specification's order
+    if (m.exploitCodeMaturity !== 'X') vector += `/E:${m.exploitCodeMaturity}`
+    if (m.remediationLevel !== 'X') vector += `/RL:${m.remediationLevel}`
+    if (m.reportConfidence !== 'X') vector += `/RC:${m.reportConfidence}`
+    return vector
   } else {
     const m = metrics40.value
     let vector = `CVSS:4.0/AV:${m.attackVector}/AC:${m.attackComplexity}/AT:${m.attackRequirements}/PR:${m.privilegesRequired}/UI:${m.userInteraction}/VC:${m.vulnConfidentiality}/VI:${m.vulnIntegrity}/VA:${m.vulnAvailability}/SC:${m.subseqConfidentiality}/SI:${m.subseqIntegrity}/SA:${m.subseqAvailability}`
@@ -695,40 +762,19 @@ const calculatedScore = computed(() => {
 
 function calculateScore31() {
   const m = metrics31.value
-
-  const avWeight = AV_WEIGHTS_31[m.attackVector]
-  const acWeight = AC_WEIGHTS_31[m.attackComplexity]
-  const prWeights = m.scope === 'C' ? PR_WEIGHTS_CHANGED_31 : PR_WEIGHTS_UNCHANGED_31
-  const prWeight = prWeights[m.privilegesRequired]
-  const uiWeight = UI_WEIGHTS_31[m.userInteraction]
-
-  const cWeight = IMPACT_WEIGHTS_31[m.confidentiality]
-  const iWeight = IMPACT_WEIGHTS_31[m.integrity]
-  const aWeight = IMPACT_WEIGHTS_31[m.availability]
-
-  const iss = 1 - ((1 - cWeight) * (1 - iWeight) * (1 - aWeight))
-
-  if (iss <= 0) return 0.0
-
-  let impact
-  if (m.scope === 'U') {
-    impact = 6.42 * iss
-  } else {
-    impact = 7.52 * (iss - 0.029) - 3.25 * Math.pow(iss - 0.02, 15)
-  }
-
-  const exploitability = 8.22 * avWeight * acWeight * prWeight * uiWeight
-
-  let baseScore
-  if (impact <= 0) {
-    baseScore = 0
-  } else if (m.scope === 'U') {
-    baseScore = Math.min(impact + exploitability, 10)
-  } else {
-    baseScore = Math.min(1.08 * (impact + exploitability), 10)
-  }
-
-  return Math.ceil(baseScore * 10) / 10
+  return cvss3Score({
+    AV: m.attackVector,
+    AC: m.attackComplexity,
+    PR: m.privilegesRequired,
+    UI: m.userInteraction,
+    S: m.scope,
+    C: m.confidentiality,
+    I: m.integrity,
+    A: m.availability,
+    E: m.exploitCodeMaturity,
+    RL: m.remediationLevel,
+    RC: m.reportConfidence
+  })
 }
 
 function calculateScore40() {
@@ -791,7 +837,10 @@ function resetMetrics() {
       scope: 'U',
       confidentiality: 'H',
       integrity: 'H',
-      availability: 'H'
+      availability: 'H',
+      exploitCodeMaturity: 'X',
+      remediationLevel: 'X',
+      reportConfidence: 'X'
     }
   } else {
     metrics40.value = {
@@ -883,23 +932,27 @@ function parseImportedVector() {
 
   // Try CVSS 3.x
   if (upperInput.startsWith('CVSS:3.')) {
-    const match = upperInput.match(CVSS31_PATTERN)
-    if (!match) {
+    const m = parseCvss3(upperInput)
+    if (!m) {
       importError.value = 'Invalid CVSS 3.x vector format'
       return
     }
 
     selectedVersion.value = '3.1'
     metrics31.value = {
-      attackVector: match[1],
-      attackComplexity: match[2],
-      privilegesRequired: match[3],
-      userInteraction: match[4],
-      scope: match[5],
-      confidentiality: match[6],
-      integrity: match[7],
-      availability: match[8]
+      attackVector: m.AV,
+      attackComplexity: m.AC,
+      privilegesRequired: m.PR,
+      userInteraction: m.UI,
+      scope: m.S,
+      confidentiality: m.C,
+      integrity: m.I,
+      availability: m.A,
+      exploitCodeMaturity: m.E,
+      remediationLevel: m.RL,
+      reportConfidence: m.RC
     }
+    if (m.E !== 'X' || m.RL !== 'X' || m.RC !== 'X') showTemporalMetrics.value = true
 
     importSuccess.value = `CVSS 3.1 vector parsed (Score: ${calculatedScore.value})`
     setTimeout(() => { importSuccess.value = '' }, 3000)

@@ -1763,6 +1763,8 @@ cvss_vector = "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N"  # Or vector string
 affected_host = "database"
 ```
 
+A vector may be CVSS 3.0, 3.1 (base metrics, optionally followed by the temporal metrics E, RL and RC) or CVSS 4.0 (base, threat and environmental metrics). The score is calculated as the FIRST specification defines it; with temporal or threat metrics, they count.
+
 #### Attack Tree Nodes
 
 ```toml

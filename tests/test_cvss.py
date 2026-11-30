@@ -13,6 +13,11 @@
 
 """Unit tests for the CVSS module."""
 
+import json
+from pathlib import Path
+
+import pytest
+
 from src.usecvislib.constants import (
     RiskLevel,
     cvss_to_color,
@@ -25,8 +30,11 @@ from src.usecvislib.cvss import (
     AttackComplexity,
     AttackVector,
     CVSSVersion,
+    ExploitCodeMaturity,
     Impact,
     PrivilegesRequired,
+    RemediationLevel,
+    ReportConfidence,
     Scope,
     UserInteraction,
     calculate_cvss_from_vector,
@@ -401,3 +409,64 @@ class TestCvssTextColor:
         assert cvss_to_text_color(5.0) == "#1f2937"  # amber medium fill
         for score in (9.8, 7.5, 2.0):
             assert cvss_to_text_color(score) == "#ffffff"
+
+
+# Reference base and temporal scores from an independent implementation of the
+# FIRST calculators (scripts/make_cvss_fixtures.py)
+REFERENCE = json.loads((Path(__file__).parent / "golden" / "cvss3_scores.json").read_text(encoding="utf-8"))
+
+
+class TestTemporalMetrics:
+    """CVSS 3.0 / 3.1 vectors with Exploit Code Maturity, Remediation Level and Report Confidence."""
+
+    def test_reference_scores(self):
+        wrong = []
+        for entry in REFERENCE:
+            success, vector, error = parse_cvss_vector(entry["vector"])
+            assert success, error
+            if (vector.base_score(), vector.calculate_score()) != (entry["base"], entry["score"]):
+                wrong.append((entry["vector"], vector.base_score(), vector.calculate_score(), entry))
+        assert len(REFERENCE) > 1000
+        assert wrong == [], f"{len(wrong)} of {len(REFERENCE)} differ, e.g. {wrong[:3]}"
+
+    def test_temporal_metrics_parsed(self):
+        success, vector, _ = parse_cvss_vector("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H/E:P/RL:O/RC:C")
+        assert success
+        assert vector.exploit_code_maturity == ExploitCodeMaturity.PROOF_OF_CONCEPT
+        assert vector.remediation_level == RemediationLevel.OFFICIAL_FIX
+        assert vector.report_confidence == ReportConfidence.CONFIRMED
+        assert (vector.base_score(), vector.temporal_score()) == (9.8, 8.8)
+        assert vector.to_dict()["temporal_score"] == 8.8
+
+    def test_score_is_the_temporal_score(self):
+        """A vector's score (attack trees, graphs, threat models) takes its temporal metrics into account."""
+        assert calculate_cvss_from_vector("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H/E:U/RL:O/RC:U") == (
+            True,
+            7.8,
+            None,
+        )
+        assert get_cvss_score(None, "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H/E:P") == (9.3, None)
+
+    def test_each_temporal_metric_is_optional(self):
+        base = "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H"
+        for suffix in ("", "/E:X", "/RL:U", "/RC:C", "/E:H/RL:X/RC:X"):
+            assert calculate_cvss_from_vector(base + suffix) == (True, 10.0, None)
+
+    def test_float_error_does_not_round_up_a_step(self):
+        """10.0 x 0.92 is 9.200000000000001 in floating point; Roundup keeps 9.2 (was 9.3)."""
+        for version in ("3.0", "3.1"):
+            score = calculate_cvss_from_vector(f"CVSS:{version}/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H/RC:U")[1]
+            assert score == 9.2
+
+    @pytest.mark.parametrize(
+        "suffix",
+        [
+            "/E:Z",  # unknown value
+            "/RC:C/E:P",  # out of order
+            "/E:P/E:P",  # repeated
+            "/CR:H",  # environmental metrics are not supported
+        ],
+    )
+    def test_invalid_temporal_metrics(self, suffix):
+        valid, error = validate_cvss_vector("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H" + suffix)
+        assert not valid and "Invalid CVSS vector format" in error
