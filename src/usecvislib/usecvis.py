@@ -257,6 +257,18 @@ def main(argv: Optional[list[str]] = None) -> int:
     Returns:
         Exit code (0 for success, non-zero for errors).
     """
+    from .base import VisualizationBase
+
+    # A run sets --details / --html-report as class defaults: put them back for
+    # the next run in this process (tests, embedding), also on error_exit
+    saved = VisualizationBase.interactive_details, VisualizationBase.report_options
+    try:
+        return _main(argv)
+    finally:
+        VisualizationBase.interactive_details, VisualizationBase.report_options = saved
+
+
+def _main(argv: Optional[list[str]]) -> int:
     if argv is None:
         argv = sys.argv[1:]
 
