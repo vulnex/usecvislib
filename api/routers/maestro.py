@@ -8,7 +8,6 @@
 #
 
 import logging
-import os
 from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Query, Request, UploadFile
@@ -22,21 +21,17 @@ from usecvislib.utils import ConfigError, FileError
 from ..config import (
     RATE_LIMIT_ANALYZE,
     RATE_LIMIT_VISUALIZE,
-    REQUEST_TIMEOUT_VISUALIZE,
-    TEMP_DIR,
     limiter,
 )
 from ..helpers import (
     TempFiles,
-    apply_report,
-    file_response,
     handle_errors,
     in_worker,
-    interactive_response,
+    interactive_upload,
     report_params,
-    run_sync_with_timeout,
     save_upload_file,
     validate_config_file_extension,
+    visualize_response,
 )
 from ..schemas import (
     DetailLevel,
@@ -117,15 +112,10 @@ async def visualize_maestro(
     """
     temps = TempFiles()
     with handle_errors(temps, _CLIENT_ERRORS):
-        validate_config_file_extension(file.filename)
-        input_path = temps.add(save_upload_file(file))
-        output_base = temps.add_prefix(os.path.join(TEMP_DIR, f"output_{os.urandom(8).hex()}"))
-
-        styleid = style.value
         view_value = view.value
         if render_engine == RenderEngine.SVG:
             # The SVG engine renders only the agent-centric graph view; default
-            # to it so a plain svg request works, and map the default style.
+            # to it so a plain svg request works.
             if view == MaestroView.LAYERED:
                 view_value = MaestroView.GRAPH.value
             elif view == MaestroView.HEATMAP:
@@ -135,28 +125,19 @@ async def visualize_maestro(
                     status_code=400,
                     detail="The heatmap view is not available with render_engine=svg; use render_engine=graphviz",
                 )
-            if style == MaestroStyle.DEFAULT:
-                styleid = ""  # let the engine pick sv_default
-
-        mm = MaestroThreatModel(
-            input_path,
-            output_base,
-            format=format.value,
-            styleid=styleid,
+        return await visualize_response(
+            file,
+            temps,
+            background_tasks,
+            MaestroThreatModel,
+            format=format,
+            style=style,
+            render_engine=render_engine,
+            details=details,
+            report=report,
+            operation="MAESTRO threat model visualization",
+            filename="maestro_threat_model",
             view=view_value,
-            render_engine=render_engine.value,
-        )
-        mm.interactive_details = details.value  # format=html
-        apply_report(mm, report, format)
-        await run_sync_with_timeout(
-            mm.build,
-            REQUEST_TIMEOUT_VISUALIZE,
-            "MAESTRO threat model visualization",
-            on_abandon=temps.cleanup,
-        )
-
-        return file_response(
-            f"{output_base}.{format.value}", format, f"maestro_threat_model.{format.value}", temps, background_tasks
         )
 
 
@@ -444,14 +425,12 @@ async def interactive_maestro(
     """
     temps = TempFiles()
     with handle_errors(temps, _CLIENT_ERRORS):
-        validate_config_file_extension(file.filename)
-        input_path = temps.add(save_upload_file(file))
-        styleid = "" if style == MaestroStyle.DEFAULT else style.value
-        return await interactive_response(
-            lambda: MaestroThreatModel(
-                input_path, "unused", format="svg", styleid=styleid, render_engine="svg", view="graph"
-            ),
-            details.value,
-            "MAESTRO threat model interactive view",
+        return await interactive_upload(
+            file,
             temps,
+            MaestroThreatModel,
+            style=style,
+            details=details,
+            operation="MAESTRO threat model interactive view",
+            view="graph",
         )

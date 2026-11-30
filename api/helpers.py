@@ -841,6 +841,109 @@ def resolve_images_to_temp(input_path: str, temps: TempFiles, api_key: Optional[
         return input_path
 
 
+def engine_styleid(style: Any, render_engine: Any) -> str:
+    """The style id to pass on: none (the engine's sv_default) when the SVG engine is asked for the default style.
+
+    Each module's style enum defaults (``DEFAULT``) to a Graphviz preset
+    (at_default...), which the SVG engine does not have.
+    """
+    if getattr(render_engine, "value", render_engine) == "svg" and style == type(style).DEFAULT:
+        return ""
+    return style.value
+
+
+def _uploaded_config(file: UploadFile, temps: TempFiles, api_key: Optional[str], images: bool) -> str:
+    """Save an uploaded configuration (checked extension), with its image ids resolved when ``images``."""
+    validate_config_file_extension(file.filename)
+    input_path = temps.add(save_upload_file(file))
+    if images:
+        input_path = resolve_images_to_temp(input_path, temps, api_key)
+    return input_path
+
+
+async def visualize_response(
+    file: UploadFile,
+    temps: TempFiles,
+    background_tasks: BackgroundTasks,
+    cls: Callable[..., Any],
+    *,
+    format: OutputFormat,
+    style: Any,
+    render_engine: Any,
+    details: Any,
+    report: Any,
+    operation: str,
+    filename: str,
+    api_key: Optional[str] = None,
+    images: bool = False,
+    build: str = "build",
+    **options: Any,
+) -> FileResponse:
+    """The body of a ``/visualize/<module>`` route: render an uploaded config to a file and return it.
+
+    Call it inside ``handle_errors(temps, ...)`` with the module's client errors.
+
+    Args:
+        cls: The visualization class, created as ``cls(input, output_base, format=, styleid=,
+            render_engine=, **options)``.
+        format, style, render_engine: The route's query values (the SVG engine's default style
+            is its own sv_default, see ``engine_styleid``).
+        details, report: For format=html: ``DetailLevel`` and ``ReportOptions`` (or None).
+        operation: Name for timeout messages, e.g. "kill chain visualization".
+        filename: Download name without extension, e.g. "kill_chain".
+        api_key: The request's API key (``request_api_key(request)``), whose image ids ``images`` resolves.
+        images: Resolve ``image_id`` references (modules that draw node images).
+        build: The visualization's build method (threat models use ``BuildThreatModel``).
+        options: The module's own options (``mode``, ``group_by``...).
+    """
+    input_path = _uploaded_config(file, temps, api_key, images)
+    output_base = temps.add_prefix(os.path.join(TEMP_DIR, f"output_{os.urandom(8).hex()}"))
+    viz = cls(
+        input_path,
+        output_base,
+        format=format.value,
+        styleid=engine_styleid(style, render_engine),
+        render_engine=render_engine.value,
+        **options,
+    )
+    viz.interactive_details = details.value  # format=html
+    apply_report(viz, report, format)
+    await run_sync_with_timeout(getattr(viz, build), REQUEST_TIMEOUT_VISUALIZE, operation, on_abandon=temps.cleanup)
+    return file_response(f"{output_base}.{format.value}", format, f"{filename}.{format.value}", temps, background_tasks)
+
+
+async def interactive_upload(
+    file: UploadFile,
+    temps: TempFiles,
+    cls: Callable[..., Any],
+    *,
+    style: Any,
+    details: Any,
+    operation: str,
+    api_key: Optional[str] = None,
+    images: bool = False,
+    **options: Any,
+) -> dict[str, Any]:
+    """The body of an ``/interactive/<module>`` route: an uploaded config's picture and interactive model.
+
+    Call it inside ``handle_errors(temps, ...)`` with the module's client errors. The visualization
+    is created in the worker (see ``interactive_response``) with the SVG engine.
+
+    Args:
+        cls, style, options, api_key, images: As for ``visualize_response``.
+        details: ``DetailLevel``.
+        operation: Name for timeout messages, e.g. "kill chain interactive view".
+    """
+    input_path = _uploaded_config(file, temps, api_key, images)
+    styleid = engine_styleid(style, "svg")
+    return await interactive_response(
+        lambda: cls(input_path, "unused", format="svg", styleid=styleid, render_engine="svg", **options),
+        details.value,
+        operation,
+        temps,
+    )
+
+
 # =============================================================================
 # Progress Tracking
 # =============================================================================

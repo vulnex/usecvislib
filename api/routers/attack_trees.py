@@ -8,7 +8,6 @@
 #
 
 import logging
-import os
 from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Query, Request, UploadFile
@@ -23,22 +22,17 @@ from ..auth import request_api_key
 from ..config import (
     RATE_LIMIT_ANALYZE,
     RATE_LIMIT_VISUALIZE,
-    REQUEST_TIMEOUT_VISUALIZE,
-    TEMP_DIR,
     limiter,
 )
 from ..helpers import (
     TempFiles,
-    apply_report,
-    file_response,
     handle_errors,
     in_worker,
-    interactive_response,
+    interactive_upload,
     report_params,
-    resolve_images_to_temp,
-    run_sync_with_timeout,
     save_upload_file,
     validate_config_file_extension,
+    visualize_response,
 )
 from ..schemas import (
     AttackTreeStyle,
@@ -114,25 +108,20 @@ async def visualize_attack_tree(
     """
     temps = TempFiles()
     with handle_errors(temps, _CLIENT_ERRORS):
-        validate_config_file_extension(file.filename)
-        input_path = temps.add(save_upload_file(file))
-        output_base = temps.add_prefix(os.path.join(TEMP_DIR, f"output_{os.urandom(8).hex()}"))
-        input_for_viz = resolve_images_to_temp(input_path, temps, request_api_key(request))
-
-        styleid = style.value
-        if render_engine == RenderEngine.SVG and style == AttackTreeStyle.DEFAULT:
-            styleid = ""
-        at = AttackTrees(
-            input_for_viz, output_base, format=format.value, styleid=styleid, render_engine=render_engine.value
-        )
-        at.interactive_details = details.value  # format=html
-        apply_report(at, report, format)
-        await run_sync_with_timeout(
-            at.BuildAttackTree, REQUEST_TIMEOUT_VISUALIZE, "attack tree visualization", on_abandon=temps.cleanup
-        )
-
-        return file_response(
-            f"{output_base}.{format.value}", format, f"attack_tree.{format.value}", temps, background_tasks
+        return await visualize_response(
+            file,
+            temps,
+            background_tasks,
+            AttackTrees,
+            format=format,
+            style=style,
+            render_engine=render_engine,
+            details=details,
+            report=report,
+            operation="attack tree visualization",
+            filename="attack_tree",
+            api_key=request_api_key(request),
+            images=True,
         )
 
 
@@ -224,13 +213,13 @@ async def interactive_attack_tree(
     """
     temps = TempFiles()
     with handle_errors(temps, _CLIENT_ERRORS):
-        validate_config_file_extension(file.filename)
-        input_path = temps.add(save_upload_file(file))
-        input_path = resolve_images_to_temp(input_path, temps, request_api_key(request))
-        styleid = "" if style == AttackTreeStyle.DEFAULT else style.value
-        return await interactive_response(
-            lambda: AttackTrees(input_path, "unused", format="svg", styleid=styleid, render_engine="svg"),
-            details.value,
-            "attack tree interactive view",
+        return await interactive_upload(
+            file,
             temps,
+            AttackTrees,
+            style=style,
+            details=details,
+            operation="attack tree interactive view",
+            api_key=request_api_key(request),
+            images=True,
         )

@@ -8,7 +8,6 @@
 #
 
 import logging
-import os
 from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Query, Request, UploadFile
@@ -23,23 +22,18 @@ from ..auth import request_api_key
 from ..config import (
     RATE_LIMIT_ANALYZE,
     RATE_LIMIT_VISUALIZE,
-    REQUEST_TIMEOUT_VISUALIZE,
-    TEMP_DIR,
     limiter,
 )
 from ..helpers import (
     TempFiles,
-    apply_report,
     collapse_option,
-    file_response,
     handle_errors,
     in_worker,
-    interactive_response,
+    interactive_upload,
     report_params,
-    resolve_images_to_temp,
-    run_sync_with_timeout,
     save_upload_file,
     validate_config_file_extension,
+    visualize_response,
 )
 from ..schemas import (
     AttackGraphStyle,
@@ -152,37 +146,23 @@ async def visualize_attack_graph(
     """
     temps = TempFiles()
     with handle_errors(temps, _CLIENT_ERRORS):
-        validate_config_file_extension(file.filename)
-        input_path = temps.add(save_upload_file(file))
-        output_base = temps.add_prefix(os.path.join(TEMP_DIR, f"output_{os.urandom(8).hex()}"))
-
-        # Resolve image_id references in the config
-        input_for_viz = resolve_images_to_temp(input_path, temps, request_api_key(request))
-
-        styleid = style.value
-        if render_engine == RenderEngine.SVG and style == AttackGraphStyle.DEFAULT:
-            styleid = ""  # let the engine pick sv_default
-
-        # Generate visualization with timeout protection
-        # SECURITY: Prevents resource exhaustion from complex/slow visualizations
-        ag = AttackGraphs(
-            input_for_viz,
-            output_base,
-            format=format.value,
-            styleid=styleid,
-            render_engine=render_engine.value,
+        return await visualize_response(
+            file,
+            temps,
+            background_tasks,
+            AttackGraphs,
+            format=format,
+            style=style,
+            render_engine=render_engine,
+            details=details,
+            report=report,
+            operation="attack graph visualization",
+            filename="attack_graph",
             group_by=group_by,
             collapse=collapse_option(collapse),
             max_nodes=max_nodes,
-        )
-        ag.interactive_details = details.value  # format=html
-        apply_report(ag, report, format)
-        await run_sync_with_timeout(
-            ag.BuildAttackGraph, REQUEST_TIMEOUT_VISUALIZE, "attack graph visualization", on_abandon=temps.cleanup
-        )
-
-        return file_response(
-            f"{output_base}.{format.value}", format, f"attack_graph.{format.value}", temps, background_tasks
+            api_key=request_api_key(request),
+            images=True,
         )
 
 
@@ -568,22 +548,16 @@ async def interactive_attack_graph(
     """
     temps = TempFiles()
     with handle_errors(temps, _CLIENT_ERRORS):
-        validate_config_file_extension(file.filename)
-        input_path = temps.add(save_upload_file(file))
-        input_path = resolve_images_to_temp(input_path, temps, request_api_key(request))
-        styleid = "" if style == AttackGraphStyle.DEFAULT else style.value
-        return await interactive_response(
-            lambda: AttackGraphs(
-                input_path,
-                "unused",
-                format="svg",
-                styleid=styleid,
-                render_engine="svg",
-                group_by=group_by,
-                collapse=collapse_option(collapse),
-                max_nodes=max_nodes,
-            ),
-            details.value,
-            "attack graph interactive view",
+        return await interactive_upload(
+            file,
             temps,
+            AttackGraphs,
+            style=style,
+            details=details,
+            operation="attack graph interactive view",
+            group_by=group_by,
+            collapse=collapse_option(collapse),
+            max_nodes=max_nodes,
+            api_key=request_api_key(request),
+            images=True,
         )

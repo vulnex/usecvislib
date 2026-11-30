@@ -119,6 +119,7 @@ def test_export_malformed_config_is_400(params):
 
 
 def test_render_timeout_is_504_and_late_output_is_removed(monkeypatch):
+    from api import helpers
     from api.routers import attack_trees
 
     written = []
@@ -130,8 +131,8 @@ def test_render_timeout_is_504_and_late_output_is_removed(monkeypatch):
             f.write(b"late")
         written.append(path)
 
-    monkeypatch.setattr(attack_trees, "REQUEST_TIMEOUT_VISUALIZE", 0.05)
-    monkeypatch.setattr(attack_trees.AttackTrees, "BuildAttackTree", slow_build)
+    monkeypatch.setattr(helpers, "REQUEST_TIMEOUT_VISUALIZE", 0.05)  # visualize routes render in helpers
+    monkeypatch.setattr(attack_trees.AttackTrees, "build", slow_build)
 
     response = client.post("/visualize/attack-tree", files={"file": ("tree.toml", SIMPLE_TREE)})
     assert response.status_code == 504
