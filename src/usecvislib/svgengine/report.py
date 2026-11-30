@@ -41,6 +41,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
 
+from .model import LIST_CAP
+
 MAX_LOGO_BYTES = 512 * 1024
 MAX_ROWS = 200
 LOGO_TYPES = {"image/png", "image/jpeg", "image/gif", "image/svg+xml", "image/webp"}
@@ -184,7 +186,8 @@ def _threat_model(model: dict) -> list[dict]:
         ref = t["ref"]
         entry = model["nodes"].get(ref) or _edge(model, ref)
         index = seen[ref] = seen.get(ref, -1) + 1
-        lines = _list(entry, "Threats")
+        # The model keeps LIST_CAP lines per list, then "+N more": past that, the threat's id
+        lines = _list(entry, "Threats")[:LIST_CAP]
         text = lines[index].split(" · ", 1)[-1] if index < len(lines) else t["id"]
         ref_type = "node" if ref in model["nodes"] else "edge"
         rows.append(

@@ -74,6 +74,20 @@ def test_threat_rows_carry_the_threat_text(tmp_path):
     assert {r["cells"][2] for r in minimal[0]["rows"]} <= {t["id"] for t in model["views"]["threats"]}
 
 
+def test_threats_past_the_list_cap_show_their_id():
+    # An element's "Threats" list keeps 50 lines then "+N more": threat 51 is not "+2 more"
+    lines = [f"T · Threat {n}" for n in range(1, 51)] + ["+2 more"]
+    model = {
+        "module": "dfd",
+        "nodes": {"db": {"label": "DB", "lists": [{"label": "Threats", "items": lines}]}},
+        "edges": [],
+        "views": {"threats": [{"id": f"T-{n}", "category": "T", "ref": "db"} for n in range(1, 53)]},
+    }
+    texts = [r["cells"][2] for r in findings(model)[0]["rows"]]
+    assert texts[:50] == [f"Threat {n}" for n in range(1, 51)]
+    assert texts[50:] == ["T-51", "T-52"]
+
+
 def _page(tmp_path, options, key="attack_graph", template="attack-graphs/simple_network.tml"):
     viz = _viz(key, template, tmp_path / "out")
     viz.load()

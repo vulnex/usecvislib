@@ -29,8 +29,9 @@ from pathlib import Path
 
 import pytest
 
-from usecvislib import registry, utils
+from usecvislib import registry, usecvis, utils
 from usecvislib.attacktrees import AttackTrees
+from usecvislib.base import VisualizationBase
 from usecvislib.svgengine import html_export, render_svg_text
 
 REPO = Path(__file__).resolve().parent.parent
@@ -201,3 +202,12 @@ class TestCli:
     def test_report_rejects(self, tmp_path, args, message):
         done = _cli("-i", self.TEMPLATE, "-o", str(tmp_path / "x"), "-m", "0", *args)
         assert done.returncode != 0 and message in done.stdout + done.stderr
+
+    def test_report_options_do_not_outlive_the_run(self, tmp_path):
+        """main() sets --details / --html-report as class defaults; a later run in the process sees none."""
+        html = ["-m", "0", "-f", "html", "--render-engine", "svg"]
+        assert usecvis.main(["-i", self.TEMPLATE, "-o", str(tmp_path / "r"), *html, "--html-report"]) == 0
+        assert '<section id="findings"' in (tmp_path / "r.html").read_text(encoding="utf-8")
+        assert VisualizationBase.report_options is None and VisualizationBase.interactive_details == "full"
+        assert usecvis.main(["-i", self.TEMPLATE, "-o", str(tmp_path / "p"), *html]) == 0
+        assert '<section id="findings"' not in (tmp_path / "p.html").read_text(encoding="utf-8")
