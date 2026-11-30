@@ -84,8 +84,10 @@ jobs:
           pip install -r requirements.txt
           pip install -e ".[dev]"
 
+      # The suite covers ~90% of src/usecvislib and api (2026-11-30); the floor
+      # keeps a margin for version differences across the matrix
       - name: Run tests with coverage
-        run: pytest tests/ -v --tb=short -q --cov=src/usecvislib --cov=api --cov-report=term-missing --cov-fail-under=40
+        run: pytest tests/ -v --tb=short -q --cov=src/usecvislib --cov=api --cov-report=term-missing --cov-fail-under=85
 
   package:
     # The 0.6.0 wheel lacked the shape gallery while every test passed against
