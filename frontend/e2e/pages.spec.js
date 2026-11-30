@@ -110,4 +110,10 @@ test('engagement page: tabs, one picture at a time, Also-in across pictures', as
   await page.goto(page.url())
   await expect(page.locator('#tabs button.on')).toContainText('From the internet')
   await expect(page.locator('#details h2')).toHaveText('Log4Shell')
+
+  // A link by name alone says so; an identifier link does not
+  await page.locator('#stage g.usv-node[data-node-id="payments_svc"]').click({ force: true })
+  await expect(page.locator('#details button.ref', { hasText: 'payments-svc' })).toContainText('(same name)')
+  await page.locator('#stage g.usv-node[data-node-id="log4shell"]').click({ force: true })
+  await expect(page.locator('#details button.ref', { hasText: 'log4j-core' })).not.toContainText('(same name)')
 })

@@ -125,7 +125,7 @@
       <h5>Also in <span class="count">{{ alsoIn.length }}</span></h5>
       <ul class="refs">
         <li v-for="item in alsoIn" :key="`${item.picture}/${item.id}`">
-          <button class="ref" :title="item.reason" @click="$emit('also-in', item)">{{ item.title }} · {{ item.label }}</button>
+          <button class="ref" :title="item.reason" @click="$emit('also-in', item)">{{ item.title }} · {{ item.label }}<span v-if="item.nameOnly" class="name-only"> (same name)</span></button>
         </li>
       </ul>
     </section>
@@ -161,7 +161,7 @@ const props = defineProps({
   reach: { type: Object, default: () => ({ out: false, in: false }) }, // directions reach() can follow
   whatIf: { type: Object, default: null }, // {label, state} from whatIfAction() / whatIfState()
   threats: { type: Array, default: () => [] }, // threatsOf(): same order as the "Threats" list
-  alsoIn: { type: Array, default: () => [] } // [{picture, title, type, id, label, reason}] in other pictures
+  alsoIn: { type: Array, default: () => [] } // [{picture, title, type, id, label, nameOnly, reason}] in other pictures
 })
 defineEmits(['close', 'neighbours', 'reach', 'what-if', 'mitigate', 'also-in', 'toggle-fold', 'navigate'])
 
@@ -373,6 +373,11 @@ const hasDetails = computed(
   padding: 0;
   font: inherit;
   text-align: left;
+}
+
+.ref .name-only {
+  color: var(--text-secondary);
+  font-style: italic;
 }
 
 .ref:hover,

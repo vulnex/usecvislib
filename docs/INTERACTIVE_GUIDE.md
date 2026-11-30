@@ -146,6 +146,7 @@ name.
 [engagement]
 name = "Log4Shell response: payments-svc"
 description = "Exposure, attack paths and intrusion timeline"
+ignore_labels = ["Internet"]      # optional: names not to link; link_labels = false links by ids only
 
 [[pictures]]
 id = "dependencies"               # letters, digits, _ and -
@@ -204,6 +205,13 @@ opens a picture on an element.
 
 With `details=minimal` only labels and ids are compared (fields such as a
 CVE column are left out of minimal models).
+
+**Links by name.** Within one assessment, an element named the same in two
+pictures is usually one thing: the threat model's "Web Server" is the
+attack graph's. Where a name is reused for different things, list it in
+`ignore_labels` (any case), or set `link_labels = false` to link by
+identifiers only. In **Also in**, a link by name alone is marked
+"(same name)"; a link by CVE, CWE or ATT&CK id is not.
 
 ## Reports
 

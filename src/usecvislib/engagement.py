@@ -20,6 +20,8 @@ assessment, each an SVG-engine visualization of one configuration file::
     [engagement]
     name = "ACME external assessment"
     description = "Q4 perimeter test"
+    ignore_labels = ["Internet"]      # optional: names that are not the same thing
+                                      # across pictures; link_labels = false for none
 
     [[pictures]]
     id = "network"
@@ -33,7 +35,11 @@ assessment, each an SVG-engine visualization of one configuration file::
 ``Engagement.build()`` renders every picture with its interactive model and
 indexes what the pictures share: CVE, CWE, MITRE ATT&CK and ATLAS
 identifiers found in an element's text, and elements with the same label.
-A UI uses the index for "Also in: <picture> · <element>" links.
+A UI uses the index for "Also in: <picture> · <element>" links. Within one
+assessment, a name in two pictures is usually one element (the web server of
+the threat model is the attack graph's web server); where a name is reused for
+different things, ``ignore_labels`` skips it and ``link_labels = false`` links
+by identifiers only.
 
 Config paths must be relative and stay inside the manifest's folder, so a
 manifest is portable and safe to accept with uploaded files.
@@ -44,6 +50,7 @@ from __future__ import annotations
 import inspect
 import re
 import tempfile
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any, Optional, Union
 
@@ -82,17 +89,22 @@ def _texts(value: Any):
             yield from _texts(item)
 
 
-def shared_references(pictures: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def shared_references(
+    pictures: list[dict[str, Any]], link_labels: bool = True, ignore_labels: Iterable[str] = ()
+) -> list[dict[str, Any]]:
     """What the pictures share: identifiers and labels found in two or more of them.
 
     Args:
         pictures: ``[{"id": ..., "model": ...}]`` (interactive models).
+        link_labels: Link elements with the same label (else identifiers only).
+        ignore_labels: Labels not to link (any case).
 
     Returns:
         ``[{"key", "kind", "value", "refs": [{"picture", "type", "id"}]}]``,
         kind one of cve, cwe, attack, atlas, label; sorted by kind and value.
     """
     index: dict[str, dict[str, Any]] = {}
+    ignored = {" ".join(str(label).split()).lower() for label in ignore_labels}
 
     def add(kind: str, value: str, picture: str, ref_type: str, ref_id: str) -> None:
         key = f"{kind}:{value.lower() if kind == 'label' else value}"
@@ -115,7 +127,7 @@ def shared_references(pictures: list[dict[str, Any]]) -> list[dict[str, Any]]:
                     kind = next(k for k, group in zip(_REF_KINDS, match.groups(), strict=True) if group)
                     add(kind, match.group(0), picture["id"], ref_type, ref_id)
             label = " ".join(str(content[1].get("label") or "").split()) if ref_type == "node" else ""
-            if len(label) >= MIN_LABEL_LENGTH:
+            if link_labels and len(label) >= MIN_LABEL_LENGTH and label.lower() not in ignored:
                 add("label", label, picture["id"], ref_type, ref_id)
 
     shared = [e for e in index.values() if len({r["picture"] for r in e["refs"]}) > 1]
@@ -146,6 +158,8 @@ class Engagement:
         meta = meta if isinstance(meta, dict) else {}
         self.name = str(meta.get("name") or "Engagement")
         self.description = str(meta.get("description") or "")
+        self.link_labels = meta.get("link_labels", True)
+        self.ignore_labels = meta.get("ignore_labels", [])
 
     @property
     def pictures(self) -> list[dict[str, Any]]:
@@ -171,6 +185,10 @@ class Engagement:
 
     def _structure_errors(self) -> list[str]:
         errors: list[str] = []
+        if not isinstance(self.link_labels, bool):
+            errors.append("[engagement] link_labels must be true or false")
+        if not isinstance(self.ignore_labels, list) or not all(isinstance(x, str) for x in self.ignore_labels):
+            errors.append("[engagement] ignore_labels must be a list of names")
         pictures = self.pictures
         if not pictures:
             return ["The manifest lists no pictures"]
@@ -282,7 +300,7 @@ class Engagement:
             "name": self.name,
             "description": self.description,
             "pictures": built,
-            "links": shared_references(built),
+            "links": shared_references(built, link_labels=self.link_labels, ignore_labels=self.ignore_labels),
         }
 
     def build_html(self, details: str = "full") -> str:

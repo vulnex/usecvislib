@@ -237,6 +237,7 @@ function alsoIn(r) {
       ...x,
       title: picture ? picture.title : x.picture,
       label: (entry && entry.label) || x.id,
+      nameOnly: x.reasons.length === 1 && x.reasons[0] === 'same name', // say so: not an identifier match
       reason: `Shares ${x.reasons.join(', ')}`
     }
   })

@@ -20,6 +20,7 @@ from pathlib import Path
 
 import pytest
 
+from usecvislib import utils
 from usecvislib.engagement import Engagement, shared_references
 from usecvislib.svgengine import html_export
 
@@ -127,6 +128,55 @@ def test_atlas_ids_are_not_also_attack_ids():
     model = {"nodes": {"x": {"label": "Prompt injection AML.T0051"}}, "edges": []}
     links = shared_references([{"id": "a", "model": model}, {"id": "b", "model": model}])
     assert [link["key"] for link in links] == ["atlas:AML.T0051", "label:prompt injection aml.t0051"]
+
+
+class TestLabelLinks:
+    """Same-name links: on by default, off or per name from the manifest."""
+
+    MODEL = {"nodes": {"w": {"label": "Web Server CVE-2021-44228"}, "i": {"label": "Internet"}}, "edges": []}
+
+    def _links(self, **kwargs):
+        pictures = [{"id": "a", "model": self.MODEL}, {"id": "b", "model": self.MODEL}]
+        return [link["key"] for link in shared_references(pictures, **kwargs)]
+
+    def test_names_link_by_default(self):
+        assert self._links() == ["cve:CVE-2021-44228", "label:internet", "label:web server cve-2021-44228"]
+
+    def test_ignored_names_any_case_and_spacing(self):
+        assert self._links(ignore_labels=["  INTERNET "]) == ["cve:CVE-2021-44228", "label:web server cve-2021-44228"]
+
+    def test_identifiers_only(self):
+        assert self._links(link_labels=False) == ["cve:CVE-2021-44228"]
+
+    def test_from_the_manifest(self, tmp_path):
+        manifest = utils.ReadConfigFile(str(LOG4SHELL))
+        everything = {
+            link["key"] for link in Engagement(manifest, base_dir=LOG4SHELL.parent).build(details="minimal")["links"]
+        }
+        assert "label:payments-svc" in everything
+        manifest["engagement"]["ignore_labels"] = ["Payments-SVC"]
+        ignored = {
+            link["key"] for link in Engagement(manifest, base_dir=LOG4SHELL.parent).build(details="minimal")["links"]
+        }
+        assert ignored == everything - {"label:payments-svc"}
+        manifest["engagement"]["link_labels"] = False
+        ids_only = Engagement(manifest, base_dir=LOG4SHELL.parent).build(details="minimal")["links"]
+        assert ids_only and all(link["kind"] != "label" for link in ids_only)
+
+    @pytest.mark.parametrize(
+        "meta,message",
+        [
+            ({"link_labels": "no"}, "link_labels must be true or false"),
+            ({"ignore_labels": "Internet"}, "ignore_labels must be a list"),
+        ],
+    )
+    def test_invalid_settings(self, meta, message):
+        manifest = utils.ReadConfigFile(str(LOG4SHELL))
+        manifest["engagement"].update(meta)
+        engagement = Engagement(manifest, base_dir=LOG4SHELL.parent)
+        assert any(message in e for e in engagement.validate())
+        with pytest.raises(ValueError, match=message):
+            engagement.build()
 
 
 class TestPage:

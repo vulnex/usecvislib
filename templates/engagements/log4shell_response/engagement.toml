@@ -12,6 +12,8 @@
 [engagement]
 name = "Log4Shell response: payments-svc"
 description = "Exposure, attack paths and intrusion timeline for CVE-2021-44228"
+# Same-named elements link too (payments-svc here). For a name reused for
+# different things: ignore_labels = ["Internet"]; link_labels = false for none.
 
 [[pictures]]
 id = "dependencies"
