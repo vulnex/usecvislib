@@ -27,8 +27,8 @@ assessment, each an SVG-engine visualization of one configuration file::
     config = "network.tml"            # relative to the manifest's folder
     title = "Network attack graph"    # optional (default: the picture's title)
     style = "sv_default"              # optional
-    options = { group_by = "zone" }   # optional: mode, view, group_by, collapse,
-                                      # max_nodes, keep, keep_ids
+    options = { group_by = "zone" }   # optional, those the module takes: mode, view,
+                                      # group_by, collapse, max_nodes, keep, keep_ids
 
 ``Engagement.build()`` renders every picture with its interactive model and
 indexes what the pictures share: CVE, CWE, MITRE ATT&CK and ATLAS
@@ -41,6 +41,7 @@ manifest is portable and safe to accept with uploaded files.
 
 from __future__ import annotations
 
+import inspect
 import re
 import tempfile
 from pathlib import Path
@@ -62,6 +63,11 @@ MIN_LABEL_LENGTH = 3
 
 def _svg_modules() -> dict[str, registry.ModuleInfo]:
     return {m.key: m for m in registry.svg_modules()}
+
+
+def _module_options(info: registry.ModuleInfo) -> frozenset[str]:
+    """The options a module's constructor takes (attack trees take none, a timeline only ``mode``...)."""
+    return OPTION_KEYS & set(inspect.signature(info.load().__init__).parameters)
 
 
 def _texts(value: Any):
@@ -198,6 +204,14 @@ class Engagement:
             elif set(options) - OPTION_KEYS:
                 unknown = ", ".join(sorted(set(options) - OPTION_KEYS))
                 errors.append(f"{name} has unknown option(s) {unknown} (allowed: {', '.join(sorted(OPTION_KEYS))})")
+            elif picture.get("module") in modules:
+                allowed = _module_options(modules[picture["module"]])
+                if set(options) - allowed:
+                    unsupported = ", ".join(sorted(set(options) - allowed))
+                    errors.append(
+                        f"{name} has option(s) {unsupported} that module '{picture['module']}' does not take"
+                        f" (it takes: {', '.join(sorted(allowed)) or 'none'})"
+                    )
             if "style" in picture and not isinstance(picture["style"], str):
                 errors.append(f"{name} style must be a string")
         return errors

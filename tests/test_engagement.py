@@ -87,6 +87,11 @@ class TestValidation:
                 '[[pictures]]\nid = "a"\nmodule = "attack_graph"\nconfig = "net.tml"\noptions = { colour = "red" }',
                 "unknown option(s) colour",
             ),
+            # An option of another module: attack graphs have no mode (was a TypeError in build)
+            (
+                '[[pictures]]\nid = "a"\nmodule = "attack_graph"\nconfig = "net.tml"\noptions = { mode = "tree" }',
+                "option(s) mode that module 'attack_graph' does not take",
+            ),
         ],
     )
     def test_structure(self, tmp_path, pictures, message):
