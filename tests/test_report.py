@@ -130,6 +130,9 @@ class TestPage:
         assert not labels & {"Host", "CVSS vector"}
         assert not any("description" in n for n in model["nodes"].values())
         assert "Database using default credentials" not in page
+        # Nor the picture's own description, in the page header
+        assert "Basic attack graph example for learning" not in page
+        assert "Basic attack graph example for learning" in _page(tmp_path, ReportOptions())
         # The Host column of the findings is empty once Host is redacted
         vulns = re.search(r"<h3>Vulnerabilities.*?</table>", page, re.S).group(0)
         assert "<td>Web Server</td>" not in vulns

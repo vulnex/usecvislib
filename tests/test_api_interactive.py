@@ -315,6 +315,12 @@ def test_engagement_pictures_and_links():
         # Folders are not uploads: config paths cannot leave the request's folder
         (b'[[pictures]]\nid = "a"\nmodule = "vuln_tree"\nconfig = "../x.tml"\n', [], "outside the manifest's folder"),
         (b'[[pictures]]\nid = "a"\nmodule = "binary"\nconfig = "a.tml"\n', [("a.tml", b"")], "unknown module"),
+        # An option the module does not take is a 400, not a 500
+        (
+            b'[[pictures]]\nid = "a"\nmodule = "vuln_tree"\nconfig = "a.tml"\noptions = { group_by = "zone" }\n',
+            [("a.tml", b"")],
+            "does not take",
+        ),
         (b"[engagement]\n", [], "lists no pictures"),
         (b"[[pictures]]\n", [(".hidden.tml", b"")], "Invalid config file name"),
         (b"[[pictures]]\n", [("a.exe", b"")], "Unsupported"),

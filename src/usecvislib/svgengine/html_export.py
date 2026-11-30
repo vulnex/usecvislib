@@ -226,6 +226,10 @@ def build(viz: Any, svg_text: str, details: str = "full", report: Any = None) ->
     """The interactive HTML page of a visualization whose SVG-engine picture is ``svg_text``."""
     model = viz.interactive_model(svg=svg_text, details=details)
     meta = model.get("metadata", {})
+    if report is not None:  # the subtitle shows no metadata the report redacts
+        from . import report as reports
+
+        meta = reports.redact({"metadata": meta}, report.redact).get("metadata", {})
     subtitle = " · ".join(
         part
         for part in (

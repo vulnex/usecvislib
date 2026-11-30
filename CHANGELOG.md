@@ -21,6 +21,8 @@ Planned as 0.8.0: deeper analysis in the interactive views. See the [Interactive
 ### Fixed
 
 - **Attack graphs: path search results no longer vary between runs.** `find_attack_paths` (and the generator, shortest and weighted-shortest searches) walked neighbours in set order, which depends on Python's per-process string hash seed: with more paths than `max_paths`, two runs could return different paths, and the interactive model's precomputed attack paths (and so the HTML export) changed from run to run. Neighbours are now visited in sorted order.
+- **Reports: a redacted description still showed in the page header.** With `redact` naming `description`, the picture's description was left out of details and the embedded model but kept in the subtitle under the title. The subtitle now leaves out whatever the report redacts.
+- **Engagements: an option the picture's module does not take is a manifest error.** A picture with, say, `mode` on an attack graph or any option on an attack tree passed `validate()`'s option check and failed while rendering; the API answered 500 "Engagement rendering failed". The check now follows each module (attack trees, threat models, component and dependency diagrams take none; kill chain and MAESTRO `view`; timeline and vuln tree `mode`; attack graphs `group_by`, `collapse`, `max_nodes`; privilege gradients also `keep`, `keep_ids`), and the API answers 400 naming the option.
 - **SVG engine: attack-graph labels that wrap kept only their first line in `data-label`** (and so in the interactive model, search and tooltips): "Exploit Public-Facing Application (T1190)" became "Exploit Public-Facing Application". Nodes now carry the whole label.
 
 ## [0.7.0] - 2026-11-26

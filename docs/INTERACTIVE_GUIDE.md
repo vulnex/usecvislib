@@ -154,7 +154,7 @@ module = "vuln_tree"              # attack_tree, threat_model, attack_graph, pri
                                   # incident_timeline, vuln_tree, maestro
 config = "dependencies.tml"       # relative to the manifest, inside its folder
 title = "How log4j-core gets in"  # optional
-options = { mode = "critical_path" }  # optional: mode, view, group_by, collapse, max_nodes, keep, keep_ids
+options = { mode = "critical_path" }  # optional, those the module takes: mode, view, group_by, collapse, max_nodes, keep, keep_ids
 
 [[pictures]]
 id = "attack_paths"
