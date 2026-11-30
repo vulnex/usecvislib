@@ -82,3 +82,26 @@ test('engagement tool: pictures and Also-in links', async ({ page }) => {
   await expect(page.locator('.picture-tab.active')).toContainText('From the internet to the payments database')
   await expect(page.locator('.details-panel h4')).toHaveText('Log4Shell')
 })
+
+test('CVSS calculator: temporal metrics and CVSS 4.0 scores', async ({ page }) => {
+  await mockApi(page)
+  await page.goto('/')
+  await page.getByRole('button', { name: /Tools/ }).click()
+  await page.getByRole('button', { name: /CVSS Calculator/ }).click()
+
+  // A CVSS 3.1 vector with temporal metrics imports, and its temporal score shows
+  const input = page.locator('.vector-import-row input')
+  await input.fill('CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H/E:P/RL:O/RC:C')
+  await page.getByRole('button', { name: 'Parse' }).click()
+  await expect(page.locator('.score-value')).toHaveText('8.8')
+  await expect(page.locator('.vector-display input')).toHaveValue('CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H/E:P/RL:O/RC:C')
+  // Temporal selectors drive the score and the vector
+  await page.locator('.radio-option', { hasText: 'Unproven' }).locator('input').check()
+  await expect(page.locator('.score-value')).toHaveText('8.5')
+  await expect(page.locator('.vector-display input')).toHaveValue(/\/E:U\/RL:O\/RC:C$/)
+
+  // CVSS 4.0 as the FIRST specification scores it (an approximation said 5.5)
+  await input.fill('CVSS:4.0/AV:P/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:H/SA:N')
+  await page.getByRole('button', { name: 'Parse' }).click()
+  await expect(page.locator('.score-value')).toHaveText('1.8')
+})

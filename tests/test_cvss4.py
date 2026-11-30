@@ -14,7 +14,7 @@
 """CVSS 4.0: scores as the FIRST specification computes them, parsing and validation.
 
 tests/golden/cvss4_scores.json holds reference scores from an independent
-implementation of the FIRST calculator (scripts/make_cvss4_fixture.py).
+implementation of the FIRST calculator (scripts/make_cvss_fixtures.py).
 """
 
 import json

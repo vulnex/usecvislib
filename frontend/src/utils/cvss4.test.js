@@ -13,7 +13,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { MACROVECTOR_LOOKUP, cvss4Score, parseCvss4 } from './cvss4.js'
-// The library's reference scores (scripts/make_cvss4_fixture.py)
+// The library's reference scores (scripts/make_cvss_fixtures.py)
 import REFERENCE from '../../../tests/golden/cvss4_scores.json'
 
 const BASE = 'CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N'
