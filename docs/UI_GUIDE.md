@@ -1140,4 +1140,4 @@ USECVISLIB_AUTH_ENABLED=false python -m uvicorn api.main:app
 
 - [CLI Guide](CLI_GUIDE.md) - Command line interface
 - [Python API](PYTHON_API.md) - Python library usage
-- [API Docs](http://localhost:8000/docs) - REST API reference
+- API Docs - REST API reference: `http://localhost:8003/docs` with Docker Compose, `http://localhost:8000/docs` with a local uvicorn

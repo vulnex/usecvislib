@@ -796,7 +796,7 @@ USECVISLIB_AUTH_ENABLED=false python -m uvicorn api.main:app
 ### Making Requests
 
 ```bash
-curl -H "X-API-Key: your-key" http://localhost:8000/health
+curl -H "X-API-Key: your-key" http://localhost:8000/health   # with Docker Compose: localhost:8003
 ```
 
 ### Frontend Configuration
