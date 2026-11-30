@@ -149,3 +149,8 @@ jobs:
 
       - name: Run end-to-end tests
         run: npm run e2e
+
+      # The module panels again on the dev server: a production build strips
+      # Vue's warnings, which panels.spec.js fails on
+      - name: Run panel tests on the dev server (Vue warnings)
+        run: npx playwright test -c playwright.dev.config.js e2e/panels.spec.js

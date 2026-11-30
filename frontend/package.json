@@ -9,7 +9,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "e2e:dev": "playwright test -c playwright.dev.config.js e2e/panels.spec.js"
   },
   "dependencies": {
     "@codemirror/commands": "^6.3.0",
