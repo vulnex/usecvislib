@@ -871,7 +871,7 @@ class PrivilegeGradient(DriftStylingMixin, VisualizationBase):
         # Build legend as a single HTML table node
         rows = []
         for type_id, inf_type in self._influence_types.items():
-            type_label = inf_type.get("label", inf_type.get("id", ""))
+            type_label = utils.escape_html_label(inf_type.get("label", inf_type.get("id", "")))
             type_color = inf_type.get("color", "#333333")
             # Match the drawn edges: dark presets keep their own type colors
             preset_style = self.style.get(f"{type_id}_influence", {})
