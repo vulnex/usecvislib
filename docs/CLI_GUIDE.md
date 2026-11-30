@@ -1958,7 +1958,7 @@ python -c "import secrets; print(f'usecvis_{secrets.token_urlsafe(32)}')"
 ### Making Authenticated Requests
 
 ```bash
-# With authentication enabled
+# With authentication enabled (the uvicorn above; with Docker Compose the API is on localhost:8003)
 curl -H "X-API-Key: your-key" http://localhost:8000/health
 
 # Check available styles
