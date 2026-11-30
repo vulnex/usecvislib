@@ -72,12 +72,7 @@ def _by_class(root, cls):
 
 
 def _classes_with_prefix(root, prefix):
-    return {
-        c
-        for g in root.iter(f"{SVG_NS}g")
-        for c in g.get("class", "").split()
-        if c.startswith(prefix)
-    }
+    return {c for g in root.iter(f"{SVG_NS}g") for c in g.get("class", "").split() if c.startswith(prefix)}
 
 
 # A crafted diagram exercising the connection styles the template omits.
@@ -160,7 +155,11 @@ class TestClusters:
         cluster = _by_class(root, "usv-cluster")[0]
         assert cluster.find(f"{SVG_NS}rect") is not None
         # The layer title paints above the edges, linked by the cluster id
-        titles = [t for t in _by_class(root, "usv-label--cluster") if t.get("data-cluster-id") == cluster.get("data-cluster-id")]
+        titles = [
+            t
+            for t in _by_class(root, "usv-label--cluster")
+            if t.get("data-cluster-id") == cluster.get("data-cluster-id")
+        ]
         assert len(titles) == 1 and titles[0].find(f"{SVG_NS}text") is not None
 
     def test_cluster_labels_match_layers(self, tmp_path):

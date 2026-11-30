@@ -14,18 +14,17 @@
 """Unit tests for the Shape Gallery System."""
 
 import pytest
-from pathlib import Path
 
 from usecvislib.shapes import (
+    STANDARD_PORTS,
+    CustomShapeError,
+    CustomShapeLoader,
     Shape,
     ShapeCategory,
     ShapeRegistry,
-    CustomShapeLoader,
-    CustomShapeError,
     get_registry,
     list_all_shapes,
     search_shapes,
-    STANDARD_PORTS,
 )
 
 
@@ -278,9 +277,7 @@ class TestShapeRegistry:
     def test_get_graphviz_attrs_with_overrides(self, fresh_registry):
         """Test getting Graphviz attributes with style overrides."""
         fresh_registry.load_builtin_shapes()
-        attrs = fresh_registry.get_graphviz_attrs(
-            "server", {"fillcolor": "red", "custom": "value"}
-        )
+        attrs = fresh_registry.get_graphviz_attrs("server", {"fillcolor": "red", "custom": "value"})
         assert attrs["fillcolor"] == "red"
         assert attrs["custom"] == "value"
         assert attrs["shape"] == "box3d"
@@ -407,7 +404,7 @@ class TestCustomShapeLoader:
     def test_svg_validation_no_svg_tag(self, registry):
         """Test that non-SVG content is rejected."""
         loader = CustomShapeLoader(registry)
-        with pytest.raises(CustomShapeError, match="not.*valid SVG"):
+        with pytest.raises(CustomShapeError, match=r"not.*valid SVG"):
             loader._validate_svg("<html><body>Hello</body></html>")
 
     def test_svg_validation_dangerous_content(self, registry):

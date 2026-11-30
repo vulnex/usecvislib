@@ -18,12 +18,11 @@ import io
 import os
 import sys
 
-import pytest
-
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'api'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "api"))
 os.environ["USECVISLIB_AUTH_ENABLED"] = "false"
 
 from fastapi.testclient import TestClient
+
 from api.main import app
 
 client = TestClient(app)
@@ -90,8 +89,8 @@ def _upload(content, filename="graph.toml"):
 # Visualize
 # =============================================================================
 
-class TestVisualizeAttackGraph:
 
+class TestVisualizeAttackGraph:
     def test_visualize_returns_image(self):
         response = client.post(
             "/visualize/attack-graph?format=png",
@@ -119,8 +118,8 @@ class TestVisualizeAttackGraph:
 # Analyze
 # =============================================================================
 
-class TestAnalyzeAttackGraph:
 
+class TestAnalyzeAttackGraph:
     def test_analyze_returns_stats(self):
         response = client.post(
             "/analyze/attack-graph",
@@ -141,7 +140,6 @@ class TestAnalyzeAttackGraph:
 
 
 class TestAnalyzeAttackPaths:
-
     def test_attack_paths(self):
         response = client.post(
             "/analyze/attack-paths?source=attacker&target=dbserver",
@@ -162,7 +160,6 @@ class TestAnalyzeAttackPaths:
 
 
 class TestAnalyzeCriticalNodes:
-
     def test_critical_nodes(self):
         response = client.post(
             "/analyze/critical-nodes?limit=5",
@@ -174,7 +171,6 @@ class TestAnalyzeCriticalNodes:
 
 
 class TestAnalyzeCentrality:
-
     def test_centrality_all(self):
         response = client.post(
             "/analyze/centrality?algorithm=all",
@@ -193,7 +189,6 @@ class TestAnalyzeCentrality:
 
 
 class TestAnalyzeGraphMetrics:
-
     def test_graph_metrics(self):
         response = client.post(
             "/analyze/graph-metrics",
@@ -207,7 +202,6 @@ class TestAnalyzeGraphMetrics:
 
 
 class TestAnalyzeChokepoints:
-
     def test_chokepoints(self):
         response = client.post(
             "/analyze/chokepoints",
@@ -219,7 +213,6 @@ class TestAnalyzeChokepoints:
 
 
 class TestAnalyzeAttackSurface:
-
     def test_attack_surface(self):
         response = client.post(
             "/analyze/attack-surface",
@@ -231,7 +224,6 @@ class TestAnalyzeAttackSurface:
 
 
 class TestAnalyzeVulnerabilityImpact:
-
     def test_vulnerability_impact(self):
         response = client.post(
             "/analyze/vulnerability-impact?vulnerability_id=vuln1",
@@ -253,8 +245,8 @@ class TestAnalyzeVulnerabilityImpact:
 # Validate
 # =============================================================================
 
-class TestValidateAttackGraph:
 
+class TestValidateAttackGraph:
     def test_validate_valid(self):
         response = client.post(
             "/validate/attack-graph",

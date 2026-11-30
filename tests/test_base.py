@@ -15,38 +15,37 @@
 
 import os
 import sys
-import tempfile
+
 import pytest
 
 # Add src to path for testing
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from usecvislib.base import VisualizationBase
-from usecvislib import constants
 from usecvislib.constants import (
-    OutputFormat,
+    COLORS,
+    CONFIG_EXTENSIONS,
+    DEFAULTS,
+    EXTENSION_FORMAT_MAP,
+    RISK_COLORS,
+    SENSITIVE_PATHS,
+    BinaryVisualization,
     ConfigFormat,
+    ElementType,
+    GateType,
     NodeType,
     NodeTypePrefix,
-    GateType,
-    ElementType,
-    STRIDECategory,
-    BinaryVisualization,
-    ThreatModelEngine,
+    OutputFormat,
     RiskLevel,
+    STRIDECategory,
+    ThreatModelEngine,
     cvss_to_risk_level,
-    EXTENSION_FORMAT_MAP,
-    CONFIG_EXTENSIONS,
-    SENSITIVE_PATHS,
-    DEFAULTS,
-    COLORS,
-    RISK_COLORS,
 )
-
 
 # ==============================================================================
 # Constants Module Tests
 # ==============================================================================
+
 
 class TestOutputFormat:
     """Tests for OutputFormat enum."""
@@ -298,16 +297,17 @@ class TestConstantMappings:
 # Base Class Tests
 # ==============================================================================
 
+
 class ConcreteVisualization(VisualizationBase):
     """Concrete implementation for testing abstract base class."""
 
     STYLE_FILE = ""
     DEFAULT_STYLE_ID = "test_default"
-    ALLOWED_EXTENSIONS = ['.toml', '.tml', '.json']
+    ALLOWED_EXTENSIONS = [".toml", ".tml", ".json"]
 
     def __init__(self, inputfile, outputfile, **kwargs):
         # Override validate_paths to False for testing
-        kwargs.setdefault('validate_paths', False)
+        kwargs.setdefault("validate_paths", False)
         super().__init__(inputfile, outputfile, **kwargs)
         self._draw_called = False
         self._test_data = {}
@@ -518,32 +518,36 @@ class TestVisualizationBaseStats:
 # Integration Tests with Real Modules
 # ==============================================================================
 
+
 class TestAttackTreesBaseIntegration:
     """Test AttackTrees integration with base class."""
 
     def test_inherits_from_base(self):
         """Test that AttackTrees inherits from VisualizationBase."""
         from usecvislib.attacktrees import AttackTrees
+
         assert issubclass(AttackTrees, VisualizationBase)
 
     def test_fluent_interface_available(self):
         """Test that fluent interface is available."""
         from usecvislib.attacktrees import AttackTrees
+
         at = AttackTrees("input.tml", "output", validate_paths=False)
         # Check fluent interface methods exist
-        assert hasattr(at, 'load')
-        assert hasattr(at, 'render')
-        assert hasattr(at, 'draw')
-        assert hasattr(at, 'build')
-        assert hasattr(at, 'validate')
-        assert hasattr(at, 'get_stats')
+        assert hasattr(at, "load")
+        assert hasattr(at, "render")
+        assert hasattr(at, "draw")
+        assert hasattr(at, "build")
+        assert hasattr(at, "validate")
+        assert hasattr(at, "get_stats")
 
     def test_properties_available(self):
         """Test that properties are available."""
         from usecvislib.attacktrees import AttackTrees
+
         at = AttackTrees("input.tml", "output", validate_paths=False)
-        assert hasattr(at, 'is_loaded')
-        assert hasattr(at, 'is_rendered')
+        assert hasattr(at, "is_loaded")
+        assert hasattr(at, "is_rendered")
 
 
 class TestAttackGraphsBaseIntegration:
@@ -552,16 +556,18 @@ class TestAttackGraphsBaseIntegration:
     def test_inherits_from_base(self):
         """Test that AttackGraphs inherits from VisualizationBase."""
         from usecvislib.attackgraphs import AttackGraphs
+
         assert issubclass(AttackGraphs, VisualizationBase)
 
     def test_fluent_interface_available(self):
         """Test that fluent interface is available."""
         from usecvislib.attackgraphs import AttackGraphs
+
         ag = AttackGraphs("input.tml", "output", validate_paths=False)
-        assert hasattr(ag, 'load')
-        assert hasattr(ag, 'render')
-        assert hasattr(ag, 'draw')
-        assert hasattr(ag, 'build')
+        assert hasattr(ag, "load")
+        assert hasattr(ag, "render")
+        assert hasattr(ag, "draw")
+        assert hasattr(ag, "build")
 
 
 class TestThreatModelingBaseIntegration:
@@ -570,16 +576,18 @@ class TestThreatModelingBaseIntegration:
     def test_inherits_from_base(self):
         """Test that ThreatModeling inherits from VisualizationBase."""
         from usecvislib.threatmodeling import ThreatModeling
+
         assert issubclass(ThreatModeling, VisualizationBase)
 
     def test_fluent_interface_available(self):
         """Test that fluent interface is available."""
         from usecvislib.threatmodeling import ThreatModeling
+
         tm = ThreatModeling("input.tml", "output", validate_paths=False)
-        assert hasattr(tm, 'load')
-        assert hasattr(tm, 'render')
-        assert hasattr(tm, 'draw')
-        assert hasattr(tm, 'build')
+        assert hasattr(tm, "load")
+        assert hasattr(tm, "render")
+        assert hasattr(tm, "draw")
+        assert hasattr(tm, "build")
 
 
 class TestBinVisInterfaceIntegration:
@@ -588,11 +596,12 @@ class TestBinVisInterfaceIntegration:
     def test_has_common_interface(self):
         """Test that BinVis has common interface methods."""
         from usecvislib.binvis import BinVis
+
         # Check interface methods exist on the class
-        assert hasattr(BinVis, 'get_stats')
-        assert hasattr(BinVis, 'validate')
-        assert hasattr(BinVis, 'build')
-        assert hasattr(BinVis, 'is_loaded')
+        assert hasattr(BinVis, "get_stats")
+        assert hasattr(BinVis, "validate")
+        assert hasattr(BinVis, "build")
+        assert hasattr(BinVis, "is_loaded")
 
 
 if __name__ == "__main__":

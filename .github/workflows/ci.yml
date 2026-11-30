@@ -20,14 +20,16 @@ jobs:
         with:
           python-version: "3.12"
 
+      # Pinned: a new ruff release can add rules or change formatting.
+      # Keep in step with the ruff pin in pyproject.toml [dev].
       - name: Install dependencies
-        run: pip install ruff
+        run: pip install ruff==0.17.6
 
       - name: Run ruff linting
-        run: ruff check src/ api/
+        run: ruff check src/ api/ tests/ scripts/
 
       - name: Run ruff format check
-        run: ruff format --check src/ api/
+        run: ruff format --check src/ api/ tests/ scripts/
 
   security:
     runs-on: ubuntu-latest
@@ -84,6 +86,35 @@ jobs:
 
       - name: Run tests with coverage
         run: pytest tests/ -v --tb=short -q --cov=src/usecvislib --cov=api --cov-report=term-missing --cov-fail-under=40
+
+  package:
+    # The 0.6.0 wheel lacked the shape gallery while every test passed against
+    # the source tree: build the wheel, install it in a clean virtualenv and
+    # check the installed package from outside the repository.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Build the wheel
+        run: |
+          pip install build
+          python -m build --wheel --outdir dist .
+
+      - name: Install it in a clean virtualenv
+        run: |
+          python -m venv "$RUNNER_TEMP/wheel-env"
+          "$RUNNER_TEMP/wheel-env/bin/pip" install dist/*.whl
+
+      - name: Check the installed package
+        working-directory: ${{ runner.temp }}
+        run: |
+          source "$RUNNER_TEMP/wheel-env/bin/activate"
+          python "$GITHUB_WORKSPACE/scripts/check_wheel.py" "$GITHUB_WORKSPACE"
 
   frontend:
     runs-on: ubuntu-latest

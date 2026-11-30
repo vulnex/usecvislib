@@ -13,12 +13,11 @@
 
 """Tests for the settings module (CVSS display settings)."""
 
-import pytest
 from usecvislib.settings import (
     DisplaySettings,
+    get_cvss_display_settings,
     get_settings,
     is_cvss_enabled,
-    get_cvss_display_settings,
     set_cvss_display_settings,
 )
 
@@ -56,11 +55,13 @@ class TestDisplaySettings:
         """Test setting CVSS display settings."""
         settings = get_settings()
 
-        settings.set_cvss_display({
-            "enabled": False,
-            "attack_tree": False,
-            "attack_graph": True,
-        })
+        settings.set_cvss_display(
+            {
+                "enabled": False,
+                "attack_tree": False,
+                "attack_graph": True,
+            }
+        )
 
         cvss = settings.get_cvss_display()
         assert cvss["enabled"] is False
@@ -153,12 +154,14 @@ class TestDisplaySettings:
         """Test importing settings from dictionary."""
         settings = get_settings()
 
-        settings.from_dict({
-            "cvss_display": {
-                "enabled": False,
-                "attack_tree": False,
+        settings.from_dict(
+            {
+                "cvss_display": {
+                    "enabled": False,
+                    "attack_tree": False,
+                }
             }
-        })
+        )
 
         assert settings.is_cvss_enabled() is False
         assert settings.is_cvss_enabled("attack_tree") is False
@@ -206,10 +209,12 @@ class TestConvenienceFunctions:
 
     def test_set_cvss_display_settings_function(self):
         """Test the set_cvss_display_settings convenience function."""
-        set_cvss_display_settings({
-            "enabled": False,
-            "attack_graph": False,
-        })
+        set_cvss_display_settings(
+            {
+                "enabled": False,
+                "attack_graph": False,
+            }
+        )
 
         settings = get_cvss_display_settings()
         assert settings["enabled"] is False

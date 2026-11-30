@@ -45,7 +45,7 @@ def _scene(path=CORPORATE, styleid=""):
 
 class TestScene:
     def test_zones_are_clusters_in_trust_order_with_anchors(self):
-        pg, scene = _scene()
+        _pg, scene = _scene()
         assert [g.data["zone"] for g in scene.groups] == ["internet", "dmz", "corporate", "datacenter"]
         assert scene.groups[1].label == "DMZ (Trust Level 1)"
         anchors = [n for n in scene.nodes if n.layout_only]
@@ -53,7 +53,9 @@ class TestScene:
             painter.ANCHOR_PREFIX + z for z in ("internet", "dmz", "corporate", "datacenter")
         ]
         chain = [e for e in scene.edges if e.layout_only]
-        assert [(e.src, e.dst) for e in chain] == list(zip([a.id for a in anchors], [a.id for a in anchors][1:], strict=False))
+        assert [(e.src, e.dst) for e in chain] == list(
+            zip([a.id for a in anchors], [a.id for a in anchors][1:], strict=False)
+        )
         assert all(e.weight == 100 for e in chain)
 
     def test_components_take_their_zone_color(self):

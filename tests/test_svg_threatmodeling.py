@@ -78,12 +78,7 @@ def _by_class(root, cls):
 
 
 def _classes_with_prefix(root, prefix):
-    return {
-        c
-        for g in root.iter(f"{SVG_NS}g")
-        for c in g.get("class", "").split()
-        if c.startswith(prefix)
-    }
+    return {c for g in root.iter(f"{SVG_NS}g") for c in g.get("class", "").split() if c.startswith(prefix)}
 
 
 @requires_dot

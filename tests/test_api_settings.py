@@ -15,12 +15,11 @@ POST /settings/cvss/disable-all, POST /settings/reset
 import os
 import sys
 
-import pytest
-
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'api'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "api"))
 os.environ["USECVISLIB_AUTH_ENABLED"] = "false"
 
 from fastapi.testclient import TestClient
+
 from api.main import app
 
 client = TestClient(app)
@@ -30,8 +29,8 @@ client = TestClient(app)
 # GET /settings
 # =============================================================================
 
-class TestGetSettings:
 
+class TestGetSettings:
     def test_returns_settings(self):
         response = client.get("/settings")
         assert response.status_code == 200
@@ -51,17 +50,13 @@ class TestGetSettings:
 # PUT /settings
 # =============================================================================
 
-class TestUpdateSettings:
 
+class TestUpdateSettings:
     def test_update_cvss_settings(self):
-        response = client.put("/settings", json={
-            "cvss_display": {
-                "enabled": True,
-                "attack_tree": True,
-                "attack_graph": False,
-                "threat_model": True
-            }
-        })
+        response = client.put(
+            "/settings",
+            json={"cvss_display": {"enabled": True, "attack_tree": True, "attack_graph": False, "threat_model": True}},
+        )
         assert response.status_code == 200
         data = response.json()
         assert data["cvss_display"]["enabled"] is True
@@ -69,14 +64,12 @@ class TestUpdateSettings:
 
     def test_settings_persist_after_update(self):
         """Updated settings should persist on subsequent GET."""
-        client.put("/settings", json={
-            "cvss_display": {
-                "enabled": False,
-                "attack_tree": False,
-                "attack_graph": False,
-                "threat_model": False
-            }
-        })
+        client.put(
+            "/settings",
+            json={
+                "cvss_display": {"enabled": False, "attack_tree": False, "attack_graph": False, "threat_model": False}
+            },
+        )
         data = client.get("/settings").json()
         assert data["cvss_display"]["enabled"] is False
 
@@ -85,8 +78,8 @@ class TestUpdateSettings:
 # CVSS Enable/Disable All
 # =============================================================================
 
-class TestCVSSToggle:
 
+class TestCVSSToggle:
     def test_enable_all(self):
         response = client.post("/settings/cvss/enable-all")
         assert response.status_code == 200
@@ -119,8 +112,8 @@ class TestCVSSToggle:
 # Reset
 # =============================================================================
 
-class TestResetSettings:
 
+class TestResetSettings:
     def test_reset_returns_defaults(self):
         # Change settings first
         client.post("/settings/cvss/disable-all")

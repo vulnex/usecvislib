@@ -18,15 +18,16 @@ import os
 import sys
 
 # Add the api directory to path
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'api'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "api"))
 
 # Disable auth for these tests
 os.environ["USECVISLIB_AUTH_ENABLED"] = "false"
 
 from fastapi import FastAPI, File, UploadFile
 from fastapi.testclient import TestClient
-from api.main import app
+
 from api.config import ALLOWED_ORIGINS, MAX_REQUEST_BODY_SIZE
+from api.main import app
 from api.middleware import RequestSizeLimitMiddleware
 
 client = TestClient(app)
@@ -35,6 +36,7 @@ client = TestClient(app)
 # =============================================================================
 # Security Headers - Common Headers
 # =============================================================================
+
 
 class TestSecurityHeadersCommon:
     """Test that security headers are present on all responses."""
@@ -93,6 +95,7 @@ class TestSecurityHeadersCommon:
 # Security Headers - CSP Policy (API vs Docs)
 # =============================================================================
 
+
 class TestCSPPolicy:
     """Test Content-Security-Policy differs between API and docs paths."""
 
@@ -149,6 +152,7 @@ class TestCSPPolicy:
 # =============================================================================
 # Request Logging Middleware
 # =============================================================================
+
 
 class TestRequestLoggingMiddleware:
     """Test that request logging middleware works without errors."""

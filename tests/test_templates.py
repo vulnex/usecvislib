@@ -16,10 +16,11 @@ This module tests that all built-in templates:
 3. Have proper structure
 """
 
-import pytest
 from pathlib import Path
-from usecvislib import CustomDiagrams
 
+import pytest
+
+from usecvislib import CustomDiagrams
 
 # Get templates directory
 TEMPLATES_DIR = Path(__file__).parent.parent / "templates" / "custom-diagrams"
@@ -35,11 +36,7 @@ def get_all_templates():
         if category_dir.is_dir() and category_dir.name != "__pycache__":
             for template_file in category_dir.glob("*.toml"):
                 templates.append(
-                    pytest.param(
-                        category_dir.name,
-                        template_file,
-                        id=f"{category_dir.name}/{template_file.stem}"
-                    )
+                    pytest.param(category_dir.name, template_file, id=f"{category_dir.name}/{template_file.stem}")
                 )
     return templates
 
@@ -174,8 +171,9 @@ class TestTemplateValidation:
         for node in cd.nodes:
             node_type = node.get("type")
             if node_type:
-                assert node_type in cd.schema_validator.node_types, \
+                assert node_type in cd.schema_validator.node_types, (
                     f"Unknown node type '{node_type}' in {template_path}"
+                )
 
     @pytest.mark.parametrize("category,template_path", get_all_templates())
     def test_template_edge_types_valid(self, category, template_path):
@@ -190,8 +188,9 @@ class TestTemplateValidation:
         for edge in cd.edges:
             edge_type = edge.get("type")
             if edge_type:
-                assert edge_type in cd.schema_validator.edge_types, \
+                assert edge_type in cd.schema_validator.edge_types, (
                     f"Unknown edge type '{edge_type}' in {template_path}"
+                )
 
 
 class TestTemplateRendering:
@@ -242,7 +241,7 @@ class TestTemplateContents:
         cd = CustomDiagrams()
         cd.load(TEMPLATES_DIR / "software" / "class-diagram.toml")
 
-        edge_types = set(e.get("type") for e in cd.edges)
+        edge_types = {e.get("type") for e in cd.edges}
         assert "inherits" in edge_types or "implements" in edge_types
 
     def test_network_topology_has_devices(self):
@@ -250,7 +249,7 @@ class TestTemplateContents:
         cd = CustomDiagrams()
         cd.load(TEMPLATES_DIR / "network" / "topology.toml")
 
-        node_types = set(n.get("type") for n in cd.nodes)
+        node_types = {n.get("type") for n in cd.nodes}
         network_types = {"router", "switch", "firewall", "server", "workstation"}
         assert node_types & network_types, "Network topology should have network device types"
 
@@ -259,7 +258,7 @@ class TestTemplateContents:
         cd = CustomDiagrams()
         cd.load(TEMPLATES_DIR / "security" / "risk-matrix.toml")
 
-        node_types = set(n.get("type") for n in cd.nodes)
+        node_types = {n.get("type") for n in cd.nodes}
         risk_types = {"risk_critical", "risk_high", "risk_medium", "risk_low"}
         assert node_types & risk_types, "Risk matrix should have risk severity types"
 
@@ -268,7 +267,7 @@ class TestTemplateContents:
         cd = CustomDiagrams()
         cd.load(TEMPLATES_DIR / "business" / "org-chart.toml")
 
-        node_types = set(n.get("type") for n in cd.nodes)
+        node_types = {n.get("type") for n in cd.nodes}
         org_types = {"executive", "director", "manager", "employee"}
         assert node_types & org_types, "Org chart should have organizational hierarchy types"
 
@@ -327,9 +326,8 @@ class TestAttackTreeEdgeSeverity:
 
     @pytest.mark.parametrize("name", ["network_infrastructure", "network_infrastructure_with_icons"])
     def test_edge_labels_match_cvss(self, name):
-        from usecvislib.utils import tomllib  # tomli on Python 3.10
-
         from usecvislib.constants import cvss_to_severity_label
+        from usecvislib.utils import tomllib  # tomli on Python 3.10
 
         with open(Path(__file__).parent.parent / "templates" / "attack-trees" / f"{name}.toml", "rb") as f:
             data = tomllib.load(f)

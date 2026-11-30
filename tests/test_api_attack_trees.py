@@ -15,12 +15,11 @@ import io
 import os
 import sys
 
-import pytest
-
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'api'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "api"))
 os.environ["USECVISLIB_AUTH_ENABLED"] = "false"
 
 from fastapi.testclient import TestClient
+
 from api.main import app
 
 client = TestClient(app)
@@ -52,8 +51,8 @@ def _upload(content, filename="tree.toml"):
 # Visualize
 # =============================================================================
 
-class TestVisualizeAttackTree:
 
+class TestVisualizeAttackTree:
     def test_visualize_returns_image(self):
         response = client.post(
             "/visualize/attack-tree?format=png",
@@ -88,8 +87,8 @@ class TestVisualizeAttackTree:
 # Analyze
 # =============================================================================
 
-class TestAnalyzeAttackTree:
 
+class TestAnalyzeAttackTree:
     def test_analyze_returns_stats(self):
         response = client.post(
             "/analyze/attack-tree",
@@ -122,8 +121,8 @@ class TestAnalyzeAttackTree:
 # Validate
 # =============================================================================
 
-class TestValidateAttackTree:
 
+class TestValidateAttackTree:
     def test_validate_valid_tree(self):
         response = client.post(
             "/validate/attack-tree",

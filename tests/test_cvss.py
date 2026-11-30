@@ -13,28 +13,26 @@
 
 """Unit tests for the CVSS module."""
 
-import pytest
-from src.usecvislib.cvss import (
-    CVSSVector,
-    CVSSVersion,
-    AttackVector,
-    AttackComplexity,
-    PrivilegesRequired,
-    UserInteraction,
-    Scope,
-    Impact,
-    parse_cvss_vector,
-    calculate_cvss_from_vector,
-    validate_cvss_vector,
-    get_cvss_score,
-    CVSS_EXAMPLES,
-)
 from src.usecvislib.constants import (
-    cvss_to_color,
-    cvss_to_severity_label,
-    cvss_to_risk_level,
-    validate_cvss_score,
     RiskLevel,
+    cvss_to_color,
+    cvss_to_risk_level,
+    cvss_to_severity_label,
+    validate_cvss_score,
+)
+from src.usecvislib.cvss import (
+    CVSS_EXAMPLES,
+    AttackComplexity,
+    AttackVector,
+    CVSSVersion,
+    Impact,
+    PrivilegesRequired,
+    Scope,
+    UserInteraction,
+    calculate_cvss_from_vector,
+    get_cvss_score,
+    parse_cvss_vector,
+    validate_cvss_vector,
 )
 
 
@@ -79,7 +77,7 @@ class TestCVSSVectorParsing:
     def test_parse_case_insensitive(self):
         """Test that parsing is case insensitive."""
         vector_str = "cvss:3.1/av:n/ac:l/pr:n/ui:n/s:u/c:h/i:h/a:h"
-        success, vector, error = parse_cvss_vector(vector_str)
+        success, vector, _error = parse_cvss_vector(vector_str)
 
         assert success is True
         assert vector.attack_vector == AttackVector.NETWORK
@@ -106,10 +104,12 @@ class TestCVSSVectorParsing:
         """Test all attack vector values."""
         base = "CVSS:3.1/AV:{}/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
 
-        for av_value, expected in [("N", AttackVector.NETWORK),
-                                    ("A", AttackVector.ADJACENT),
-                                    ("L", AttackVector.LOCAL),
-                                    ("P", AttackVector.PHYSICAL)]:
+        for av_value, expected in [
+            ("N", AttackVector.NETWORK),
+            ("A", AttackVector.ADJACENT),
+            ("L", AttackVector.LOCAL),
+            ("P", AttackVector.PHYSICAL),
+        ]:
             success, vector, _ = parse_cvss_vector(base.format(av_value))
             assert success is True
             assert vector.attack_vector == expected
@@ -121,7 +121,7 @@ class TestCVSSScoreCalculation:
     def test_calculate_critical_score(self):
         """Test calculation of a critical (10.0) score."""
         vector_str = "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H"
-        success, score, error = calculate_cvss_from_vector(vector_str)
+        success, score, _error = calculate_cvss_from_vector(vector_str)
 
         assert success is True
         assert score == 10.0
@@ -129,7 +129,7 @@ class TestCVSSScoreCalculation:
     def test_calculate_high_score(self):
         """Test calculation of a high score."""
         vector_str = "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
-        success, score, error = calculate_cvss_from_vector(vector_str)
+        success, score, _error = calculate_cvss_from_vector(vector_str)
 
         assert success is True
         assert score == 9.8
@@ -137,7 +137,7 @@ class TestCVSSScoreCalculation:
     def test_calculate_medium_score(self):
         """Test calculation of a medium score."""
         vector_str = "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N"
-        success, score, error = calculate_cvss_from_vector(vector_str)
+        success, score, _error = calculate_cvss_from_vector(vector_str)
 
         assert success is True
         assert 4.0 <= score < 7.0
@@ -145,7 +145,7 @@ class TestCVSSScoreCalculation:
     def test_calculate_low_score(self):
         """Test calculation of a low score."""
         vector_str = "CVSS:3.1/AV:P/AC:H/PR:H/UI:R/S:U/C:N/I:N/A:L"
-        success, score, error = calculate_cvss_from_vector(vector_str)
+        success, score, _error = calculate_cvss_from_vector(vector_str)
 
         assert success is True
         assert score < 4.0
@@ -153,7 +153,7 @@ class TestCVSSScoreCalculation:
     def test_calculate_zero_impact(self):
         """Test that zero impact results in 0.0 score."""
         vector_str = "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N"
-        success, score, error = calculate_cvss_from_vector(vector_str)
+        success, score, _error = calculate_cvss_from_vector(vector_str)
 
         assert success is True
         assert score == 0.0
@@ -210,7 +210,7 @@ class TestCVSSValidation:
         valid_scores = [0.0, 0.1, 5.5, 7.5, 9.9, 10.0]
 
         for score in valid_scores:
-            is_valid, normalized, error = validate_cvss_score(score)
+            is_valid, _normalized, error = validate_cvss_score(score)
             assert is_valid is True
             assert error is None
 
@@ -219,7 +219,7 @@ class TestCVSSValidation:
         invalid_scores = [-1.0, -0.1, 10.1, 15.0, 100]
 
         for score in invalid_scores:
-            is_valid, normalized, error = validate_cvss_score(score)
+            is_valid, _normalized, error = validate_cvss_score(score)
             assert is_valid is False
             assert error is not None
 
@@ -235,7 +235,7 @@ class TestCVSSValidation:
         invalid_types = ["high", "critical", [], {}]
 
         for val in invalid_types:
-            is_valid, normalized, error = validate_cvss_score(val)
+            is_valid, _normalized, error = validate_cvss_score(val)
             assert is_valid is False
             assert error is not None
 
@@ -333,7 +333,7 @@ class TestCVSSVectorMethods:
     def test_to_dict(self):
         """Test CVSSVector.to_dict() method."""
         vector_str = "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
-        success, vector, _ = parse_cvss_vector(vector_str)
+        _success, vector, _ = parse_cvss_vector(vector_str)
 
         result = vector.to_dict()
 
@@ -351,7 +351,7 @@ class TestCVSSVectorMethods:
     def test_raw_string_preserved(self):
         """Test that raw_string is preserved."""
         original = "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
-        success, vector, _ = parse_cvss_vector(original)
+        _success, vector, _ = parse_cvss_vector(original)
 
         assert vector.raw_string == original
 

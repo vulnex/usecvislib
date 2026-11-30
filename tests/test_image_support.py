@@ -18,35 +18,36 @@ This module tests the image validation and processing features:
 
 import os
 import shutil
-import pytest
+import sys
 import tempfile
 from pathlib import Path
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock
 
-import sys
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
+import pytest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from usecvislib.utils import (
-    validate_image_path,
-    process_node_image,
-    SecurityError,
     IMAGE_EXTENSIONS,
     IMAGE_MAX_SIZE,
+    SecurityError,
     embed_svg_images,
+    process_node_image,
+    validate_image_path,
 )
-
 
 # =============================================================================
 # Test Fixtures
 # =============================================================================
 
+
 @pytest.fixture
 def temp_image_file():
     """Create a temporary image file for testing."""
-    with tempfile.NamedTemporaryFile(suffix='.png', delete=False) as f:
+    with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as f:
         # Write minimal PNG header
-        f.write(b'\x89PNG\r\n\x1a\n')
-        f.write(b'\x00' * 100)  # Add some content
+        f.write(b"\x89PNG\r\n\x1a\n")
+        f.write(b"\x00" * 100)  # Add some content
         temp_path = f.name
     yield temp_path
     # Cleanup
@@ -57,10 +58,10 @@ def temp_image_file():
 @pytest.fixture
 def temp_large_image():
     """Create a large temporary file exceeding size limit."""
-    with tempfile.NamedTemporaryFile(suffix='.png', delete=False) as f:
+    with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as f:
         # Write content larger than IMAGE_MAX_SIZE
-        f.write(b'\x89PNG\r\n\x1a\n')
-        f.write(b'\x00' * (IMAGE_MAX_SIZE + 1000))
+        f.write(b"\x89PNG\r\n\x1a\n")
+        f.write(b"\x00" * (IMAGE_MAX_SIZE + 1000))
         temp_path = f.name
     yield temp_path
     if os.path.exists(temp_path):
@@ -70,8 +71,8 @@ def temp_large_image():
 @pytest.fixture
 def temp_invalid_extension():
     """Create a file with invalid extension."""
-    with tempfile.NamedTemporaryFile(suffix='.exe', delete=False) as f:
-        f.write(b'MZ' + b'\x00' * 100)
+    with tempfile.NamedTemporaryFile(suffix=".exe", delete=False) as f:
+        f.write(b"MZ" + b"\x00" * 100)
         temp_path = f.name
     yield temp_path
     if os.path.exists(temp_path):
@@ -82,6 +83,7 @@ def temp_invalid_extension():
 # validate_image_path() Tests
 # =============================================================================
 
+
 class TestValidateImagePath:
     """Tests for validate_image_path() function."""
 
@@ -89,21 +91,21 @@ class TestValidateImagePath:
         """Test validation of a valid PNG image."""
         result = validate_image_path(temp_image_file)
         assert result.exists()
-        assert result.suffix == '.png'
+        assert result.suffix == ".png"
 
     def test_valid_extensions(self, temp_image_file):
         """Test that all expected extensions are in IMAGE_EXTENSIONS."""
-        assert '.png' in IMAGE_EXTENSIONS
-        assert '.jpg' in IMAGE_EXTENSIONS
-        assert '.jpeg' in IMAGE_EXTENSIONS
-        assert '.gif' in IMAGE_EXTENSIONS
-        assert '.svg' in IMAGE_EXTENSIONS
-        assert '.bmp' in IMAGE_EXTENSIONS
+        assert ".png" in IMAGE_EXTENSIONS
+        assert ".jpg" in IMAGE_EXTENSIONS
+        assert ".jpeg" in IMAGE_EXTENSIONS
+        assert ".gif" in IMAGE_EXTENSIONS
+        assert ".svg" in IMAGE_EXTENSIONS
+        assert ".bmp" in IMAGE_EXTENSIONS
 
     def test_nonexistent_file_raises_error(self):
         """Test that nonexistent file raises FileNotFoundError."""
         with pytest.raises(FileNotFoundError):
-            validate_image_path('/nonexistent/path/to/image.png')
+            validate_image_path("/nonexistent/path/to/image.png")
 
     def test_invalid_extension_raises_error(self, temp_invalid_extension):
         """Test that invalid extension raises SecurityError."""
@@ -119,24 +121,24 @@ class TestValidateImagePath:
 
     def test_null_byte_in_path_raises_error(self, temp_image_file):
         """Test that null byte in path raises SecurityError."""
-        malicious_path = temp_image_file + '\x00.evil'
+        malicious_path = temp_image_file + "\x00.evil"
         with pytest.raises(SecurityError):
             validate_image_path(malicious_path)
 
     def test_empty_path_raises_error(self):
         """Test that empty path raises SecurityError."""
         with pytest.raises(SecurityError):
-            validate_image_path('')
+            validate_image_path("")
 
     def test_custom_allowed_extensions(self, temp_image_file):
         """Test custom allowed_extensions parameter."""
         # Should work with PNG in allowed list
-        result = validate_image_path(temp_image_file, allowed_extensions=['.png'])
+        result = validate_image_path(temp_image_file, allowed_extensions=[".png"])
         assert result.exists()
 
         # Should fail with PNG not in allowed list
         with pytest.raises(SecurityError):
-            validate_image_path(temp_image_file, allowed_extensions=['.jpg'])
+            validate_image_path(temp_image_file, allowed_extensions=[".jpg"])
 
     def test_custom_max_size(self, temp_image_file):
         """Test custom max_size_bytes parameter."""
@@ -153,64 +155,65 @@ class TestValidateImagePath:
 # process_node_image() Tests
 # =============================================================================
 
+
 class TestProcessNodeImage:
     """Tests for process_node_image() function."""
 
     def test_node_without_image_unchanged(self):
         """Test that nodes without image attribute are unchanged."""
-        node_attrs = {'label': 'Test Node', 'shape': 'box'}
-        result = process_node_image(node_attrs, 'test_node')
+        node_attrs = {"label": "Test Node", "shape": "box"}
+        result = process_node_image(node_attrs, "test_node")
         assert result == node_attrs
-        assert 'image' not in result
+        assert "image" not in result
 
     def test_node_with_empty_image_removed(self):
         """Test that empty image attribute is removed."""
-        node_attrs = {'label': 'Test Node', 'image': ''}
-        result = process_node_image(node_attrs, 'test_node')
-        assert 'image' not in result
-        assert 'label' in result
+        node_attrs = {"label": "Test Node", "image": ""}
+        result = process_node_image(node_attrs, "test_node")
+        assert "image" not in result
+        assert "label" in result
 
     def test_node_with_none_image_removed(self):
         """Test that None image attribute is removed."""
-        node_attrs = {'label': 'Test Node', 'image': None}
-        result = process_node_image(node_attrs, 'test_node')
-        assert 'image' not in result
+        node_attrs = {"label": "Test Node", "image": None}
+        result = process_node_image(node_attrs, "test_node")
+        assert "image" not in result
 
     def test_node_with_valid_image(self, temp_image_file):
         """Test that valid image path sets up clean icon rendering."""
-        node_attrs = {'label': 'Server', 'image': temp_image_file}
-        result = process_node_image(node_attrs, 'server_node')
+        node_attrs = {"label": "Server", "image": temp_image_file}
+        result = process_node_image(node_attrs, "server_node")
         # HTML TABLE with image and text
-        assert 'label' in result
-        assert result['shape'] == 'none'       # No shape for clean rendering
-        assert '<TABLE' in result['label']     # HTML table label
-        assert 'IMG SRC=' in result['label']   # Contains image
-        assert 'Server' in result['label']     # Contains text
+        assert "label" in result
+        assert result["shape"] == "none"  # No shape for clean rendering
+        assert "<TABLE" in result["label"]  # HTML table label
+        assert "IMG SRC=" in result["label"]  # Contains image
+        assert "Server" in result["label"]  # Contains text
 
     def test_node_with_invalid_image_removed(self):
         """Test that invalid image path is removed with warning."""
-        node_attrs = {'label': 'Server', 'image': '/nonexistent/image.png'}
-        result = process_node_image(node_attrs, 'server_node')
-        assert 'image' not in result
-        assert 'label' in result  # Other attributes preserved
+        node_attrs = {"label": "Server", "image": "/nonexistent/image.png"}
+        result = process_node_image(node_attrs, "server_node")
+        assert "image" not in result
+        assert "label" in result  # Other attributes preserved
 
     def test_node_with_security_error_image_removed(self, temp_invalid_extension):
         """Test that security-violating image is removed."""
-        node_attrs = {'label': 'Server', 'image': temp_invalid_extension}
-        result = process_node_image(node_attrs, 'server_node')
-        assert 'image' not in result
+        node_attrs = {"label": "Server", "image": temp_invalid_extension}
+        result = process_node_image(node_attrs, "server_node")
+        assert "image" not in result
 
     def test_returns_same_dict_reference(self):
         """Test that the same dictionary reference is returned."""
-        node_attrs = {'label': 'Test'}
-        result = process_node_image(node_attrs, 'test')
+        node_attrs = {"label": "Test"}
+        result = process_node_image(node_attrs, "test")
         assert result is node_attrs
 
     def test_custom_logger_used(self, temp_image_file):
         """Test that custom logger is used for warnings."""
         mock_logger = MagicMock()
-        node_attrs = {'label': 'Server', 'image': '/invalid/path.png'}
-        process_node_image(node_attrs, 'server_node', mock_logger)
+        node_attrs = {"label": "Server", "image": "/invalid/path.png"}
+        process_node_image(node_attrs, "server_node", mock_logger)
         # Logger should have been called for warning
         assert mock_logger.warning.called or mock_logger.debug.called
 
@@ -218,6 +221,7 @@ class TestProcessNodeImage:
 # =============================================================================
 # Integration Tests
 # =============================================================================
+
 
 class TestImageIntegration:
     """Integration tests for image support in visualization modules."""
@@ -232,27 +236,32 @@ class TestImageIntegration:
     def test_attacktrees_imports_image_functions(self):
         """Test that AttackTrees module uses image processing."""
         from usecvislib import attacktrees
+
         # Verify the module imports utils which has process_node_image
-        assert hasattr(attacktrees, 'utils')
+        assert hasattr(attacktrees, "utils")
 
     def test_attackgraphs_imports_image_functions(self):
         """Test that AttackGraphs module uses image processing."""
         from usecvislib import attackgraphs
-        assert hasattr(attackgraphs, 'utils')
+
+        assert hasattr(attackgraphs, "utils")
 
     def test_threatmodeling_imports_image_functions(self):
         """Test that ThreatModeling module uses image processing."""
         from usecvislib import threatmodeling
-        assert hasattr(threatmodeling, 'utils')
+
+        assert hasattr(threatmodeling, "utils")
 
     def test_customdiagrams_imports_image_function(self):
         """Test that CustomDiagrams module imports image processing."""
         from usecvislib.customdiagrams import process_node_image as cd_process
+
         assert cd_process is not None
 
     def test_exports_from_package(self):
         """Test that image functions are exported from package."""
-        from usecvislib import validate_image_path, process_node_image
+        from usecvislib import process_node_image, validate_image_path
+
         assert callable(validate_image_path)
         assert callable(process_node_image)
 
@@ -260,6 +269,7 @@ class TestImageIntegration:
 # =============================================================================
 # Edge Case Tests
 # =============================================================================
+
 
 class TestImageEdgeCases:
     """Edge case tests for image handling."""
@@ -282,11 +292,12 @@ class TestImageEdgeCases:
     def test_symlink_handling(self, temp_image_file):
         """Test that symlinked images are rejected for security."""
         import tempfile
+
         from usecvislib.utils import SecurityError
 
         # Create a symlink to the temp image
         with tempfile.TemporaryDirectory() as tmpdir:
-            link_path = os.path.join(tmpdir, 'link.png')
+            link_path = os.path.join(tmpdir, "link.png")
             try:
                 os.symlink(temp_image_file, link_path)
                 with pytest.raises(SecurityError, match="Symlink detected"):
@@ -297,11 +308,11 @@ class TestImageEdgeCases:
 
     def test_unicode_path(self, temp_image_file):
         """Test handling of unicode characters in path."""
-        import tempfile
         import shutil
+        import tempfile
 
         with tempfile.TemporaryDirectory() as tmpdir:
-            unicode_name = os.path.join(tmpdir, 'imagen_círculo.png')
+            unicode_name = os.path.join(tmpdir, "imagen_círculo.png")
             try:
                 shutil.copy(temp_image_file, unicode_name)
                 result = validate_image_path(unicode_name)
@@ -311,22 +322,22 @@ class TestImageEdgeCases:
 
     def test_spaces_in_path(self, temp_image_file):
         """Test handling of spaces in path."""
-        import tempfile
         import shutil
+        import tempfile
 
         with tempfile.TemporaryDirectory() as tmpdir:
-            spaced_name = os.path.join(tmpdir, 'image with spaces.png')
+            spaced_name = os.path.join(tmpdir, "image with spaces.png")
             shutil.copy(temp_image_file, spaced_name)
             result = validate_image_path(spaced_name)
             assert result.exists()
 
     def test_dot_in_filename(self, temp_image_file):
         """Test handling of multiple dots in filename."""
-        import tempfile
         import shutil
+        import tempfile
 
         with tempfile.TemporaryDirectory() as tmpdir:
-            dotted_name = os.path.join(tmpdir, 'image.v2.final.png')
+            dotted_name = os.path.join(tmpdir, "image.v2.final.png")
             shutil.copy(temp_image_file, dotted_name)
             result = validate_image_path(dotted_name)
             assert result.exists()
@@ -385,7 +396,9 @@ class TestEmbedSvgImages:
         from usecvislib.attacktrees import AttackTrees
 
         out = tmp_path / "tree"
-        AttackTrees(str(TEMPLATES_DIR / "attack-trees" / "aws_cloud_security_icons.toml"), str(out), "svg").BuildAttackTree()
+        AttackTrees(
+            str(TEMPLATES_DIR / "attack-trees" / "aws_cloud_security_icons.toml"), str(out), "svg"
+        ).BuildAttackTree()
         text = out.with_suffix(".svg").read_text(encoding="utf-8")
         assert "data:image/png;base64," in text
         assert _local_image_hrefs(text) == []
@@ -403,5 +416,5 @@ class TestEmbedSvgImages:
         assert _local_image_hrefs(text) == []
 
 
-if __name__ == '__main__':
-    pytest.main([__file__, '-v'])
+if __name__ == "__main__":
+    pytest.main([__file__, "-v"])

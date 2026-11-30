@@ -19,36 +19,42 @@ This module tests the image upload, info, delete, and list endpoints:
 - Image reference resolution
 """
 
-import os
-import pytest
 import io
+import os
 import sys
 from unittest.mock import patch
 
+import pytest
+
 # Add the api directory to path
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'api'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "api"))
 
 
 # =============================================================================
 # Test Fixtures
 # =============================================================================
 
+
 @pytest.fixture
 def test_client():
     """Create a test client with auth disabled."""
-    with patch.dict(os.environ, {
-        "USECVISLIB_AUTH_ENABLED": "false",
-        "USECVISLIB_API_KEY": "",
-        "USECVISLIB_API_KEYS": ""
-    }, clear=False):
+    with patch.dict(
+        os.environ,
+        {"USECVISLIB_AUTH_ENABLED": "false", "USECVISLIB_API_KEY": "", "USECVISLIB_API_KEYS": ""},
+        clear=False,
+    ):
         import importlib
+
         import api.auth
         import api.main
+
         importlib.reload(api.auth)
         importlib.reload(api.main)
 
         from fastapi.testclient import TestClient
+
         from api.main import app
+
         return TestClient(app)
 
 
@@ -56,20 +62,20 @@ def test_client():
 def sample_png_content():
     """Create minimal valid PNG content."""
     # Minimal PNG header
-    return b'\x89PNG\r\n\x1a\n' + b'\x00' * 100
+    return b"\x89PNG\r\n\x1a\n" + b"\x00" * 100
 
 
 @pytest.fixture
 def sample_jpeg_content():
     """Create minimal valid JPEG content."""
     # JPEG magic bytes
-    return b'\xff\xd8\xff\xe0' + b'\x00' * 100
+    return b"\xff\xd8\xff\xe0" + b"\x00" * 100
 
 
 @pytest.fixture
 def sample_gif_content():
     """Create minimal valid GIF content."""
-    return b'GIF89a' + b'\x00' * 100
+    return b"GIF89a" + b"\x00" * 100
 
 
 @pytest.fixture
@@ -82,14 +88,14 @@ def sample_svg_content():
 # Image Upload Tests
 # =============================================================================
 
+
 class TestImageUpload:
     """Tests for image upload endpoint."""
 
     def test_upload_png_image(self, test_client, sample_png_content):
         """Test uploading a PNG image."""
         response = test_client.post(
-            "/images/upload",
-            files={"file": ("test.png", io.BytesIO(sample_png_content), "image/png")}
+            "/images/upload", files={"file": ("test.png", io.BytesIO(sample_png_content), "image/png")}
         )
         assert response.status_code == 200
         data = response.json()
@@ -101,8 +107,7 @@ class TestImageUpload:
     def test_upload_jpeg_image(self, test_client, sample_jpeg_content):
         """Test uploading a JPEG image."""
         response = test_client.post(
-            "/images/upload",
-            files={"file": ("test.jpg", io.BytesIO(sample_jpeg_content), "image/jpeg")}
+            "/images/upload", files={"file": ("test.jpg", io.BytesIO(sample_jpeg_content), "image/jpeg")}
         )
         assert response.status_code == 200
         data = response.json()
@@ -112,8 +117,7 @@ class TestImageUpload:
     def test_upload_gif_image(self, test_client, sample_gif_content):
         """Test uploading a GIF image."""
         response = test_client.post(
-            "/images/upload",
-            files={"file": ("test.gif", io.BytesIO(sample_gif_content), "image/gif")}
+            "/images/upload", files={"file": ("test.gif", io.BytesIO(sample_gif_content), "image/gif")}
         )
         assert response.status_code == 200
         data = response.json()
@@ -123,8 +127,7 @@ class TestImageUpload:
     def test_upload_svg_image(self, test_client, sample_svg_content):
         """Test uploading an SVG image."""
         response = test_client.post(
-            "/images/upload",
-            files={"file": ("test.svg", io.BytesIO(sample_svg_content), "image/svg+xml")}
+            "/images/upload", files={"file": ("test.svg", io.BytesIO(sample_svg_content), "image/svg+xml")}
         )
         assert response.status_code == 200
         data = response.json()
@@ -134,8 +137,7 @@ class TestImageUpload:
     def test_upload_invalid_content_type(self, test_client):
         """Test uploading with unsupported content type."""
         response = test_client.post(
-            "/images/upload",
-            files={"file": ("test.txt", io.BytesIO(b"hello world"), "text/plain")}
+            "/images/upload", files={"file": ("test.txt", io.BytesIO(b"hello world"), "text/plain")}
         )
         assert response.status_code == 400
         assert "Unsupported image type" in response.json()["detail"]
@@ -143,8 +145,7 @@ class TestImageUpload:
     def test_upload_invalid_content(self, test_client):
         """Test uploading invalid image content."""
         response = test_client.post(
-            "/images/upload",
-            files={"file": ("test.png", io.BytesIO(b"not a real png"), "image/png")}
+            "/images/upload", files={"file": ("test.png", io.BytesIO(b"not a real png"), "image/png")}
         )
         assert response.status_code == 400
         assert "Invalid image file" in response.json()["detail"]
@@ -152,10 +153,9 @@ class TestImageUpload:
     def test_upload_too_large(self, test_client):
         """Test uploading an image that exceeds size limit."""
         # Create content larger than 5 MB
-        large_content = b'\x89PNG\r\n\x1a\n' + b'\x00' * (6 * 1024 * 1024)
+        large_content = b"\x89PNG\r\n\x1a\n" + b"\x00" * (6 * 1024 * 1024)
         response = test_client.post(
-            "/images/upload",
-            files={"file": ("large.png", io.BytesIO(large_content), "image/png")}
+            "/images/upload", files={"file": ("large.png", io.BytesIO(large_content), "image/png")}
         )
         assert response.status_code == 400
         assert "too large" in response.json()["detail"].lower()
@@ -165,6 +165,7 @@ class TestImageUpload:
 # Image Info Tests
 # =============================================================================
 
+
 class TestImageInfo:
     """Tests for image info endpoint."""
 
@@ -172,8 +173,7 @@ class TestImageInfo:
         """Test getting info about an uploaded image."""
         # First upload an image
         upload_response = test_client.post(
-            "/images/upload",
-            files={"file": ("test.png", io.BytesIO(sample_png_content), "image/png")}
+            "/images/upload", files={"file": ("test.png", io.BytesIO(sample_png_content), "image/png")}
         )
         image_id = upload_response.json()["image_id"]
 
@@ -197,6 +197,7 @@ class TestImageInfo:
 # Image Download Tests
 # =============================================================================
 
+
 class TestImageDownload:
     """Tests for image download endpoint."""
 
@@ -204,8 +205,7 @@ class TestImageDownload:
         """Test downloading an uploaded image."""
         # First upload an image
         upload_response = test_client.post(
-            "/images/upload",
-            files={"file": ("test.png", io.BytesIO(sample_png_content), "image/png")}
+            "/images/upload", files={"file": ("test.png", io.BytesIO(sample_png_content), "image/png")}
         )
         image_id = upload_response.json()["image_id"]
 
@@ -224,6 +224,7 @@ class TestImageDownload:
 # Image Delete Tests
 # =============================================================================
 
+
 class TestImageDelete:
     """Tests for image delete endpoint."""
 
@@ -231,8 +232,7 @@ class TestImageDelete:
         """Test deleting an uploaded image."""
         # First upload an image
         upload_response = test_client.post(
-            "/images/upload",
-            files={"file": ("test.png", io.BytesIO(sample_png_content), "image/png")}
+            "/images/upload", files={"file": ("test.png", io.BytesIO(sample_png_content), "image/png")}
         )
         image_id = upload_response.json()["image_id"]
 
@@ -257,6 +257,7 @@ class TestImageDelete:
 # Image List Tests
 # =============================================================================
 
+
 class TestImageList:
     """Tests for image list endpoint."""
 
@@ -273,8 +274,7 @@ class TestImageList:
         """Test listing images after uploading."""
         # Upload an image
         upload_response = test_client.post(
-            "/images/upload",
-            files={"file": ("test.png", io.BytesIO(sample_png_content), "image/png")}
+            "/images/upload", files={"file": ("test.png", io.BytesIO(sample_png_content), "image/png")}
         )
         # Rate limiter may reject the request in test environments
         if upload_response.status_code == 429:
@@ -297,6 +297,7 @@ class TestImageList:
 # Image Reference Resolution Tests
 # =============================================================================
 
+
 class TestImageReferenceResolution:
     """Tests for image reference resolution functionality."""
 
@@ -307,10 +308,7 @@ class TestImageReferenceResolution:
         # Mock config with image_id
         config = {
             "tree": {"name": "Test", "root": "Goal"},
-            "nodes": {
-                "Goal": {"label": "Root", "image_id": "test-uuid"},
-                "Attack": {"label": "Attack"}
-            }
+            "nodes": {"Goal": {"label": "Root", "image_id": "test-uuid"}, "Attack": {"label": "Attack"}},
         }
 
         # Resolve (will log warning for missing image)
@@ -325,12 +323,7 @@ class TestImageReferenceResolution:
         """Test resolving image references in attack graph config."""
         from api.helpers import resolve_image_references
 
-        config = {
-            "hosts": [
-                {"id": "server", "label": "Server", "image_id": "test-uuid"}
-            ],
-            "vulnerabilities": {}
-        }
+        config = {"hosts": [{"id": "server", "label": "Server", "image_id": "test-uuid"}], "vulnerabilities": {}}
 
         result = resolve_image_references(config)
         # image_id should be removed (since image doesn't exist)
@@ -340,11 +333,7 @@ class TestImageReferenceResolution:
         """Test resolving image references in custom diagram config."""
         from api.helpers import resolve_image_references
 
-        config = {
-            "nodes": [
-                {"id": "node1", "type": "server", "image_id": "test-uuid"}
-            ]
-        }
+        config = {"nodes": [{"id": "node1", "type": "server", "image_id": "test-uuid"}]}
 
         result = resolve_image_references(config)
         # image_id should be removed (since image doesn't exist)
@@ -353,6 +342,7 @@ class TestImageReferenceResolution:
     def test_resolve_image_references_uses_key_namespace(self, sample_png_content):
         """An image uploaded under an API key resolves only with that key."""
         import uuid
+
         from api.helpers import get_user_image_dir, resolve_image_references
 
         image_id = str(uuid.uuid4())
@@ -373,14 +363,16 @@ class TestImageReferenceResolution:
         """Render endpoints look up image ids under the request's verified API key."""
         from fastapi.testclient import TestClient
 
-        with patch.dict(os.environ, {
-            "USECVISLIB_AUTH_ENABLED": "true",
-            "USECVISLIB_API_KEY": "test-api-key-12345",
-            "USECVISLIB_API_KEYS": ""
-        }, clear=False):
+        with patch.dict(
+            os.environ,
+            {"USECVISLIB_AUTH_ENABLED": "true", "USECVISLIB_API_KEY": "test-api-key-12345", "USECVISLIB_API_KEYS": ""},
+            clear=False,
+        ):
             import importlib
+
             import api.auth
             import api.main
+
             importlib.reload(api.auth)
             importlib.reload(api.main)
             import api.routers.attack_trees as at
@@ -391,8 +383,9 @@ class TestImageReferenceResolution:
                 seen.append(api_key)
                 return input_path
 
-            template = os.path.join(os.path.dirname(__file__), "..", "templates", "attack-trees",
-                                    "network_infrastructure.toml")
+            template = os.path.join(
+                os.path.dirname(__file__), "..", "templates", "attack-trees", "network_infrastructure.toml"
+            )
             with open(template, "rb") as f, patch.object(at, "resolve_images_to_temp", spy):
                 TestClient(api.main.app).post(
                     "/visualize/attack-tree",
@@ -406,32 +399,38 @@ class TestImageReferenceResolution:
 # Image Helper Function Tests
 # =============================================================================
 
+
 class TestImageHelpers:
     """Tests for image helper functions."""
 
     def test_is_valid_image_png(self, sample_png_content):
         """Test PNG validation."""
         from api.helpers import is_valid_image
+
         assert is_valid_image(sample_png_content, "image/png") is True
 
     def test_is_valid_image_jpeg(self, sample_jpeg_content):
         """Test JPEG validation."""
         from api.helpers import is_valid_image
+
         assert is_valid_image(sample_jpeg_content, "image/jpeg") is True
 
     def test_is_valid_image_gif(self, sample_gif_content):
         """Test GIF validation."""
         from api.helpers import is_valid_image
+
         assert is_valid_image(sample_gif_content, "image/gif") is True
 
     def test_is_valid_image_svg(self, sample_svg_content):
         """Test SVG validation."""
         from api.helpers import is_valid_image
+
         assert is_valid_image(sample_svg_content, "image/svg+xml") is True
 
     def test_is_valid_image_invalid(self):
         """Test invalid image content."""
         from api.helpers import is_valid_image
+
         assert is_valid_image(b"not an image", "image/png") is False
 
     def test_get_image_content_type(self):
@@ -444,5 +443,5 @@ class TestImageHelpers:
         assert get_image_content_type("/path/to/image.svg") == "image/svg+xml"
 
 
-if __name__ == '__main__':
-    pytest.main([__file__, '-v'])
+if __name__ == "__main__":
+    pytest.main([__file__, "-v"])

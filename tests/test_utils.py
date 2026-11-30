@@ -13,21 +13,22 @@
 
 """Unit tests for utils module."""
 
+import logging
 import os
 import sys
 import tempfile
-import logging
+
 import pytest
 
 # Add src to path for testing
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from usecvislib import utils
-
 
 # =============================================================================
 # Security Tests - Exception Hierarchy
 # =============================================================================
+
 
 class TestExceptionHierarchy:
     """Tests for custom exception hierarchy."""
@@ -66,12 +67,13 @@ class TestExceptionHierarchy:
 # Security Tests - Path Validation
 # =============================================================================
 
+
 class TestValidateInputPath:
     """Tests for input path validation."""
 
     def test_valid_file_path(self):
         """Test validating a valid file path."""
-        with tempfile.NamedTemporaryFile(suffix='.toml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(suffix=".toml", delete=False) as f:
             f.write(b'test = "data"')
             f.flush()
             try:
@@ -97,36 +99,35 @@ class TestValidateInputPath:
 
     def test_directory_not_file(self):
         """Test that directory path raises FileError."""
-        with tempfile.TemporaryDirectory() as tmpdir:
-            with pytest.raises(utils.FileError, match="not a file"):
-                utils.validate_input_path(tmpdir)
+        with tempfile.TemporaryDirectory() as tmpdir, pytest.raises(utils.FileError, match="not a file"):
+            utils.validate_input_path(tmpdir)
 
     def test_extension_validation(self):
         """Test that extension validation works."""
-        with tempfile.NamedTemporaryFile(suffix='.txt', delete=False) as f:
-            f.write(b'test')
+        with tempfile.NamedTemporaryFile(suffix=".txt", delete=False) as f:
+            f.write(b"test")
             f.flush()
             try:
                 with pytest.raises(utils.SecurityError, match="extension"):
-                    utils.validate_input_path(f.name, allowed_extensions=['.toml', '.json'])
+                    utils.validate_input_path(f.name, allowed_extensions=[".toml", ".json"])
             finally:
                 os.unlink(f.name)
 
     def test_extension_validation_passes(self):
         """Test that allowed extension passes validation."""
-        with tempfile.NamedTemporaryFile(suffix='.json', delete=False) as f:
-            f.write(b'{}')
+        with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as f:
+            f.write(b"{}")
             f.flush()
             try:
-                result = utils.validate_input_path(f.name, allowed_extensions=['.toml', '.json'])
-                assert result.suffix == '.json'
+                result = utils.validate_input_path(f.name, allowed_extensions=[".toml", ".json"])
+                assert result.suffix == ".json"
             finally:
                 os.unlink(f.name)
 
     def test_max_file_size(self):
         """Test that file size validation works."""
         with tempfile.NamedTemporaryFile(delete=False) as f:
-            f.write(b'x' * 1000)  # 1000 bytes
+            f.write(b"x" * 1000)  # 1000 bytes
             f.flush()
             try:
                 with pytest.raises(utils.SecurityError, match="exceeds maximum"):
@@ -137,7 +138,7 @@ class TestValidateInputPath:
     def test_max_file_size_passes(self):
         """Test that file within size limit passes."""
         with tempfile.NamedTemporaryFile(delete=False) as f:
-            f.write(b'small')
+            f.write(b"small")
             f.flush()
             try:
                 result = utils.validate_input_path(f.name, max_size_bytes=1000)
@@ -152,7 +153,7 @@ class TestValidateOutputPath:
     def test_valid_output_path(self):
         """Test validating a valid output path."""
         with tempfile.TemporaryDirectory() as tmpdir:
-            output_path = os.path.join(tmpdir, 'output.png')
+            output_path = os.path.join(tmpdir, "output.png")
             result = utils.validate_output_path(output_path)
             assert str(result) == os.path.realpath(output_path)
 
@@ -171,6 +172,7 @@ class TestValidateOutputPath:
         # Note: On macOS, /etc resolves to /private/etc, so we test with /private/etc
         # or skip if sensitive paths don't exist on this system
         import platform
+
         if platform.system() == "Darwin":
             # macOS uses /private prefix
             pytest.skip("Sensitive paths on macOS use /private prefix")
@@ -181,6 +183,7 @@ class TestValidateOutputPath:
     def test_sensitive_paths_list(self):
         """Test that all sensitive paths are blocked."""
         import platform
+
         if platform.system() == "Darwin":
             # macOS uses /private prefix for system paths
             pytest.skip("Sensitive paths on macOS use /private prefix")
@@ -191,29 +194,29 @@ class TestValidateOutputPath:
 
     def test_allowed_directory_enforcement(self):
         """Test that allowed_directory constraint is enforced."""
-        with tempfile.TemporaryDirectory() as allowed_dir:
-            # Path outside allowed directory should fail
-            with pytest.raises(utils.SecurityError, match="must be within"):
-                utils.validate_output_path("/tmp/other/output.png", allowed_directory=allowed_dir)
+        # Path outside allowed directory should fail
+        with tempfile.TemporaryDirectory() as allowed_dir, pytest.raises(utils.SecurityError, match="must be within"):
+            utils.validate_output_path("/tmp/other/output.png", allowed_directory=allowed_dir)
 
     def test_allowed_directory_passes(self):
         """Test that path within allowed directory passes."""
         with tempfile.TemporaryDirectory() as allowed_dir:
-            output_path = os.path.join(allowed_dir, 'output.png')
+            output_path = os.path.join(allowed_dir, "output.png")
             result = utils.validate_output_path(output_path, allowed_directory=allowed_dir)
             assert str(result).startswith(os.path.realpath(allowed_dir))
 
     def test_parent_directory_creation(self):
         """Test that parent directories are created."""
         with tempfile.TemporaryDirectory() as tmpdir:
-            output_path = os.path.join(tmpdir, 'subdir', 'deep', 'output.png')
-            result = utils.validate_output_path(output_path, create_parents=True)
+            output_path = os.path.join(tmpdir, "subdir", "deep", "output.png")
+            utils.validate_output_path(output_path, create_parents=True)
             assert os.path.isdir(os.path.dirname(output_path))
 
 
 # =============================================================================
 # Security Tests - DOT Injection Prevention
 # =============================================================================
+
 
 class TestEscapeDotLabel:
     """Tests for DOT label escaping."""
@@ -230,8 +233,8 @@ class TestEscapeDotLabel:
 
     def test_escape_backslashes(self):
         """Test escaping backslashes."""
-        result = utils.escape_dot_label('path\\to\\file')
-        assert result == 'path\\\\to\\\\file'
+        result = utils.escape_dot_label("path\\to\\file")
+        assert result == "path\\\\to\\\\file"
 
     def test_escape_newlines(self):
         """Test escaping newlines."""
@@ -263,7 +266,7 @@ class TestEscapeDotLabel:
         """Test that null bytes are removed."""
         result = utils.escape_dot_label("hello\x00world")
         assert "\x00" not in result
-        assert "helloworld" == result
+        assert result == "helloworld"
 
     def test_escape_control_characters(self):
         """Test that control characters are removed."""
@@ -343,6 +346,7 @@ class TestSanitizeNodeId:
 # =============================================================================
 # Security Tests - Logging Configuration
 # =============================================================================
+
 
 class TestLoggingConfiguration:
     """Tests for logging configuration."""
@@ -453,7 +457,7 @@ class TestReadTomlFile:
 
     def test_read_valid_toml(self):
         """Test reading a valid TOML file."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write('[section]\nkey = "value"\n')
             f.flush()
             try:
@@ -469,8 +473,8 @@ class TestReadTomlFile:
 
     def test_read_invalid_toml(self):
         """Test reading an invalid TOML file."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
-            f.write('invalid toml content [[[')
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
+            f.write("invalid toml content [[[")
             f.flush()
             try:
                 with pytest.raises(utils.ConfigError):
@@ -480,7 +484,7 @@ class TestReadTomlFile:
 
 
 # Test data constants for multi-format testing
-VALID_TOML_CONTENT = '''[tree]
+VALID_TOML_CONTENT = """[tree]
 name = "Test Attack Tree"
 root = "goal"
 
@@ -489,9 +493,9 @@ label = "Main Goal"
 
 [edges]
 goal = [{to = "step1"}]
-'''
+"""
 
-VALID_JSON_CONTENT = '''{
+VALID_JSON_CONTENT = """{
   "tree": {
     "name": "Test Attack Tree",
     "root": "goal"
@@ -502,9 +506,9 @@ VALID_JSON_CONTENT = '''{
   "edges": {
     "goal": [{"to": "step1"}]
   }
-}'''
+}"""
 
-VALID_YAML_CONTENT = '''tree:
+VALID_YAML_CONTENT = """tree:
   name: Test Attack Tree
   root: goal
 
@@ -515,7 +519,7 @@ nodes:
 edges:
   goal:
     - to: step1
-'''
+"""
 
 
 class TestDetectFormat:
@@ -632,7 +636,7 @@ class TestReadConfigFile:
 
     def test_read_toml_file(self):
         """Test reading a TOML config file."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.toml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".toml", delete=False) as f:
             f.write(VALID_TOML_CONTENT)
             f.flush()
             try:
@@ -643,7 +647,7 @@ class TestReadConfigFile:
 
     def test_read_json_file(self):
         """Test reading a JSON config file."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as f:
             f.write(VALID_JSON_CONTENT)
             f.flush()
             try:
@@ -654,7 +658,7 @@ class TestReadConfigFile:
 
     def test_read_yaml_file(self):
         """Test reading a YAML config file."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.yaml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".yaml", delete=False) as f:
             f.write(VALID_YAML_CONTENT)
             f.flush()
             try:
@@ -665,7 +669,7 @@ class TestReadConfigFile:
 
     def test_read_yml_file(self):
         """Test reading a .yml config file."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.yml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".yml", delete=False) as f:
             f.write(VALID_YAML_CONTENT)
             f.flush()
             try:
@@ -682,7 +686,7 @@ class TestReadConfigFile:
     def test_read_with_format_override(self):
         """Test reading with explicit format override."""
         # Write JSON content but save with .txt extension
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.txt', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False) as f:
             f.write(VALID_JSON_CONTENT)
             f.flush()
             try:
@@ -787,7 +791,7 @@ class TestConfigModel:
 
     def test_config_model_get(self):
         """Test getting config values."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write('[section]\nkey = "value"\n')
             f.flush()
             try:
@@ -798,7 +802,7 @@ class TestConfigModel:
 
     def test_config_model_get_with_default(self):
         """Test getting config with default value."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write('[section]\nkey = "value"\n')
             f.flush()
             try:
@@ -809,7 +813,7 @@ class TestConfigModel:
 
     def test_config_model_set(self):
         """Test setting config values."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write('[section]\nkey = "value"\n')
             f.flush()
             try:
@@ -821,7 +825,7 @@ class TestConfigModel:
 
     def test_config_model_has(self):
         """Test checking key existence."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write('[section]\nkey = "value"\n')
             f.flush()
             try:
@@ -833,7 +837,7 @@ class TestConfigModel:
 
     def test_config_model_keys(self):
         """Test getting all keys."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write('[section1]\nkey = "value"\n[section2]\nkey = "value"\n')
             f.flush()
             try:
@@ -851,6 +855,7 @@ class TestConfigModel:
 # =============================================================================
 # Caching Utilities Tests (Phase 3)
 # =============================================================================
+
 
 class TestCachedResultDecorator:
     """Tests for cached_result decorator."""
@@ -884,7 +889,7 @@ class TestCachedResultDecorator:
             @utils.cached_result()
             def compute(self, x):
                 call_count[0] += 1
-                return x ** 2
+                return x**2
 
         obj = TestClass()
         obj.compute(2)
@@ -894,6 +899,7 @@ class TestCachedResultDecorator:
 
     def test_cache_is_per_instance(self):
         """Test that cache is per-instance, not shared."""
+
         class TestClass:
             def __init__(self, value):
                 self.value = value
@@ -975,18 +981,18 @@ class TestContentHash:
 
     def test_sha1_algorithm(self):
         """Test SHA-1 hashing."""
-        result = utils.content_hash("test", algorithm='sha1')
+        result = utils.content_hash("test", algorithm="sha1")
         assert len(result) == 40  # SHA-1 produces 40 hex chars
 
     def test_sha256_algorithm(self):
         """Test SHA-256 hashing."""
-        result = utils.content_hash("test", algorithm='sha256')
+        result = utils.content_hash("test", algorithm="sha256")
         assert len(result) == 64  # SHA-256 produces 64 hex chars
 
     def test_invalid_algorithm(self):
         """Test that invalid algorithm raises error."""
         with pytest.raises(ValueError, match="Unsupported hash algorithm"):
-            utils.content_hash("test", algorithm='invalid')
+            utils.content_hash("test", algorithm="invalid")
 
 
 class TestFileHash:
@@ -994,7 +1000,7 @@ class TestFileHash:
 
     def test_file_hash_md5(self):
         """Test hashing file with MD5."""
-        with tempfile.NamedTemporaryFile(mode='wb', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="wb", delete=False) as f:
             f.write(b"Hello, World!")
             f.flush()
             try:
@@ -1007,7 +1013,7 @@ class TestFileHash:
     def test_file_hash_matches_content_hash(self):
         """Test that file hash matches content hash."""
         content = b"Test file content"
-        with tempfile.NamedTemporaryFile(mode='wb', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="wb", delete=False) as f:
             f.write(content)
             f.flush()
             try:
@@ -1019,11 +1025,11 @@ class TestFileHash:
 
     def test_file_hash_sha256(self):
         """Test file hashing with SHA-256."""
-        with tempfile.NamedTemporaryFile(mode='wb', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="wb", delete=False) as f:
             f.write(b"test")
             f.flush()
             try:
-                result = utils.file_hash(f.name, algorithm='sha256')
+                result = utils.file_hash(f.name, algorithm="sha256")
                 assert len(result) == 64
             finally:
                 os.unlink(f.name)
@@ -1031,9 +1037,9 @@ class TestFileHash:
     def test_large_file_chunked_hash(self):
         """Test that large files are hashed correctly in chunks."""
         # Create a file larger than the chunk size
-        with tempfile.NamedTemporaryFile(mode='wb', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="wb", delete=False) as f:
             # Write 100KB of data
-            f.write(b'x' * 100000)
+            f.write(b"x" * 100000)
             f.flush()
             try:
                 result = utils.file_hash(f.name, chunk_size=1024)
@@ -1067,11 +1073,11 @@ class TestStyleManager:
     def test_load_returns_dict_copy(self):
         """Test that load returns a copy of cached data."""
         # Create a temporary style file
-        style_content = '''[test_style]
+        style_content = """[test_style]
 name = "Test"
 color = "#000000"
-'''
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+"""
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(style_content)
             f.flush()
             try:
@@ -1091,10 +1097,10 @@ color = "#000000"
 
     def test_load_caches_style(self):
         """Test that loading a style caches it."""
-        style_content = '''[cached_style]
+        style_content = """[cached_style]
 value = 42
-'''
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+"""
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(style_content)
             f.flush()
             try:

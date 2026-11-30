@@ -19,18 +19,18 @@ import io
 import json
 import os
 import sys
-import tempfile
 from pathlib import Path
 
 import pytest
 
 # Add the api directory to path
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'api'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "api"))
 
 # Disable auth for these tests
 os.environ["USECVISLIB_AUTH_ENABLED"] = "false"
 
 from fastapi.testclient import TestClient
+
 from api.main import app
 
 client = TestClient(app)
@@ -94,6 +94,7 @@ label = "HTTP Request"
 # Health Check
 # =============================================================================
 
+
 class TestHealthCheck:
     """Test /health endpoint."""
 
@@ -125,6 +126,7 @@ class TestHealthCheck:
 # =============================================================================
 # Styles / Formats / Engines
 # =============================================================================
+
 
 class TestConfigurationEndpoints:
     """Test /styles, /formats, /engines endpoints."""
@@ -160,6 +162,7 @@ class TestConfigurationEndpoints:
 # =============================================================================
 # Format Conversion
 # =============================================================================
+
 
 class TestFormatConversion:
     """Test /convert endpoint."""
@@ -207,6 +210,7 @@ class TestFormatConversion:
 # Threat Library
 # =============================================================================
 
+
 class TestThreatLibrary:
     """Test /threats/library and /threats/element-types endpoints."""
 
@@ -248,6 +252,7 @@ class TestThreatLibrary:
 # Export Sections
 # =============================================================================
 
+
 class TestExportSections:
     """Test /export/sections endpoint."""
 
@@ -270,7 +275,9 @@ class TestExportSections:
     def test_sections_for_uploaded_file(self):
         """POST detects the mode from the file, as /export/data does (the dashboard has no mode)."""
         graph = (TEMPLATES_DIR / "attack-graphs" / "cloud.toml").read_bytes()
-        response = client.post("/export/sections", files=[("file", ("cloud.toml", io.BytesIO(graph), "application/octet-stream"))])
+        response = client.post(
+            "/export/sections", files=[("file", ("cloud.toml", io.BytesIO(graph), "application/octet-stream"))]
+        )
         assert response.status_code == 200
         data = response.json()
         assert data["mode"] == "attack_graph"
@@ -287,6 +294,7 @@ class TestExportSections:
 # =============================================================================
 # Export Data
 # =============================================================================
+
 
 class TestExportData:
     """Test /export/data endpoint."""
@@ -329,6 +337,7 @@ class TestExportData:
 # =============================================================================
 # Diff / Compare
 # =============================================================================
+
 
 class TestDiffCompare:
     """Test /diff/compare endpoint."""
@@ -388,6 +397,7 @@ class TestDiffCompare:
 # =============================================================================
 # Templates
 # =============================================================================
+
 
 class TestTemplates:
     """Test /templates, /templates/attack-tree/{id}, /templates/threat-model/{id}."""
@@ -462,6 +472,7 @@ class TestTemplates:
 # Progress / Demo Jobs
 # =============================================================================
 
+
 class TestProgressAndDemoJobs:
     """Test /progress/{job_id} and /jobs/start-demo endpoints."""
 
@@ -482,6 +493,7 @@ class TestProgressAndDemoJobs:
 # =============================================================================
 # Batch Processing
 # =============================================================================
+
 
 class TestBatchProcessing:
     """Test /batch/visualize endpoint."""
@@ -518,10 +530,7 @@ class TestBatchProcessing:
         sentinel.write_text("keep")
         tree = (AT_TEMPLATES_DIR / "network_infrastructure.toml").read_bytes()
         names = [str(tmp_path / "victim.toml"), "../../victim.toml", "victim.toml", "victim.toml"]
-        files = [
-            ("files", (name, io.BytesIO(tree), "application/octet-stream"))
-            for name in names
-        ]
+        files = [("files", (name, io.BytesIO(tree), "application/octet-stream")) for name in names]
         response = client.post("/batch/visualize?mode=attack_tree&format=svg", files=files)
         assert response.status_code == 200
         data = response.json()
@@ -536,6 +545,7 @@ class TestBatchProcessing:
 # =============================================================================
 # Report Generation
 # =============================================================================
+
 
 class TestReportGeneration:
     """Test /report/threat-model endpoint."""

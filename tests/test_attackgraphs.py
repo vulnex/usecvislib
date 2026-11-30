@@ -17,19 +17,20 @@ import os
 import shutil
 import sys
 import tempfile
+
 import pytest
 
 # Add src to path for testing
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
-from usecvislib.attackgraphs import AttackGraphs, AttackGraphError
+from usecvislib.attackgraphs import AttackGraphError, AttackGraphs
 
 # Check if graphviz is installed
-GRAPHVIZ_INSTALLED = shutil.which('dot') is not None
+GRAPHVIZ_INSTALLED = shutil.which("dot") is not None
 
 
 # Sample valid attack graph TOML content
-VALID_ATTACK_GRAPH = '''
+VALID_ATTACK_GRAPH = """
 [graph]
 name = "Test Attack Graph"
 description = "Test network attack scenario"
@@ -110,9 +111,9 @@ label = "Internet"
 from = "webserver"
 to = "database"
 label = "Internal"
-'''
+"""
 
-MINIMAL_ATTACK_GRAPH = '''
+MINIMAL_ATTACK_GRAPH = """
 [graph]
 name = "Minimal Graph"
 
@@ -127,9 +128,9 @@ label = "Target"
 [[network_edges]]
 from = "attacker"
 to = "target"
-'''
+"""
 
-GRAPH_WITH_PATH = '''
+GRAPH_WITH_PATH = """
 [graph]
 name = "Path Test Graph"
 
@@ -164,7 +165,7 @@ to = "c"
 [[network_edges]]
 from = "c"
 to = "d"
-'''
+"""
 
 
 class TestAttackGraphsInit:
@@ -194,7 +195,7 @@ class TestAttackGraphsLoad:
 
     def test_load_valid_file(self):
         """Test loading a valid attack graph file."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_ATTACK_GRAPH)
             f.flush()
             try:
@@ -220,7 +221,7 @@ class TestAttackGraphsRender:
 
     def test_render_valid_graph(self):
         """Test rendering a valid attack graph."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_ATTACK_GRAPH)
             f.flush()
             try:
@@ -239,12 +240,12 @@ class TestAttackGraphsRender:
 
     def test_render_missing_graph_section(self):
         """Test rendering with missing graph section."""
-        invalid_graph = '''
+        invalid_graph = """
 [[hosts]]
 id = "test"
 label = "Test"
-'''
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+"""
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(invalid_graph)
             f.flush()
             try:
@@ -268,7 +269,7 @@ class TestAttackGraphsDraw:
     @pytest.mark.skipif(not GRAPHVIZ_INSTALLED, reason="Graphviz not installed")
     def test_full_build(self):
         """Test complete build process."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_ATTACK_GRAPH)
             f.flush()
             try:
@@ -287,7 +288,7 @@ class TestAttackGraphsStats:
 
     def test_get_graph_stats(self):
         """Test getting graph statistics."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_ATTACK_GRAPH)
             f.flush()
             try:
@@ -305,7 +306,7 @@ class TestAttackGraphsStats:
 
     def test_cvss_stats(self):
         """Test CVSS statistics calculation."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_ATTACK_GRAPH)
             f.flush()
             try:
@@ -324,7 +325,7 @@ class TestAttackGraphsPathFinding:
 
     def test_find_paths_exists(self):
         """Test finding paths that exist."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(GRAPH_WITH_PATH)
             f.flush()
             try:
@@ -339,7 +340,7 @@ class TestAttackGraphsPathFinding:
 
     def test_find_paths_not_exists(self):
         """Test finding paths that don't exist."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(GRAPH_WITH_PATH)
             f.flush()
             try:
@@ -353,7 +354,7 @@ class TestAttackGraphsPathFinding:
 
     def test_shortest_path(self):
         """Test finding shortest path."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(GRAPH_WITH_PATH)
             f.flush()
             try:
@@ -370,7 +371,7 @@ class TestAttackGraphsPathFinding:
 
     def test_shortest_path_not_exists(self):
         """Test shortest path when no path exists."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(GRAPH_WITH_PATH)
             f.flush()
             try:
@@ -387,7 +388,7 @@ class TestAttackGraphsCriticalNodes:
 
     def test_analyze_critical_nodes(self):
         """Test critical node analysis."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_ATTACK_GRAPH)
             f.flush()
             try:
@@ -408,7 +409,7 @@ class TestAttackGraphsCriticalNodes:
 
     def test_critical_nodes_sorted(self):
         """Test that critical nodes are sorted by degree."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(GRAPH_WITH_PATH)
             f.flush()
             try:
@@ -427,7 +428,7 @@ class TestAttackGraphsValidation:
 
     def test_validate_valid_graph(self):
         """Test validation of a valid graph."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_ATTACK_GRAPH)
             f.flush()
             try:
@@ -439,7 +440,7 @@ class TestAttackGraphsValidation:
 
     def test_validate_undefined_edge_target(self):
         """Test detection of undefined edge targets."""
-        graph_with_undefined = '''
+        graph_with_undefined = """
 [graph]
 name = "Graph with Undefined Target"
 
@@ -450,8 +451,8 @@ label = "Attacker"
 [[network_edges]]
 from = "attacker"
 to = "undefined_target"
-'''
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+"""
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(graph_with_undefined)
             f.flush()
             try:
@@ -463,7 +464,7 @@ to = "undefined_target"
 
     def test_validate_exploit_missing_vulnerability(self):
         """Test detection of exploit with missing vulnerability."""
-        graph_with_bad_exploit = '''
+        graph_with_bad_exploit = """
 [graph]
 name = "Graph with Bad Exploit"
 
@@ -490,8 +491,8 @@ postcondition = "priv_shell"
 [[network_edges]]
 from = "attacker"
 to = "target"
-'''
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+"""
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(graph_with_bad_exploit)
             f.flush()
             try:
@@ -503,7 +504,7 @@ to = "target"
 
 
 # Graph with CVSS-weighted vulnerabilities for Dijkstra testing
-GRAPH_WITH_CVSS = '''
+GRAPH_WITH_CVSS = """
 [graph]
 name = "CVSS Weighted Graph"
 
@@ -542,7 +543,7 @@ to = "database"
 [[network_edges]]
 from = "webserver"
 to = "database"
-'''
+"""
 
 
 class TestAttackGraphsPathFindingGenerator:
@@ -550,7 +551,7 @@ class TestAttackGraphsPathFindingGenerator:
 
     def test_generator_yields_paths(self):
         """Test that generator yields paths one at a time."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(GRAPH_WITH_PATH)
             f.flush()
             try:
@@ -558,8 +559,8 @@ class TestAttackGraphsPathFindingGenerator:
                 ag.load()
                 generator = ag.find_attack_paths_generator("a", "d")
                 # Should be a generator
-                assert hasattr(generator, '__iter__')
-                assert hasattr(generator, '__next__')
+                assert hasattr(generator, "__iter__")
+                assert hasattr(generator, "__next__")
                 # Collect paths
                 paths = list(generator)
                 assert len(paths) >= 2  # a->b->c->d and a->c->d
@@ -568,7 +569,7 @@ class TestAttackGraphsPathFindingGenerator:
 
     def test_generator_yields_valid_paths(self):
         """Test that generator yields valid paths."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(GRAPH_WITH_PATH)
             f.flush()
             try:
@@ -583,7 +584,7 @@ class TestAttackGraphsPathFindingGenerator:
 
     def test_generator_no_paths(self):
         """Test generator with no paths."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(GRAPH_WITH_PATH)
             f.flush()
             try:
@@ -596,7 +597,7 @@ class TestAttackGraphsPathFindingGenerator:
 
     def test_generator_max_depth(self):
         """Test generator respects max_depth."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(GRAPH_WITH_PATH)
             f.flush()
             try:
@@ -608,7 +609,6 @@ class TestAttackGraphsPathFindingGenerator:
                 for path in paths:
                     assert len(path) <= 3  # max_depth=2 means at most 2 edges
 
-
             finally:
                 os.unlink(f.name)
 
@@ -618,7 +618,7 @@ class TestAttackGraphsWeightedShortestPath:
 
     def test_weighted_shortest_path_exists(self):
         """Test finding weighted shortest path."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(GRAPH_WITH_PATH)
             f.flush()
             try:
@@ -634,7 +634,7 @@ class TestAttackGraphsWeightedShortestPath:
 
     def test_weighted_shortest_path_no_path(self):
         """Test weighted shortest path when no path exists."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(GRAPH_WITH_PATH)
             f.flush()
             try:
@@ -642,13 +642,13 @@ class TestAttackGraphsWeightedShortestPath:
                 ag.load()
                 path, cost = ag.find_weighted_shortest_path("d", "a")
                 assert path == []
-                assert cost == float('inf')
+                assert cost == float("inf")
             finally:
                 os.unlink(f.name)
 
     def test_weighted_shortest_path_with_cvss(self):
         """Test weighted shortest path uses CVSS weights."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(GRAPH_WITH_CVSS)
             f.flush()
             try:
@@ -665,14 +665,17 @@ class TestAttackGraphsWeightedShortestPath:
 
     def test_weighted_shortest_path_custom_weight_func(self):
         """Test weighted shortest path with custom weight function."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(GRAPH_WITH_PATH)
             f.flush()
             try:
                 ag = AttackGraphs(f.name, "output", validate_paths=False)
                 ag.load()
+
                 # Custom weight: all nodes cost 2.0
-                custom_weight = lambda node_id: 2.0
+                def custom_weight(node_id):
+                    return 2.0
+
                 path, cost = ag.find_weighted_shortest_path("a", "d", weight_func=custom_weight)
                 assert len(path) > 0
                 # Cost should be multiples of 2.0
@@ -682,7 +685,7 @@ class TestAttackGraphsWeightedShortestPath:
 
     def test_weighted_shortest_path_same_source_target(self):
         """Test weighted path when source equals target."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(GRAPH_WITH_PATH)
             f.flush()
             try:
@@ -700,7 +703,7 @@ class TestAttackGraphsFormats:
 
     def test_load_json_file(self):
         """Test loading a JSON attack graph file."""
-        json_content = '''{
+        json_content = """{
     "graph": {"name": "JSON Test Graph"},
     "hosts": [
         {"id": "attacker", "label": "Attacker"},
@@ -709,8 +712,8 @@ class TestAttackGraphsFormats:
     "network_edges": [
         {"from": "attacker", "to": "target"}
     ]
-}'''
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
+}"""
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as f:
             f.write(json_content)
             f.flush()
             try:
@@ -722,7 +725,7 @@ class TestAttackGraphsFormats:
 
     def test_load_yaml_file(self):
         """Test loading a YAML attack graph file."""
-        yaml_content = '''graph:
+        yaml_content = """graph:
   name: YAML Test Graph
 hosts:
   - id: attacker
@@ -732,8 +735,8 @@ hosts:
 network_edges:
   - from: attacker
     to: target
-'''
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.yaml', delete=False) as f:
+"""
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".yaml", delete=False) as f:
             f.write(yaml_content)
             f.flush()
             try:
@@ -748,12 +751,13 @@ network_edges:
 # NetworkX Integration Tests
 # =============================================================================
 
+
 class TestNetworkXCentrality:
     """Tests for NetworkX centrality methods."""
 
     def test_betweenness_centrality(self):
         """Test betweenness centrality calculation."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_ATTACK_GRAPH)
             f.flush()
             try:
@@ -771,7 +775,7 @@ class TestNetworkXCentrality:
 
     def test_closeness_centrality(self):
         """Test closeness centrality calculation."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_ATTACK_GRAPH)
             f.flush()
             try:
@@ -788,7 +792,7 @@ class TestNetworkXCentrality:
 
     def test_pagerank(self):
         """Test PageRank calculation."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_ATTACK_GRAPH)
             f.flush()
             try:
@@ -809,7 +813,7 @@ class TestNetworkXPaths:
 
     def test_k_shortest_paths(self):
         """Test k shortest paths finding."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(GRAPH_WITH_PATH)
             f.flush()
             try:
@@ -826,7 +830,7 @@ class TestNetworkXPaths:
 
     def test_k_shortest_paths_no_path(self):
         """Test k shortest paths when no path exists."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(GRAPH_WITH_PATH)
             f.flush()
             try:
@@ -839,7 +843,7 @@ class TestNetworkXPaths:
 
     def test_all_paths_between_generator(self):
         """Test all paths generator."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(GRAPH_WITH_PATH)
             f.flush()
             try:
@@ -859,7 +863,7 @@ class TestNetworkXGraphStructure:
 
     def test_find_cycles(self):
         """Test cycle detection."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_ATTACK_GRAPH)
             f.flush()
             try:
@@ -876,11 +880,9 @@ class TestNetworkXGraphStructure:
         from usecvislib.attackgraphs import MAX_CYCLES
 
         hosts = [f"h{i}" for i in range(12)]
-        edges = "\n".join(
-            f'[[network_edges]]\nfrom = "{a}"\nto = "{b}"' for a in hosts for b in hosts if a != b
-        )
+        edges = "\n".join(f'[[network_edges]]\nfrom = "{a}"\nto = "{b}"' for a in hosts for b in hosts if a != b)
         config = '[graph]\nname = "dense"\n' + "".join(f'[[hosts]]\nid = "{h}"\nlabel = "{h}"\n' for h in hosts) + edges
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.toml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".toml", delete=False) as f:
             f.write(config)
         try:
             ag = AttackGraphs(f.name, "output", validate_paths=False)
@@ -894,7 +896,7 @@ class TestNetworkXGraphStructure:
 
     def test_strongly_connected_components(self):
         """Test SCC detection."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_ATTACK_GRAPH)
             f.flush()
             try:
@@ -910,7 +912,7 @@ class TestNetworkXGraphStructure:
 
     def test_graph_density(self):
         """Test graph density calculation."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_ATTACK_GRAPH)
             f.flush()
             try:
@@ -924,7 +926,7 @@ class TestNetworkXGraphStructure:
 
     def test_diameter(self):
         """Test diameter calculation."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_ATTACK_GRAPH)
             f.flush()
             try:
@@ -938,7 +940,7 @@ class TestNetworkXGraphStructure:
 
     def test_get_graph_metrics(self):
         """Test comprehensive graph metrics."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_ATTACK_GRAPH)
             f.flush()
             try:
@@ -960,7 +962,7 @@ class TestNetworkXSecurityAnalysis:
 
     def test_find_chokepoints(self):
         """Test chokepoint identification."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_ATTACK_GRAPH)
             f.flush()
             try:
@@ -977,7 +979,7 @@ class TestNetworkXSecurityAnalysis:
 
     def test_find_attack_surfaces(self):
         """Test attack surface identification."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_ATTACK_GRAPH)
             f.flush()
             try:
@@ -995,7 +997,7 @@ class TestNetworkXSecurityAnalysis:
 
     def test_vulnerability_impact_score(self):
         """Test vulnerability impact calculation."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_ATTACK_GRAPH)
             f.flush()
             try:
@@ -1011,7 +1013,7 @@ class TestNetworkXSecurityAnalysis:
 
     def test_vulnerability_impact_not_found(self):
         """Test vulnerability impact for non-existent vulnerability."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_ATTACK_GRAPH)
             f.flush()
             try:

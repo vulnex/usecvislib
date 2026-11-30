@@ -19,10 +19,11 @@ import sys
 
 import pytest
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'api'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "api"))
 os.environ["USECVISLIB_AUTH_ENABLED"] = "false"
 
 from fastapi.testclient import TestClient
+
 from api.main import app
 
 client = TestClient(app)
@@ -54,8 +55,8 @@ def _upload(content, filename="diagram.toml"):
 # Themes / Types (GET endpoints)
 # =============================================================================
 
-class TestMermaidThemes:
 
+class TestMermaidThemes:
     def test_list_themes(self):
         response = client.get("/mermaid/themes")
         assert response.status_code == 200
@@ -66,7 +67,6 @@ class TestMermaidThemes:
 
 
 class TestMermaidTypes:
-
     def test_list_types(self):
         response = client.get("/mermaid/types")
         assert response.status_code == 200
@@ -80,8 +80,8 @@ class TestMermaidTypes:
 # Templates
 # =============================================================================
 
-class TestMermaidTemplates:
 
+class TestMermaidTemplates:
     def test_list_templates(self):
         response = client.get("/mermaid/templates")
         assert response.status_code == 200
@@ -118,8 +118,8 @@ class TestMermaidTemplates:
 # Analyze
 # =============================================================================
 
-class TestAnalyzeMermaid:
 
+class TestAnalyzeMermaid:
     def test_analyze_returns_stats(self):
         response = client.post(
             "/analyze/mermaid",
@@ -141,8 +141,8 @@ class TestAnalyzeMermaid:
 # Visualize
 # =============================================================================
 
-class TestVisualizeMermaid:
 
+class TestVisualizeMermaid:
     def test_visualize_mermaid(self):
         response = client.post(
             "/visualize/mermaid",

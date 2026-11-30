@@ -49,7 +49,9 @@ requires_dot = pytest.mark.skipif(
 
 
 def _render(inputfile: str, tmp_path, styleid: str = "", name: str = "out", view: str = "graph") -> str:
-    mm = MaestroThreatModel(inputfile, str(tmp_path / name), format="svg", styleid=styleid, view=view, render_engine="svg")
+    mm = MaestroThreatModel(
+        inputfile, str(tmp_path / name), format="svg", styleid=styleid, view=view, render_engine="svg"
+    )
     mm.build()
     return (tmp_path / f"{name}.svg").read_text(encoding="utf-8")
 
@@ -65,12 +67,7 @@ def _by_class(root, cls):
 
 
 def _classes_with_prefix(root, prefix):
-    return {
-        c
-        for g in root.iter(f"{SVG_NS}g")
-        for c in g.get("class", "").split()
-        if c.startswith(prefix)
-    }
+    return {c for g in root.iter(f"{SVG_NS}g") for c in g.get("class", "").split() if c.startswith(prefix)}
 
 
 @requires_dot
@@ -207,7 +204,20 @@ class TestCli:
         from usecvislib import usecvis
 
         rc = usecvis.main(
-            ["-i", FIXTURE, "-o", str(tmp_path / "cli"), "-f", "svg", "-m", "12", "-v", "graph", "--render-engine", "svg"]
+            [
+                "-i",
+                FIXTURE,
+                "-o",
+                str(tmp_path / "cli"),
+                "-f",
+                "svg",
+                "-m",
+                "12",
+                "-v",
+                "graph",
+                "--render-engine",
+                "svg",
+            ]
         )
         assert rc == 0
         assert 'data-usv-module="maestro"' in (tmp_path / "cli.svg").read_text(encoding="utf-8")
@@ -217,7 +227,20 @@ class TestCli:
 
         with pytest.raises(SystemExit) as exc:
             usecvis.main(
-                ["-i", FIXTURE, "-o", str(tmp_path / "x"), "-f", "dot", "-m", "12", "-v", "graph", "--render-engine", "svg"]
+                [
+                    "-i",
+                    FIXTURE,
+                    "-o",
+                    str(tmp_path / "x"),
+                    "-f",
+                    "dot",
+                    "-m",
+                    "12",
+                    "-v",
+                    "graph",
+                    "--render-engine",
+                    "svg",
+                ]
             )
         assert exc.value.code == 2
 

@@ -13,21 +13,22 @@
 
 """Unit tests for async_support module."""
 
+import asyncio
 import os
 import sys
-import asyncio
 import tempfile
+
 import pytest
 
 # Add src to path for testing
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from usecvislib.async_support import (
+    AsyncBatchProcessor,
+    AsyncContextManager,
     AsyncVisualization,
     async_wrap,
-    AsyncBatchProcessor,
     process_files_async,
-    AsyncContextManager,
 )
 
 # Configure pytest-asyncio
@@ -205,10 +206,7 @@ class TestAsyncBatchProcessor:
 
         with tempfile.TemporaryDirectory() as tmpdir:
             processor = AsyncBatchProcessor("attack_graph", tmpdir)
-            await processor.process_files(
-                ["/nonexistent/file.toml"],
-                on_progress=on_progress
-            )
+            await processor.process_files(["/nonexistent/file.toml"], on_progress=on_progress)
             assert len(progress_calls) == 1
             await processor.close()
 
@@ -219,23 +217,13 @@ class TestProcessFilesAsync:
     async def test_process_empty(self):
         """Test processing empty list."""
         with tempfile.TemporaryDirectory() as tmpdir:
-            result = await process_files_async(
-                "attack_graph",
-                [],
-                tmpdir
-            )
+            result = await process_files_async("attack_graph", [], tmpdir)
             assert result.total == 0
 
     async def test_process_with_options(self):
         """Test processing with options."""
         with tempfile.TemporaryDirectory() as tmpdir:
-            result = await process_files_async(
-                "attack_graph",
-                [],
-                tmpdir,
-                format="svg",
-                max_concurrent=2
-            )
+            result = await process_files_async("attack_graph", [], tmpdir, format="svg", max_concurrent=2)
             assert result.total == 0
 
 
