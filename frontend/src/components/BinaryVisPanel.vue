@@ -217,6 +217,7 @@ block_size = 128"
 
 <script setup>
 import { ref, inject, watch, computed } from 'vue'
+import { useObjectUrl } from '../composables/useObjectUrl.js'
 import {
   visualizeBinary,
   analyzeBinary,
@@ -243,7 +244,7 @@ const style = ref('bv_default')
 const visType = ref('entropy')
 const loading = ref(false)
 const error = ref(null)
-const imageUrl = ref(null)
+const imageUrl = useObjectUrl()
 const imageBlob = ref(null)
 const stats = ref(null)
 const isDragging = ref(false)

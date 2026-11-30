@@ -333,6 +333,29 @@ def test_engagement_rejects(manifest, configs, message):
     assert message.lower() in response.json()["detail"].lower()
 
 
+@requires_dot
+def test_engagement_resolves_image_ids():
+    """A config's image_id draws its image, as when the picture is uploaded alone."""
+    tree = b"""[tree]
+name = "T"
+root = "Goal"
+[nodes.Goal]
+label = "Goal"
+image_id = "img-1"
+[nodes.Step]
+label = "Step"
+[[edges.Goal]]
+to = "Step"
+"""
+    manifest = b'[[pictures]]\nid = "t"\nmodule = "attack_tree"\nconfig = "tree.tml"\n'
+    icon = "bundled:aws/Networking-Content-Delivery/CloudFront"
+    with patch("api.helpers.resolve_image_id", return_value=icon) as resolve:
+        response = _engagement(manifest, [("tree.tml", tree)])
+    assert response.status_code == 200, response.text
+    resolve.assert_called_once()
+    assert "data:image/" in response.json()["pictures"][0]["svg"]
+
+
 # --- Report export [IV7.13] -------------------------------------------------
 
 

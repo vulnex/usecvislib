@@ -149,9 +149,17 @@ function moduleLabel(key) {
 async function sortFiles(files) {
   const list = [...files]
   let found = list.find((f) => /^engagement\.(toml|tml|json|ya?ml)$/i.test(f.name)) || null
+  result.value = null
+  error.value = null
   if (!found) {
     for (const f of list) {
-      const text = await f.text()
+      let text
+      try {
+        text = await f.text()
+      } catch (e) {
+        error.value = `Could not read ${f.name}: ${e?.message || e}`
+        return
+      }
       if (/^\s*\[\[pictures\]\]|^\s*\[pictures\.|"pictures"\s*:|^pictures\s*:/m.test(text)) {
         found = f
         break
@@ -160,8 +168,6 @@ async function sortFiles(files) {
   }
   manifest.value = found
   configs.value = list.filter((f) => f !== found)
-  result.value = null
-  error.value = null
 }
 
 function onPick(event) {
