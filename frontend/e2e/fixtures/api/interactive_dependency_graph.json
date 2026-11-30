@@ -1,0 +1,657 @@
+{
+ "model": {
+  "edges": [
+   {
+    "fields": [
+     {
+      "label": "Type",
+      "value": "import"
+     },
+     {
+      "label": "Weight",
+      "value": "heavy"
+     }
+    ],
+    "from": "api_main",
+    "id": "api_main>api_routers#0",
+    "kind": "dependency",
+    "to": "api_routers"
+   },
+   {
+    "fields": [
+     {
+      "label": "Type",
+      "value": "framework"
+     },
+     {
+      "label": "Weight",
+      "value": "heavy"
+     }
+    ],
+    "from": "api_main",
+    "id": "api_main>fastapi#0",
+    "kind": "dependency",
+    "to": "fastapi"
+   },
+   {
+    "fields": [
+     {
+      "label": "Type",
+      "value": "import"
+     },
+     {
+      "label": "Weight",
+      "value": "heavy"
+     }
+    ],
+    "from": "api_routers",
+    "id": "api_routers>viz_engine#0",
+    "kind": "dependency",
+    "to": "viz_engine"
+   },
+   {
+    "fields": [
+     {
+      "label": "Type",
+      "value": "framework"
+     },
+     {
+      "label": "Weight",
+      "value": "medium"
+     }
+    ],
+    "from": "api_routers",
+    "id": "api_routers>fastapi#0",
+    "kind": "dependency",
+    "to": "fastapi"
+   },
+   {
+    "fields": [
+     {
+      "label": "Type",
+      "value": "import"
+     },
+     {
+      "label": "Weight",
+      "value": "medium"
+     }
+    ],
+    "from": "viz_engine",
+    "id": "viz_engine>attack_trees#0",
+    "kind": "dependency",
+    "to": "attack_trees"
+   },
+   {
+    "fields": [
+     {
+      "label": "Type",
+      "value": "import"
+     },
+     {
+      "label": "Weight",
+      "value": "medium"
+     }
+    ],
+    "from": "viz_engine",
+    "id": "viz_engine>attack_graphs#0",
+    "kind": "dependency",
+    "to": "attack_graphs"
+   },
+   {
+    "fields": [
+     {
+      "label": "Type",
+      "value": "import"
+     },
+     {
+      "label": "Weight",
+      "value": "medium"
+     }
+    ],
+    "from": "viz_engine",
+    "id": "viz_engine>threat_model#0",
+    "kind": "dependency",
+    "to": "threat_model"
+   },
+   {
+    "fields": [
+     {
+      "label": "Type",
+      "value": "import"
+     },
+     {
+      "label": "Weight",
+      "value": "heavy"
+     }
+    ],
+    "from": "viz_engine",
+    "id": "viz_engine>utils#0",
+    "kind": "dependency",
+    "to": "utils"
+   },
+   {
+    "fields": [
+     {
+      "label": "Type",
+      "value": "framework"
+     },
+     {
+      "label": "Weight",
+      "value": "heavy"
+     }
+    ],
+    "from": "attack_trees",
+    "id": "attack_trees>graphviz#0",
+    "kind": "dependency",
+    "to": "graphviz"
+   },
+   {
+    "fields": [
+     {
+      "label": "Type",
+      "value": "import"
+     },
+     {
+      "label": "Weight",
+      "value": "medium"
+     }
+    ],
+    "from": "attack_trees",
+    "id": "attack_trees>utils#0",
+    "kind": "dependency",
+    "to": "utils"
+   },
+   {
+    "fields": [
+     {
+      "label": "Type",
+      "value": "framework"
+     },
+     {
+      "label": "Weight",
+      "value": "heavy"
+     }
+    ],
+    "from": "attack_graphs",
+    "id": "attack_graphs>graphviz#0",
+    "kind": "dependency",
+    "to": "graphviz"
+   },
+   {
+    "fields": [
+     {
+      "label": "Type",
+      "value": "framework"
+     },
+     {
+      "label": "Weight",
+      "value": "heavy"
+     }
+    ],
+    "from": "attack_graphs",
+    "id": "attack_graphs>networkx#0",
+    "kind": "dependency",
+    "to": "networkx"
+   },
+   {
+    "fields": [
+     {
+      "label": "Type",
+      "value": "import"
+     },
+     {
+      "label": "Weight",
+      "value": "medium"
+     }
+    ],
+    "from": "attack_graphs",
+    "id": "attack_graphs>utils#0",
+    "kind": "dependency",
+    "to": "utils"
+   },
+   {
+    "fields": [
+     {
+      "label": "Type",
+      "value": "framework"
+     },
+     {
+      "label": "Weight",
+      "value": "heavy"
+     }
+    ],
+    "from": "threat_model",
+    "id": "threat_model>graphviz#0",
+    "kind": "dependency",
+    "to": "graphviz"
+   },
+   {
+    "fields": [
+     {
+      "label": "Type",
+      "value": "import"
+     },
+     {
+      "label": "Weight",
+      "value": "medium"
+     }
+    ],
+    "from": "threat_model",
+    "id": "threat_model>utils#0",
+    "kind": "dependency",
+    "to": "utils"
+   },
+   {
+    "fields": [
+     {
+      "label": "Type",
+      "value": "import"
+     },
+     {
+      "label": "Weight",
+      "value": "heavy"
+     }
+    ],
+    "from": "codemap",
+    "id": "codemap>viz_engine#0",
+    "kind": "dependency",
+    "to": "viz_engine"
+   },
+   {
+    "fields": [
+     {
+      "label": "Type",
+      "value": "import"
+     },
+     {
+      "label": "Weight",
+      "value": "light"
+     }
+    ],
+    "from": "codemap",
+    "id": "codemap>utils#0",
+    "kind": "dependency",
+    "to": "utils"
+   },
+   {
+    "fields": [
+     {
+      "label": "Type",
+      "value": "import"
+     },
+     {
+      "label": "Weight",
+      "value": "light"
+     }
+    ],
+    "from": "settings",
+    "id": "settings>utils#0",
+    "kind": "circular",
+    "to": "utils"
+   },
+   {
+    "fields": [
+     {
+      "label": "Type",
+      "value": "runtime"
+     },
+     {
+      "label": "Weight",
+      "value": "light"
+     }
+    ],
+    "from": "utils",
+    "id": "utils>settings#0",
+    "kind": "circular",
+    "to": "settings"
+   }
+  ],
+  "facets": {
+   "group": [
+    "api",
+    "core",
+    "utils",
+    "features",
+    "external"
+   ],
+   "kind": [
+    "module",
+    "external"
+   ]
+  },
+  "groups": {
+   "api": {
+    "kind": "cluster",
+    "label": "api",
+    "members": [
+     "api_main",
+     "api_routers"
+    ]
+   },
+   "core": {
+    "kind": "cluster",
+    "label": "core",
+    "members": [
+     "viz_engine",
+     "attack_trees",
+     "attack_graphs",
+     "threat_model"
+    ]
+   },
+   "external": {
+    "kind": "cluster",
+    "label": "external",
+    "members": [
+     "graphviz",
+     "networkx",
+     "fastapi"
+    ]
+   },
+   "features": {
+    "kind": "cluster",
+    "label": "features",
+    "members": [
+     "codemap"
+    ]
+   },
+   "utils": {
+    "kind": "cluster",
+    "label": "utils",
+    "members": [
+     "utils",
+     "settings"
+    ]
+   }
+  },
+  "module": "dependencygraph",
+  "nodes": {
+   "api_main": {
+    "fields": [
+     {
+      "label": "Name",
+      "value": "api.main"
+     },
+     {
+      "label": "Group",
+      "value": "api"
+     },
+     {
+      "label": "SLOC",
+      "value": "280"
+     },
+     {
+      "label": "External",
+      "value": "no"
+     }
+    ],
+    "group": "api",
+    "kind": "module",
+    "label": "api.main"
+   },
+   "api_routers": {
+    "fields": [
+     {
+      "label": "Name",
+      "value": "api.routers"
+     },
+     {
+      "label": "Group",
+      "value": "api"
+     },
+     {
+      "label": "SLOC",
+      "value": "520"
+     },
+     {
+      "label": "External",
+      "value": "no"
+     }
+    ],
+    "group": "api",
+    "kind": "module",
+    "label": "api.routers"
+   },
+   "attack_graphs": {
+    "fields": [
+     {
+      "label": "Name",
+      "value": "usecvislib.attackgraphs"
+     },
+     {
+      "label": "Group",
+      "value": "core"
+     },
+     {
+      "label": "SLOC",
+      "value": "950"
+     },
+     {
+      "label": "External",
+      "value": "no"
+     }
+    ],
+    "group": "core",
+    "kind": "module",
+    "label": "usecvislib.attackgraphs"
+   },
+   "attack_trees": {
+    "fields": [
+     {
+      "label": "Name",
+      "value": "usecvislib.attacktrees"
+     },
+     {
+      "label": "Group",
+      "value": "core"
+     },
+     {
+      "label": "SLOC",
+      "value": "850"
+     },
+     {
+      "label": "External",
+      "value": "no"
+     }
+    ],
+    "group": "core",
+    "kind": "module",
+    "label": "usecvislib.attacktrees"
+   },
+   "codemap": {
+    "fields": [
+     {
+      "label": "Name",
+      "value": "vibsec.codemap"
+     },
+     {
+      "label": "Group",
+      "value": "features"
+     },
+     {
+      "label": "SLOC",
+      "value": "750"
+     },
+     {
+      "label": "External",
+      "value": "no"
+     }
+    ],
+    "group": "features",
+    "kind": "module",
+    "label": "vibsec.codemap"
+   },
+   "fastapi": {
+    "fields": [
+     {
+      "label": "Name",
+      "value": "fastapi"
+     },
+     {
+      "label": "Group",
+      "value": "external"
+     },
+     {
+      "label": "SLOC",
+      "value": "0"
+     },
+     {
+      "label": "External",
+      "value": "yes"
+     }
+    ],
+    "group": "external",
+    "kind": "external",
+    "label": "fastapi"
+   },
+   "graphviz": {
+    "fields": [
+     {
+      "label": "Name",
+      "value": "graphviz"
+     },
+     {
+      "label": "Group",
+      "value": "external"
+     },
+     {
+      "label": "SLOC",
+      "value": "0"
+     },
+     {
+      "label": "External",
+      "value": "yes"
+     }
+    ],
+    "group": "external",
+    "kind": "external",
+    "label": "graphviz"
+   },
+   "networkx": {
+    "fields": [
+     {
+      "label": "Name",
+      "value": "networkx"
+     },
+     {
+      "label": "Group",
+      "value": "external"
+     },
+     {
+      "label": "SLOC",
+      "value": "0"
+     },
+     {
+      "label": "External",
+      "value": "yes"
+     }
+    ],
+    "group": "external",
+    "kind": "external",
+    "label": "networkx"
+   },
+   "settings": {
+    "fields": [
+     {
+      "label": "Name",
+      "value": "usecvislib.settings"
+     },
+     {
+      "label": "Group",
+      "value": "utils"
+     },
+     {
+      "label": "SLOC",
+      "value": "150"
+     },
+     {
+      "label": "External",
+      "value": "no"
+     }
+    ],
+    "group": "utils",
+    "kind": "module",
+    "label": "usecvislib.settings"
+   },
+   "threat_model": {
+    "fields": [
+     {
+      "label": "Name",
+      "value": "usecvislib.threatmodeling"
+     },
+     {
+      "label": "Group",
+      "value": "core"
+     },
+     {
+      "label": "SLOC",
+      "value": "1100"
+     },
+     {
+      "label": "External",
+      "value": "no"
+     }
+    ],
+    "group": "core",
+    "kind": "module",
+    "label": "usecvislib.threatmodeling"
+   },
+   "utils": {
+    "fields": [
+     {
+      "label": "Name",
+      "value": "usecvislib.utils"
+     },
+     {
+      "label": "Group",
+      "value": "utils"
+     },
+     {
+      "label": "SLOC",
+      "value": "600"
+     },
+     {
+      "label": "External",
+      "value": "no"
+     }
+    ],
+    "group": "utils",
+    "kind": "module",
+    "label": "usecvislib.utils"
+   },
+   "viz_engine": {
+    "fields": [
+     {
+      "label": "Name",
+      "value": "usecvislib.core"
+     },
+     {
+      "label": "Group",
+      "value": "core"
+     },
+     {
+      "label": "SLOC",
+      "value": "1200"
+     },
+     {
+      "label": "External",
+      "value": "no"
+     }
+    ],
+    "group": "core",
+    "kind": "module",
+    "label": "usecvislib.core"
+   }
+  },
+  "title": "VibeSec Module Dependencies",
+  "version": 1,
+  "views": {
+   "cycles": [
+    [
+     "utils",
+     "settings"
+    ]
+   ]
+  }
+ },
+ "svg": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1626\" height=\"629\" viewBox=\"-36 -12.78 1626 629\" preserveAspectRatio=\"xMidYMid meet\" class=\"usv-svg usv-dependencygraph\" data-usv-engine=\"svg\" data-usv-module=\"dependencygraph\" data-usv-theme=\"sv_default\"><defs><filter id=\"usv-shadow-0\" x=\"-20%\" y=\"-20%\" width=\"140%\" height=\"140%\"><feDropShadow dx=\"0\" dy=\"1.2\" stdDeviation=\"2.2\" flood-color=\"#0f172a\" flood-opacity=\"0.28\" /></filter><marker id=\"usv-arrow-1\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 9 5 L 0 9 z\" fill=\"#94a3b8\" /></marker><marker id=\"usv-arrow-2\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 9 5 L 0 9 z\" fill=\"#cc0000\" /></marker></defs><style type=\"text/css\">\n.usv-dependencygraph text { font-family: Helvetica Neue, Helvetica, Arial, sans-serif; }\n.usv-dependencygraph .usv-node:hover rect, .usv-dependencygraph .usv-node:hover polygon { stroke-width: 2.2; }\n</style><rect x=\"-36\" y=\"-12.78\" width=\"1626\" height=\"629\" rx=\"0\" fill=\"#f8fafc\" stroke=\"none\" stroke-width=\"0\" /><g class=\"usv-cluster\" data-cluster-id=\"api\" data-group-id=\"api\" data-label=\"api\"><rect x=\"8\" y=\"280.22\" width=\"376\" height=\"117\" rx=\"10\" fill=\"#eef2f7\" stroke=\"#cbd5e1\" stroke-width=\"1.2\" /></g><g class=\"usv-cluster\" data-cluster-id=\"core\" data-group-id=\"core\" data-label=\"core\"><rect x=\"442\" y=\"31.22\" width=\"606\" height=\"378\" rx=\"10\" fill=\"#eef2f7\" stroke=\"#cbd5e1\" stroke-width=\"1.2\" /></g><g class=\"usv-cluster\" data-cluster-id=\"utils\" data-group-id=\"utils\" data-label=\"utils\"><rect x=\"1083\" y=\"333.22\" width=\"463\" height=\"132\" rx=\"10\" fill=\"#eef2f7\" stroke=\"#cbd5e1\" stroke-width=\"1.2\" /></g><g class=\"usv-cluster\" data-cluster-id=\"features\" data-group-id=\"features\" data-label=\"features\"><rect x=\"194\" y=\"447.22\" width=\"213\" height=\"125\" rx=\"10\" fill=\"#eef2f7\" stroke=\"#cbd5e1\" stroke-width=\"1.2\" /></g><g class=\"usv-cluster\" data-cluster-id=\"external\" data-group-id=\"external\" data-label=\"external\"><rect x=\"1109.5\" y=\"34.22\" width=\"132\" height=\"221\" rx=\"10\" fill=\"#eef2f7\" stroke=\"#cbd5e1\" stroke-width=\"1.2\" /></g><g class=\"usv-edge usv-edge--dependency\" data-from=\"api_main\" data-to=\"api_routers\"><path d=\"M 151.05 348.84 C 171.09 349.03 193.35 349.23 214.41 349.43 L 224.63 349.52\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2.4\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--dependency\" data-from=\"api_main\" data-to=\"fastapi\"><path d=\"M 89.6 313.43 C 104.46 226.78 156.15 8.22 299.5 8.22 C 299.5 8.22 299.5 8.22 879 8.22 C 954.58 8.22 988.44 -19.31 1048 27.22 C 1083.1 54.66 1051.6 89.56 1083 121.22 C 1090.1 128.38 1098.8 134.1 1108 138.66 L 1117.3 142.85\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-dasharray=\"7.2 6\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--dependency\" data-from=\"api_routers\" data-to=\"viz_engine\"><path d=\"M 376.29 350.22 C 396.08 350.22 417.92 350.22 439.38 350.22 L 449.53 350.22\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2.4\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--dependency\" data-from=\"api_routers\" data-to=\"fastapi\"><path d=\"M 376.2 388.05 C 523.89 456.89 855.55 581.04 1048 416.22 C 1124.9 350.39 1019.4 269.92 1083 191.22 C 1089.6 183 1098.5 176.71 1108 171.9 L 1117.3 167.72\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-dasharray=\"5.1 4.25\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--dependency\" data-from=\"viz_engine\" data-to=\"attack_trees\"><path d=\"M 665.44 352.57 C 689.11 353.09 714.51 353.65 739.21 354.19 L 749.37 354.41\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"1.7\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--dependency\" data-from=\"viz_engine\" data-to=\"attack_graphs\"><path d=\"M 592.29 299.46 C 621.07 259.59 665.7 205.16 716 170.22 C 720.8 166.89 725.8 163.71 730.95 160.68 L 739.74 155.72\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"1.7\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--dependency\" data-from=\"viz_engine\" data-to=\"threat_model\"><path d=\"M 665.44 311.27 C 687.03 303.41 710.05 295.02 732.67 286.78 L 742.34 283.26\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"1.7\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--dependency\" data-from=\"viz_engine\" data-to=\"utils\"><path d=\"M 663.43 400.88 C 680.64 407.23 698.56 412.71 716 416.22 C 840.24 441.2 987.27 433.18 1080.7 423.54 L 1090.7 422.48\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2.4\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--dependency\" data-from=\"attack_trees\" data-to=\"graphviz\"><path d=\"M 1006.8 314.47 C 1020.8 309 1034.8 303.21 1048 297.22 C 1077.2 283.96 1108.7 266.32 1132.9 251.94 L 1141.5 246.8\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-dasharray=\"7.2 6\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--dependency\" data-from=\"attack_trees\" data-to=\"utils\"><path d=\"M 1006.9 380.59 C 1031.7 385.13 1057.3 389.81 1080.8 394.1 L 1090.8 395.92\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"1.7\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--dependency\" data-from=\"attack_graphs\" data-to=\"graphviz\"><path d=\"M 1015.5 155.89 C 1026.6 160.47 1037.6 165.27 1048 170.22 C 1064.4 178 1066.7 183.28 1083 191.22 C 1090.9 195.06 1099.3 198.77 1107.7 202.25 L 1117.2 206.08\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-dasharray=\"7.2 6\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--dependency\" data-from=\"attack_graphs\" data-to=\"networkx\"><path d=\"M 1021.1 98.16 C 1051.3 95.81 1081.7 93.44 1107.5 91.44 L 1117.5 90.66\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-dasharray=\"7.2 6\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--dependency\" data-from=\"attack_graphs\" data-to=\"utils\"><path d=\"M 1021.2 149.5 C 1030.9 155.48 1040 162.35 1048 170.22 C 1079.2 200.89 1063.7 222.96 1083 262.22 C 1100 296.78 1122.6 333.68 1141.1 362.12 L 1146.7 370.66\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"1.7\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--dependency\" data-from=\"threat_model\" data-to=\"graphviz\"><path d=\"M 1040.2 229.86 C 1063.8 229.22 1087.1 228.59 1107.4 228.04 L 1117.4 227.77\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-dasharray=\"7.2 6\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--dependency\" data-from=\"threat_model\" data-to=\"utils\"><path d=\"M 1020.6 283.29 C 1030.1 287.95 1039.3 292.93 1048 298.22 C 1077.5 316.14 1106.6 341.37 1129.3 363.44 L 1136.5 370.48\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"1.7\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--dependency\" data-from=\"codemap\" data-to=\"viz_engine\"><path d=\"M 365.85 478.07 C 398.08 456.45 437.52 430 472.15 406.78 L 480.84 400.95\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2.4\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--dependency\" data-from=\"codemap\" data-to=\"utils\"><path d=\"M 399.27 544.24 C 545.95 573.96 829.08 612.4 1048 527.22 C 1083.2 513.51 1114.6 484.9 1137.3 459.52 L 1144.1 451.77\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"1.3\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--circular\" data-from=\"settings\" data-to=\"utils\"><path d=\"M 1374.7 411.22 C 1342.2 411.22 1304.4 411.22 1270.6 411.22 L 1260.2 411.22\" fill=\"none\" stroke=\"#cc0000\" stroke-width=\"2.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-2)\" /></g><g class=\"usv-edge usv-edge--circular\" data-from=\"utils\" data-to=\"settings\"><path d=\"M 1260.1 429.9 C 1268.5 431.25 1276.9 432.4 1285 433.22 C 1313.7 436.1 1321.3 436.18 1350 433.22 C 1354.8 432.72 1359.7 432.1 1364.7 431.39 L 1374.8 429.8\" fill=\"none\" stroke=\"#cc0000\" stroke-width=\"2.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-2)\" /></g><g class=\"usv-node usv-node--module\" data-group=\"api\" data-kind=\"module\" data-label=\"api.main\" data-node-id=\"api_main\" data-sloc=\"280\"><rect x=\"16.03\" y=\"313.49\" width=\"134.95\" height=\"69.45\" rx=\"10\" fill=\"#e67e22\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"83.5\" y=\"342.37\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">api.main</text><text x=\"83.5\" y=\"361.22\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">280 SLOC</text></g><g class=\"usv-node usv-node--module\" data-group=\"api\" data-kind=\"module\" data-label=\"api.routers\" data-node-id=\"api_routers\" data-sloc=\"520\"><rect x=\"224.91\" y=\"311.32\" width=\"151.19\" height=\"77.81\" rx=\"10\" fill=\"#e67e22\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"300.5\" y=\"344.37\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">api.routers</text><text x=\"300.5\" y=\"363.22\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">520 SLOC</text></g><g class=\"usv-node usv-node--module\" data-group=\"core\" data-kind=\"module\" data-label=\"usecvislib.core\" data-node-id=\"viz_engine\" data-sloc=\"1200\"><rect x=\"450.23\" y=\"299.48\" width=\"214.54\" height=\"101.49\" rx=\"10\" fill=\"#4a90d9\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"557.5\" y=\"344.37\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">usecvislib.core</text><text x=\"557.5\" y=\"363.22\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">1,200 SLOC</text></g><g class=\"usv-node usv-node--module\" data-group=\"core\" data-kind=\"module\" data-label=\"usecvislib.attacktrees\" data-node-id=\"attack_trees\" data-sloc=\"850\"><rect x=\"749.49\" y=\"312.57\" width=\"257.02\" height=\"89.3\" rx=\"10\" fill=\"#4a90d9\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"878\" y=\"351.37\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">usecvislib.attacktrees</text><text x=\"878\" y=\"370.22\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">850 SLOC</text></g><g class=\"usv-node usv-node--module\" data-group=\"core\" data-kind=\"module\" data-label=\"usecvislib.attackgraphs\" data-node-id=\"attack_graphs\" data-sloc=\"950\"><rect x=\"735.22\" y=\"62.83\" width=\"285.55\" height=\"92.78\" rx=\"10\" fill=\"#4a90d9\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"878\" y=\"103.37\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">usecvislib.attackgraphs</text><text x=\"878\" y=\"122.22\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">950 SLOC</text></g><g class=\"usv-node usv-node--module\" data-group=\"core\" data-kind=\"module\" data-label=\"usecvislib.threatmodeling\" data-node-id=\"threat_model\" data-sloc=\"1100\"><rect x=\"715.81\" y=\"185.22\" width=\"324.38\" height=\"98.01\" rx=\"10\" fill=\"#4a90d9\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"878\" y=\"228.37\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">usecvislib.threatmodeling</text><text x=\"878\" y=\"247.22\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">1,100 SLOC</text></g><g class=\"usv-node usv-node--module\" data-group=\"utils\" data-kind=\"module\" data-label=\"usecvislib.utils\" data-node-id=\"utils\" data-sloc=\"600\"><rect x=\"1090.83\" y=\"370.92\" width=\"169.34\" height=\"80.59\" rx=\"10\" fill=\"#f39c12\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"1175.5\" y=\"405.37\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">usecvislib.utils</text><text x=\"1175.5\" y=\"424.22\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">600 SLOC</text></g><g class=\"usv-node usv-node--module\" data-group=\"features\" data-kind=\"module\" data-label=\"vibsec.codemap\" data-node-id=\"codemap\" data-sloc=\"750\"><rect x=\"202.22\" y=\"478.31\" width=\"196.57\" height=\"85.82\" rx=\"10\" fill=\"#50c878\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"300.5\" y=\"515.37\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">vibsec.codemap</text><text x=\"300.5\" y=\"534.22\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">750 SLOC</text></g><g class=\"usv-node usv-node--module\" data-group=\"utils\" data-kind=\"module\" data-label=\"usecvislib.settings\" data-node-id=\"settings\" data-sloc=\"150\"><rect x=\"1374.97\" y=\"378.76\" width=\"163.07\" height=\"64.92\" rx=\"10\" fill=\"#f39c12\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"1456.5\" y=\"405.37\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">usecvislib.settings</text><text x=\"1456.5\" y=\"424.22\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">150 SLOC</text></g><g class=\"usv-node usv-node--external\" data-group=\"external\" data-kind=\"external\" data-label=\"graphviz\" data-node-id=\"graphviz\"><rect x=\"1117.5\" y=\"205.8\" width=\"116\" height=\"40.85\" rx=\"10\" fill=\"#e5e9ef\" stroke=\"#9aa8b5\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"1175.5\" y=\"229.8\" text-anchor=\"middle\" font-size=\"13\" fill=\"#475569\">graphviz</text></g><g class=\"usv-node usv-node--external\" data-group=\"external\" data-kind=\"external\" data-label=\"networkx\" data-node-id=\"networkx\"><rect x=\"1117.5\" y=\"65.8\" width=\"116\" height=\"40.85\" rx=\"10\" fill=\"#e5e9ef\" stroke=\"#9aa8b5\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"1175.5\" y=\"89.8\" text-anchor=\"middle\" font-size=\"13\" fill=\"#475569\">networkx</text></g><g class=\"usv-node usv-node--external\" data-group=\"external\" data-kind=\"external\" data-label=\"fastapi\" data-node-id=\"fastapi\"><rect x=\"1117.5\" y=\"135.8\" width=\"116\" height=\"40.85\" rx=\"10\" fill=\"#e5e9ef\" stroke=\"#9aa8b5\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"1175.5\" y=\"159.8\" text-anchor=\"middle\" font-size=\"13\" fill=\"#475569\">fastapi</text></g><g class=\"usv-label usv-label--cluster\" data-cluster-id=\"api\"><text x=\"18\" y=\"294.22\" text-anchor=\"start\" font-size=\"12\" fill=\"#eef2f7\" font-weight=\"bold\" stroke=\"#eef2f7\" stroke-width=\"4.8\" stroke-linejoin=\"round\">api</text><text x=\"18\" y=\"294.22\" text-anchor=\"start\" font-size=\"12\" fill=\"#334155\" font-weight=\"bold\">api</text></g><g class=\"usv-label usv-label--cluster\" data-cluster-id=\"core\"><text x=\"452\" y=\"45.22\" text-anchor=\"start\" font-size=\"12\" fill=\"#eef2f7\" font-weight=\"bold\" stroke=\"#eef2f7\" stroke-width=\"4.8\" stroke-linejoin=\"round\">core</text><text x=\"452\" y=\"45.22\" text-anchor=\"start\" font-size=\"12\" fill=\"#334155\" font-weight=\"bold\">core</text></g><g class=\"usv-label usv-label--cluster\" data-cluster-id=\"utils\"><text x=\"1300.43\" y=\"347.22\" text-anchor=\"start\" font-size=\"12\" fill=\"#eef2f7\" font-weight=\"bold\" stroke=\"#eef2f7\" stroke-width=\"4.8\" stroke-linejoin=\"round\">utils</text><text x=\"1300.43\" y=\"347.22\" text-anchor=\"start\" font-size=\"12\" fill=\"#334155\" font-weight=\"bold\">utils</text></g><g class=\"usv-label usv-label--cluster\" data-cluster-id=\"features\"><text x=\"204\" y=\"461.22\" text-anchor=\"start\" font-size=\"12\" fill=\"#eef2f7\" font-weight=\"bold\" stroke=\"#eef2f7\" stroke-width=\"4.8\" stroke-linejoin=\"round\">features</text><text x=\"204\" y=\"461.22\" text-anchor=\"start\" font-size=\"12\" fill=\"#334155\" font-weight=\"bold\">features</text></g><g class=\"usv-label usv-label--cluster\" data-cluster-id=\"external\"><text x=\"1119.5\" y=\"48.22\" text-anchor=\"start\" font-size=\"12\" fill=\"#eef2f7\" font-weight=\"bold\" stroke=\"#eef2f7\" stroke-width=\"4.8\" stroke-linejoin=\"round\">external</text><text x=\"1119.5\" y=\"48.22\" text-anchor=\"start\" font-size=\"12\" fill=\"#334155\" font-weight=\"bold\">external</text></g><text x=\"-14\" y=\"11.42\" text-anchor=\"start\" font-size=\"15\" font-weight=\"600\" fill=\"#111827\" opacity=\"0.65\" letter-spacing=\"0.4\">VibeSec Module Dependencies</text><g class=\"usv-edge-label\" data-from=\"settings\" data-to=\"utils\"><text x=\"1317.5\" y=\"407.32\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\" style=\"font-family: DejaVu Sans, Segoe UI Symbol, Apple Symbols, sans-serif\">⚠ circular</text><text x=\"1317.5\" y=\"407.32\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#64748b\" style=\"font-family: DejaVu Sans, Segoe UI Symbol, Apple Symbols, sans-serif\">⚠ circular</text></g><g class=\"usv-edge-label\" data-from=\"utils\" data-to=\"settings\"><text x=\"1317.5\" y=\"429.32\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\" style=\"font-family: DejaVu Sans, Segoe UI Symbol, Apple Symbols, sans-serif\">⚠ circular</text><text x=\"1317.5\" y=\"429.32\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#64748b\" style=\"font-family: DejaVu Sans, Segoe UI Symbol, Apple Symbols, sans-serif\">⚠ circular</text></g></svg>"
+}

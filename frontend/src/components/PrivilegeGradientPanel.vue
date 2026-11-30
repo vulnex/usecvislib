@@ -212,8 +212,8 @@
 </template>
 
 <script setup>
-import { ref, inject, watch, computed } from 'vue'
-import { useObjectUrl } from '../composables/useObjectUrl.js'
+import { ref, watch, computed } from 'vue'
+import { useVisualization } from '../composables/useVisualization.js'
 import ConfigEditor from './ConfigEditor.vue'
 import ZoomableImage from './ZoomableImage.vue'
 import InteractiveSvg from './InteractiveSvg.vue'
@@ -223,22 +223,32 @@ import {
   analyzePrivilegeGradientFromContent,
   analyzeInversionsFromContent,
   validatePrivilegeGradientFromContent,
-  createImageUrl,
-  getTimestamp,
-  downloadBlob,
-  downloadTextFile,
-  loadInteractive,
 } from '../services/api.js'
-import { validateTemplateType, TemplateType } from '../utils/template-detector.js'
+import { TemplateType } from '../utils/template-detector.js'
 
 const props = defineProps({
   styles: { type: Array, default: () => [] },
   formats: { type: Array, default: () => ['png'] }
 })
 
-// Watch for clean trigger from parent
-// Declared before the watch below, which reads it immediately
-const renderEngine = ref('svg') // interactive by default; Graphviz one click away
+const {
+  editorContent, fileName, fileFormat, format, style, renderEngine, loading, error, imageUrl,
+  imageBlob, svgText, svgModel, svgExport, stats, validation, isDragging, fileInput, configEditor,
+  isConfigValid, templateMismatch, canGenerate, handleFileSelect, handleDrop, changeFile,
+  handleValidationChange, handleFormatDetected, dismissMismatchWarning, clearResults, resetPanel,
+  run, generateVisualization, downloadImage, saveTemplate
+} = useVisualization({
+  route: 'privilege-gradient',
+  fetchPicture: (p) => visualizePrivilegeGradientFromContent(p.content, p.format, p.style, p.fileFormat, p.renderEngine),
+  templateType: TemplateType.PRIVILEGE_GRADIENT || 'privilege-gradient',
+  downloadName: 'privilege_gradient',
+  onClear: () => {
+    inversions.value = null
+  },
+  onGenerate: () => {
+    inversions.value = null
+  }
+})
 
 // SVG-engine presets (sv_*) and Graphviz presets (pg_*) are not interchangeable
 const SVG_ENGINE_STYLES = ['sv_default', 'sv_dark', 'sv_security', 'sv_corporate', 'sv_minimal']
@@ -252,38 +262,7 @@ watch(renderEngine, (engine) => {
   style.value = engine === 'svg' ? 'sv_default' : 'pg_default'
 })
 
-const cleanTrigger = inject('cleanTrigger')
-watch(cleanTrigger, () => {
-  resetPanel()
-})
-
-// State
-const editorContent = ref(null)
-const fileName = ref('')
-const fileFormat = ref('toml')
-const format = ref('png')
-const style = ref('sv_default')
-const loading = ref(false)
-const error = ref(null)
-const imageUrl = useObjectUrl()
-const svgText = ref(null)
-const svgModel = ref(null)
-const svgExport = ref(null)
-const imageBlob = ref(null)
-const stats = ref(null)
 const inversions = ref(null)
-const validation = ref(null)
-const isDragging = ref(false)
-const fileInput = ref(null)
-const configEditor = ref(null)
-const isConfigValid = ref(false)
-const templateMismatch = ref(null)  // { detectedTypeName, suggestedPanel }
-
-// Computed
-const canGenerate = computed(() => {
-  return editorContent.value && editorContent.value.trim() && isConfigValid.value
-})
-
 const maxZoneCount = computed(() => {
   if (!stats.value || !stats.value.components_per_zone) return 1
   return Math.max(...Object.values(stats.value.components_per_zone), 1)
@@ -294,196 +273,28 @@ function formatStyleName(s) {
   return s.replace('pg_', '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
 }
 
-async function handleFileSelect(event) {
-  const files = event.target.files
-  if (files.length > 0) {
-    await loadFileContent(files[0])
-  }
-}
-
-async function handleDrop(event) {
-  isDragging.value = false
-  const files = event.dataTransfer.files
-  if (files.length > 0) {
-    await loadFileContent(files[0])
-  }
-}
-
-async function loadFileContent(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      editorContent.value = e.target.result
-      fileName.value = file.name
-      clearResults()
-      checkTemplateType(e.target.result)
-      resolve()
-    }
-    reader.onerror = () => {
-      error.value = 'Failed to read file'
-      reject(new Error('Failed to read file'))
-    }
-    reader.readAsText(file)
-  })
-}
-
-function checkTemplateType(content) {
-  const result = validateTemplateType(content, TemplateType.PRIVILEGE_GRADIENT || 'privilege-gradient')
-  if (!result.matches && result.detectedType !== TemplateType.UNKNOWN) {
-    templateMismatch.value = {
-      detectedTypeName: result.detectedTypeName,
-      suggestedPanel: result.suggestedPanel
-    }
-  } else {
-    templateMismatch.value = null
-  }
-}
-
-function changeFile() {
-  editorContent.value = null
-  fileName.value = ''
-  fileFormat.value = 'toml'
-  isConfigValid.value = false
-  templateMismatch.value = null
-  clearResults()
-  if (fileInput.value) {
-    fileInput.value.value = ''
-  }
-}
-
-function handleValidationChange({ valid, errors }) {
-  isConfigValid.value = !errors.some(e => e.severity === 'error')
-}
-
-function handleFormatDetected(format) {
-  fileFormat.value = format
-}
-
-function clearResults() {
-  error.value = null
-  imageUrl.value = null
-  svgText.value = null
-  svgModel.value = null
-  svgExport.value = null
-  imageBlob.value = null
-  stats.value = null
-  inversions.value = null
-  validation.value = null
-}
-
-function resetPanel() {
-  editorContent.value = null
-  fileName.value = ''
-  fileFormat.value = 'toml'
-  format.value = 'png'
-  style.value = 'sv_default'
-  renderEngine.value = 'svg'
-  isConfigValid.value = false
-  templateMismatch.value = null
-  clearResults()
-}
-
-function dismissMismatchWarning() {
-  templateMismatch.value = null
-}
-
-async function generateVisualization() {
-  if (!editorContent.value) return
-
-  loading.value = true
-  error.value = null
-  stats.value = null
-  inversions.value = null
-  validation.value = null
-
-  try {
-    // The SVG engine's picture comes with its interactive model (the preview); Download keeps the chosen format
-    const fetchPicture = () => visualizePrivilegeGradientFromContent(editorContent.value, format.value, style.value, fileFormat.value, renderEngine.value)
-    const result =
-      renderEngine.value === 'svg'
-        ? await loadInteractive('privilege-gradient', editorContent.value, fileFormat.value, { style: style.value }, fetchPicture, format.value)
-        : { blob: await fetchPicture(), svg: null, model: null, exportHtml: null }
-    imageBlob.value = result.blob
-    imageUrl.value = createImageUrl(result.blob)
-    svgText.value = result.svg
-    svgModel.value = result.model
-    svgExport.value = result.exportHtml
-  } catch (err) {
-    error.value = err.response?.data?.detail || err.message || 'Failed to generate visualization'
-  } finally {
-    loading.value = false
-  }
-}
-
 async function analyzeStructure() {
-  if (!editorContent.value) return
-
-  loading.value = true
-  error.value = null
-  inversions.value = null
-  validation.value = null
-
-  try {
+  await run(async () => {
+    inversions.value = null
+    validation.value = null
     stats.value = await analyzePrivilegeGradientFromContent(editorContent.value, fileFormat.value)
-  } catch (err) {
-    error.value = err.response?.data?.detail || err.message || 'Failed to analyze structure'
-  } finally {
-    loading.value = false
-  }
+  }, 'Failed to analyze structure')
 }
 
 async function detectInversions() {
-  if (!editorContent.value) return
-
-  loading.value = true
-  error.value = null
-  stats.value = null
-  validation.value = null
-
-  try {
+  await run(async () => {
+    stats.value = null
+    validation.value = null
     inversions.value = await analyzeInversionsFromContent(editorContent.value, fileFormat.value)
-  } catch (err) {
-    error.value = err.response?.data?.detail || err.message || 'Failed to detect inversions'
-  } finally {
-    loading.value = false
-  }
+  }, 'Failed to detect inversions')
 }
 
 async function validateGradient() {
-  if (!editorContent.value) return
-
-  loading.value = true
-  error.value = null
-  stats.value = null
-  inversions.value = null
-
-  try {
+  await run(async () => {
+    stats.value = null
+    inversions.value = null
     validation.value = await validatePrivilegeGradientFromContent(editorContent.value, fileFormat.value)
-  } catch (err) {
-    error.value = err.response?.data?.detail || err.message || 'Failed to validate gradient'
-  } finally {
-    loading.value = false
-  }
-}
-
-function downloadImage() {
-  if (imageBlob.value) {
-    downloadBlob(imageBlob.value, `privilege_gradient_${getTimestamp()}.${format.value}`)
-  }
-}
-
-function saveTemplate() {
-  if (!editorContent.value) return
-
-  // Extract base name and extension from original filename
-  const name = fileName.value || 'template.toml'
-  const lastDot = name.lastIndexOf('.')
-  const baseName = lastDot > 0 ? name.substring(0, lastDot) : name
-  const extension = lastDot > 0 ? name.substring(lastDot) : '.toml'
-
-  // Generate filename with timestamp
-  const saveFilename = `${baseName}_${getTimestamp()}${extension}`
-  downloadTextFile(editorContent.value, saveFilename)
+  }, 'Failed to validate gradient')
 }
 </script>
 

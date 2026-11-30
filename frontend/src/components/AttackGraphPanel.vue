@@ -422,8 +422,8 @@
 </template>
 
 <script setup>
-import { ref, inject, watch, computed } from 'vue'
-import { useObjectUrl } from '../composables/useObjectUrl.js'
+import { ref, watch, computed } from 'vue'
+import { useVisualization } from '../composables/useVisualization.js'
 import ConfigEditor from './ConfigEditor.vue'
 import ZoomableImage from './ZoomableImage.vue'
 import InteractiveSvg from './InteractiveSvg.vue'
@@ -440,39 +440,47 @@ import {
   analyzeChokepointsFromContent,
   analyzeAttackSurfaceFromContent,
   analyzeVulnerabilityImpactFromContent,
-  createImageUrl,
-  getTimestamp,
-  downloadBlob,
-  downloadTextFile,
-  loadInteractive,
 } from '../services/api.js'
-import { validateTemplateType, TemplateType } from '../utils/template-detector.js'
+import { TemplateType } from '../utils/template-detector.js'
 
 const props = defineProps({
   styles: { type: Array, default: () => [] },
   formats: { type: Array, default: () => ['png'] }
 })
 
-// Watch for clean trigger from parent
-const cleanTrigger = inject('cleanTrigger')
-watch(cleanTrigger, () => {
-  resetPanel()
+const {
+  editorContent, fileName, fileFormat, format, style, renderEngine, loading, error, imageUrl,
+  imageBlob, svgText, svgModel, svgExport, stats, validation, isDragging, fileInput, configEditor,
+  isConfigValid, templateMismatch, canGenerate, handleFileSelect, handleDrop, changeFile,
+  handleValidationChange, handleFormatDetected, dismissMismatchWarning, clearResults, resetPanel,
+  run, generateVisualization, downloadImage, saveTemplate
+} = useVisualization({
+  route: 'attack-graph',
+  fetchPicture: (p) => visualizeAttackGraphFromContent(p.content, p.format, p.style, p.fileFormat, p.renderEngine),
+  templateType: TemplateType.ATTACK_GRAPH,
+  downloadName: 'attack_graph',
+  onClear: () => {
+    paths.value = null
+    criticalNodes.value = null
+    // NetworkX results
+    graphMetrics.value = null
+    centrality.value = null
+    chokepoints.value = null
+    attackSurface.value = null
+    vulnImpact.value = null
+  },
+  onGenerate: () => {
+    paths.value = null
+    criticalNodes.value = null
+  },
+  onReset: () => {
+    pathSource.value = ''
+    pathTarget.value = ''
+    selectedVuln.value = ''
+    showImageUploader.value = false
+    selectedImageId.value = null
+  }
 })
-
-// State
-const editorContent = ref(null)
-const fileName = ref('')
-const fileFormat = ref('toml')
-const format = ref('png')
-const style = ref('sv_default')
-const renderEngine = ref('svg') // interactive by default; Graphviz one click away
-const loading = ref(false)
-const error = ref(null)
-const imageUrl = useObjectUrl()
-const imageBlob = ref(null)
-const svgText = ref(null)
-const svgModel = ref(null)
-const svgExport = ref(null)
 
 // SVG-engine presets (sv_*) and Graphviz presets (ag_*) are not interchangeable
 const SVG_ENGINE_STYLES = ['sv_default', 'sv_dark', 'sv_security', 'sv_corporate', 'sv_minimal']
@@ -485,21 +493,14 @@ const availableStyles = computed(() => {
 watch(renderEngine, (engine) => {
   style.value = engine === 'svg' ? 'sv_default' : 'ag_default'
 })
-const stats = ref(null)
-const validation = ref(null)
+
 const paths = ref(null)
 const criticalNodes = ref(null)
 const pathSource = ref('')
 const pathTarget = ref('')
-const isDragging = ref(false)
-const fileInput = ref(null)
-const configEditor = ref(null)
-const isConfigValid = ref(false)
 const showImageUploader = ref(false)
 const imageUploader = ref(null)
 const selectedImageId = ref(null)
-const templateMismatch = ref(null)  // { detectedTypeName, suggestedPanel }
-
 // NetworkX Advanced Analysis State
 const graphMetrics = ref(null)
 const centrality = ref(null)
@@ -508,11 +509,6 @@ const attackSurface = ref(null)
 const vulnImpact = ref(null)
 const selectedVuln = ref('')
 
-// Computed
-const canGenerate = computed(() => {
-  return editorContent.value && editorContent.value.trim() && isConfigValid.value
-})
-
 const canFindPaths = computed(() => {
   return canGenerate.value && pathSource.value.trim() && pathTarget.value.trim()
 })
@@ -520,111 +516,6 @@ const canFindPaths = computed(() => {
 // Methods
 function formatStyleName(s) {
   return s.replace('ag_', '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
-}
-
-async function handleFileSelect(event) {
-  const files = event.target.files
-  if (files.length > 0) {
-    await loadFileContent(files[0])
-  }
-}
-
-async function handleDrop(event) {
-  isDragging.value = false
-  const files = event.dataTransfer.files
-  if (files.length > 0) {
-    await loadFileContent(files[0])
-  }
-}
-
-async function loadFileContent(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      editorContent.value = e.target.result
-      fileName.value = file.name
-      clearResults()
-      checkTemplateType(e.target.result)
-      resolve()
-    }
-    reader.onerror = () => {
-      error.value = 'Failed to read file'
-      reject(new Error('Failed to read file'))
-    }
-    reader.readAsText(file)
-  })
-}
-
-function checkTemplateType(content) {
-  const result = validateTemplateType(content, TemplateType.ATTACK_GRAPH)
-  if (!result.matches && result.detectedType !== TemplateType.UNKNOWN) {
-    templateMismatch.value = {
-      detectedTypeName: result.detectedTypeName,
-      suggestedPanel: result.suggestedPanel
-    }
-  } else {
-    templateMismatch.value = null
-  }
-}
-
-function changeFile() {
-  editorContent.value = null
-  fileName.value = ''
-  fileFormat.value = 'toml'
-  isConfigValid.value = false
-  templateMismatch.value = null
-  clearResults()
-  if (fileInput.value) {
-    fileInput.value.value = ''
-  }
-}
-
-function handleValidationChange({ valid, errors }) {
-  isConfigValid.value = !errors.some(e => e.severity === 'error')
-}
-
-function handleFormatDetected(format) {
-  fileFormat.value = format
-}
-
-function clearResults() {
-  error.value = null
-  imageUrl.value = null
-  imageBlob.value = null
-  svgText.value = null
-  svgModel.value = null
-  svgExport.value = null
-  stats.value = null
-  validation.value = null
-  paths.value = null
-  criticalNodes.value = null
-  // NetworkX results
-  graphMetrics.value = null
-  centrality.value = null
-  chokepoints.value = null
-  attackSurface.value = null
-  vulnImpact.value = null
-}
-
-function resetPanel() {
-  editorContent.value = null
-  fileName.value = ''
-  fileFormat.value = 'toml'
-  format.value = 'png'
-  style.value = 'sv_default'
-  renderEngine.value = 'svg'
-  pathSource.value = ''
-  pathTarget.value = ''
-  selectedVuln.value = ''
-  isConfigValid.value = false
-  showImageUploader.value = false
-  selectedImageId.value = null
-  templateMismatch.value = null
-  clearResults()
-}
-
-function dismissMismatchWarning() {
-  templateMismatch.value = null
 }
 
 function handleImageSelected(image) {
@@ -637,127 +528,43 @@ async function findInteractivePaths(source, target) {
   return result.paths.map((p) => (p.node_ids && p.node_ids.length ? p.node_ids : p.path))
 }
 
-async function generateVisualization() {
-  if (!editorContent.value) return
-
-  loading.value = true
-  error.value = null
-  stats.value = null
-  validation.value = null
-  paths.value = null
-  criticalNodes.value = null
-
-  try {
-    // The SVG engine's picture comes with its interactive model (the preview); Download keeps the chosen format
-    const fetchPicture = () => visualizeAttackGraphFromContent(editorContent.value, format.value, style.value, fileFormat.value, renderEngine.value)
-    const result =
-      renderEngine.value === 'svg'
-        ? await loadInteractive('attack-graph', editorContent.value, fileFormat.value, { style: style.value }, fetchPicture, format.value)
-        : { blob: await fetchPicture(), svg: null, model: null, exportHtml: null }
-    imageBlob.value = result.blob
-    imageUrl.value = createImageUrl(result.blob)
-    svgText.value = result.svg
-    svgModel.value = result.model
-    svgExport.value = result.exportHtml
-  } catch (err) {
-    error.value = err.response?.data?.detail || err.message || 'Failed to generate visualization'
-  } finally {
-    loading.value = false
-  }
-}
-
 async function analyzeGraph() {
-  if (!editorContent.value) return
-
-  loading.value = true
-  error.value = null
-  validation.value = null
-  paths.value = null
-  criticalNodes.value = null
-
-  try {
+  await run(async () => {
+    validation.value = null
+    paths.value = null
+    criticalNodes.value = null
     stats.value = await analyzeAttackGraphFromContent(editorContent.value, fileFormat.value)
-  } catch (err) {
-    error.value = err.response?.data?.detail || err.message || 'Failed to analyze graph'
-  } finally {
-    loading.value = false
-  }
+  }, 'Failed to analyze graph')
 }
 
 async function validateGraph() {
-  if (!editorContent.value) return
-
-  loading.value = true
-  error.value = null
-  stats.value = null
-  paths.value = null
-  criticalNodes.value = null
-
-  try {
+  await run(async () => {
+    stats.value = null
+    paths.value = null
+    criticalNodes.value = null
     validation.value = await validateAttackGraphFromContent(editorContent.value, fileFormat.value)
-  } catch (err) {
-    error.value = err.response?.data?.detail || err.message || 'Failed to validate graph'
-  } finally {
-    loading.value = false
-  }
+  }, 'Failed to validate graph')
 }
 
 async function findPaths() {
-  if (!editorContent.value || !pathSource.value || !pathTarget.value) return
-
-  loading.value = true
-  error.value = null
-  paths.value = null
-
-  try {
+  if (!pathSource.value || !pathTarget.value) return
+  await run(async () => {
+    paths.value = null
     paths.value = await findAttackPathsFromContent(
       editorContent.value,
       pathSource.value.trim(),
       pathTarget.value.trim(),
       fileFormat.value
     )
-  } catch (err) {
-    error.value = err.response?.data?.detail || err.message || 'Failed to find paths'
-  } finally {
-    loading.value = false
-  }
+  }, 'Failed to find paths')
 }
 
 async function analyzeCritical() {
-  if (!editorContent.value) return
-
-  loading.value = true
-  error.value = null
-  criticalNodes.value = null
-
-  try {
+  await run(async () => {
+    criticalNodes.value = null
     const result = await analyzeCriticalNodesFromContent(editorContent.value, fileFormat.value)
     criticalNodes.value = result.critical_nodes
-  } catch (err) {
-    error.value = err.response?.data?.detail || err.message || 'Failed to analyze critical nodes'
-  } finally {
-    loading.value = false
-  }
-}
-
-function downloadImage() {
-  if (imageBlob.value) {
-    downloadBlob(imageBlob.value, `attack_graph_${getTimestamp()}.${format.value}`)
-  }
-}
-
-function saveTemplate() {
-  if (!editorContent.value) return
-
-  // Extract base name and extension from original filename
-  const name = fileName.value || 'template.toml'
-  const lastDot = name.lastIndexOf('.')
-  const baseName = lastDot > 0 ? name.substring(0, lastDot) : name
-  const extension = lastDot > 0 ? name.substring(lastDot) : '.toml'
-
-  // Generate filename with timestamp
-  const saveFilename = `${baseName}_${getTimestamp()}${extension}`
-  downloadTextFile(editorContent.value, saveFilename)
+  }, 'Failed to analyze critical nodes')
 }
 
 // CVSS severity helpers
@@ -788,87 +595,43 @@ function getImpactClass(score) {
 
 // NetworkX Advanced Analysis Handlers
 async function analyzeMetrics() {
-  if (!editorContent.value) return
-
-  loading.value = true
-  error.value = null
-  graphMetrics.value = null
-
-  try {
+  await run(async () => {
+    graphMetrics.value = null
     graphMetrics.value = await analyzeGraphMetricsFromContent(editorContent.value, fileFormat.value)
-  } catch (err) {
-    error.value = err.response?.data?.detail || err.message || 'Failed to analyze graph metrics'
-  } finally {
-    loading.value = false
-  }
+  }, 'Failed to analyze graph metrics')
 }
 
 async function analyzeCentrality() {
-  if (!editorContent.value) return
-
-  loading.value = true
-  error.value = null
-  centrality.value = null
-
-  try {
+  await run(async () => {
+    centrality.value = null
     centrality.value = await analyzeCentralityFromContent(editorContent.value, 'all', 10, fileFormat.value)
-  } catch (err) {
-    error.value = err.response?.data?.detail || err.message || 'Failed to analyze centrality'
-  } finally {
-    loading.value = false
-  }
+  }, 'Failed to analyze centrality')
 }
 
 async function analyzeChokepoints() {
-  if (!editorContent.value) return
-
-  loading.value = true
-  error.value = null
-  chokepoints.value = null
-
-  try {
+  await run(async () => {
+    chokepoints.value = null
     chokepoints.value = await analyzeChokepointsFromContent(editorContent.value, 10, fileFormat.value)
-  } catch (err) {
-    error.value = err.response?.data?.detail || err.message || 'Failed to find chokepoints'
-  } finally {
-    loading.value = false
-  }
+  }, 'Failed to find chokepoints')
 }
 
 async function analyzeAttackSurface() {
-  if (!editorContent.value) return
-
-  loading.value = true
-  error.value = null
-  attackSurface.value = null
-
-  try {
+  await run(async () => {
+    attackSurface.value = null
     attackSurface.value = await analyzeAttackSurfaceFromContent(editorContent.value, fileFormat.value)
-  } catch (err) {
-    error.value = err.response?.data?.detail || err.message || 'Failed to analyze attack surface'
-  } finally {
-    loading.value = false
-  }
+  }, 'Failed to analyze attack surface')
 }
 
 async function analyzeVulnImpact() {
-  if (!editorContent.value || !selectedVuln.value.trim()) return
-
-  loading.value = true
-  error.value = null
-  vulnImpact.value = null
-
-  try {
+  if (!selectedVuln.value.trim()) return
+  await run(async () => {
+    vulnImpact.value = null
     vulnImpact.value = await analyzeVulnerabilityImpactFromContent(
       editorContent.value,
       selectedVuln.value.trim(),
       fileFormat.value
     )
-  } catch (err) {
-    error.value = err.response?.data?.detail || err.message || 'Failed to analyze vulnerability impact'
-  } finally {
-    loading.value = false
-  }
+  }, 'Failed to analyze vulnerability impact')
 }
 </script>
 

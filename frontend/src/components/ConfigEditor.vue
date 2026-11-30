@@ -86,7 +86,12 @@ const props = defineProps({
   validationType: {
     type: String,
     default: 'syntax',
-    validator: (v) => ['syntax', 'attack-tree', 'threat-model', 'kill-chain', 'timeline', 'vuln-tree'].includes(v)
+    // attack-tree and threat-model have structure checks; the other panels' types get the syntax check
+    validator: (v) =>
+      [
+        'syntax', 'attack-tree', 'threat-model', 'attack-graph', 'privilege-gradient', 'component-diagram',
+        'dependency-graph', 'kill-chain', 'timeline', 'vuln-tree', 'custom-diagram'
+      ].includes(v)
   },
   readOnly: { type: Boolean, default: false },
   minHeight: { type: String, default: '300px' },

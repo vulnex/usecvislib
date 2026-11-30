@@ -1,0 +1,620 @@
+{
+ "model": {
+  "edges": [
+   {
+    "fields": [
+     {
+      "label": "Cross-layer threat",
+      "value": "CL-route-pivot: Router prompt injection escalates to billing tool misuse"
+     }
+    ],
+    "from": "human_escalation",
+    "id": "human_escalation>router#0",
+    "kind": "chain",
+    "severity": "critical",
+    "to": "router"
+   },
+   {
+    "description": "Misaligned goal in one agent propagates through agent interactions.",
+    "fields": [
+     {
+      "label": "Cross-layer threat",
+      "value": "T-CL-005: Goal Misalignment Cascade"
+     }
+    ],
+    "from": "human_escalation",
+    "id": "human_escalation>router#1",
+    "kind": "chain",
+    "severity": "high",
+    "to": "router"
+   },
+   {
+    "description": "Unauthorized escalation spanning layer boundaries.",
+    "fields": [
+     {
+      "label": "Cross-layer threat",
+      "value": "T-CL-003: Cross-Layer Privilege Escalation"
+     }
+    ],
+    "from": "router",
+    "id": "router>human_escalation#0",
+    "kind": "chain",
+    "severity": "critical",
+    "to": "human_escalation"
+   },
+   {
+    "description": "A failure or compromise in one agent propagates through downstream agents via shared state, tool dependencies, or message buses, amplifying impact beyond the initial compromise.",
+    "fields": [
+     {
+      "label": "Cross-layer threat",
+      "value": "T-CL-006: Cascade Failure Propagation"
+     }
+    ],
+    "from": "router",
+    "id": "router>human_escalation#1",
+    "kind": "chain",
+    "severity": "high",
+    "to": "human_escalation"
+   }
+  ],
+  "facets": {
+   "group": [
+    "agent-ecosystem",
+    "foundation-models"
+   ],
+   "kind": [
+    "agent",
+    "note"
+   ],
+   "layer": [
+    "foundation-models",
+    "agent-ecosystem"
+   ],
+   "severity": [
+    "critical"
+   ]
+  },
+  "groups": {
+   "agent-ecosystem": {
+    "kind": "cluster",
+    "label": "L7 — Agent Ecosystem",
+    "members": [
+     "human_escalation"
+    ]
+   },
+   "foundation-models": {
+    "kind": "cluster",
+    "label": "L1 — Foundation Models",
+    "members": [
+     "router",
+     "billing",
+     "technical",
+     "account"
+    ]
+   }
+  },
+  "metadata": {
+   "description": "Hierarchical multi-agent system with HITL escalation for customer-facing support.",
+   "version": "1.0"
+  },
+  "module": "maestro",
+  "nodes": {
+   "account": {
+    "facets": {
+     "layer": "foundation-models"
+    },
+    "fields": [
+     {
+      "label": "Type",
+      "value": "task-oriented"
+     },
+     {
+      "label": "Autonomy",
+      "value": "reactive"
+     },
+     {
+      "label": "Layers",
+      "value": "L1 — Foundation Models, L2 — Data Operations, L3 — Agent Frameworks, L7 — Agent Ecosystem"
+     }
+    ],
+    "group": "foundation-models",
+    "kind": "agent",
+    "label": "Account Management Agent",
+    "lists": [
+     {
+      "items": [
+       "handle account changes",
+       "verify identity"
+      ],
+      "label": "Goals"
+     },
+     {
+      "items": [
+       "llm-inference",
+       "tool-use"
+      ],
+      "label": "Capabilities"
+     },
+     {
+      "items": [
+       "account-update",
+       "identity-verify"
+      ],
+      "label": "Tools"
+     },
+     {
+      "items": [
+       "critical · Backdoor Attacks (identified, likelihood low)",
+       "critical · Data Exfiltration (identified, likelihood medium)",
+       "critical · Compromised RAG Pipeline (identified, likelihood medium)",
+       "critical · Compromised Framework Components (identified, likelihood low)",
+       "critical · Framework Backdoor (identified, likelihood low)",
+       "critical · Input Validation / Code Injection (identified, likelihood medium)",
+       "critical · Supply Chain Attack (identified, likelihood medium)",
+       "critical · Agent Identity Attacks (identified, likelihood medium)",
+       "critical · Agent Goal Manipulation (identified, likelihood medium)",
+       "critical · Sleeper Agents (identified, likelihood low)",
+       "high · Adversarial Examples (identified, likelihood medium)",
+       "high · Model Stealing / Extraction (identified, likelihood medium)",
+       "high · Training Data Poisoning (identified, likelihood medium)",
+       "high · Data Poisoning (Operational) (identified, likelihood medium)",
+       "high · Data Tampering (identified, likelihood medium)",
+       "high · Framework Evasion (identified, likelihood medium)",
+       "high · Compromised Agent in Ecosystem (identified, likelihood medium)",
+       "high · Agent Impersonation (identified, likelihood medium)",
+       "high · Agent Tool Misuse (identified, likelihood high)",
+       "high · Integration Risks (identified, likelihood medium)",
+       "high · Compromised Agent Registry (identified, likelihood low)",
+       "medium · Membership Inference (identified, likelihood medium)",
+       "medium · Model Reprogramming (identified, likelihood low)",
+       "medium · Computational DoS (identified, likelihood high)",
+       "medium · Data Operations DoS (identified, likelihood medium)",
+       "medium · Framework API DoS (identified, likelihood medium)",
+       "medium · Marketplace Manipulation (identified, likelihood medium)",
+       "medium · Horizontal / Vertical Solution Vulnerabilities (identified, likelihood medium)",
+       "medium · Repudiation of Agent Actions (identified, likelihood medium)",
+       "medium · Malicious Discovery Manipulation (identified, likelihood medium)",
+       "medium · Pricing Model Exploitation (identified, likelihood high)",
+       "medium · Inaccurate Capability Descriptions (identified, likelihood high)",
+       "medium · Reputation Manipulation (identified, likelihood medium)"
+      ],
+      "label": "Threats"
+     },
+     {
+      "items": [
+       "Mutual authentication between agents (mTLS / signed tokens) (planned)",
+       "Human approval for high-impact actions (refunds > $X) (implemented)"
+      ],
+      "label": "Mitigations"
+     }
+    ],
+    "severity": "critical"
+   },
+   "billing": {
+    "facets": {
+     "layer": "foundation-models"
+    },
+    "fields": [
+     {
+      "label": "Type",
+      "value": "task-oriented"
+     },
+     {
+      "label": "Autonomy",
+      "value": "deliberative"
+     },
+     {
+      "label": "Layers",
+      "value": "L1 — Foundation Models, L2 — Data Operations, L3 — Agent Frameworks, L7 — Agent Ecosystem"
+     }
+    ],
+    "group": "foundation-models",
+    "kind": "agent",
+    "label": "Billing Specialist",
+    "lists": [
+     {
+      "items": [
+       "resolve billing inquiries",
+       "process refunds within policy"
+      ],
+      "label": "Goals"
+     },
+     {
+      "items": [
+       "llm-inference",
+       "tool-use"
+      ],
+      "label": "Capabilities"
+     },
+     {
+      "items": [
+       "billing-db-query",
+       "refund-api",
+       "invoice-fetch"
+      ],
+      "label": "Tools"
+     },
+     {
+      "items": [
+       "Billing Database (high)"
+      ],
+      "label": "Assets"
+     },
+     {
+      "items": [
+       "critical · Backdoor Attacks (identified, likelihood low)",
+       "critical · Compromised RAG Pipeline (identified, likelihood medium)",
+       "critical · Compromised Framework Components (identified, likelihood low)",
+       "critical · Framework Backdoor (identified, likelihood low)",
+       "critical · Input Validation / Code Injection (identified, likelihood medium)",
+       "critical · Supply Chain Attack (identified, likelihood medium)",
+       "critical · Agent Identity Attacks (identified, likelihood medium)",
+       "critical · Agent Tool Misuse (identified, likelihood high)",
+       "critical · Agent Goal Manipulation (identified, likelihood medium)",
+       "critical · Sleeper Agents (identified, likelihood low)",
+       "high · Adversarial Examples (identified, likelihood medium)",
+       "high · Model Stealing / Extraction (identified, likelihood medium)",
+       "high · Training Data Poisoning (identified, likelihood medium)",
+       "high · Data Poisoning (Operational) (identified, likelihood medium)",
+       "high · Data Exfiltration (identified, likelihood medium)",
+       "high · Data Tampering (identified, likelihood medium)",
+       "high · Framework Evasion (identified, likelihood medium)",
+       "high · Compromised Agent in Ecosystem (identified, likelihood medium)",
+       "high · Agent Impersonation (identified, likelihood medium)",
+       "high · Integration Risks (identified, likelihood medium)",
+       "high · Compromised Agent Registry (identified, likelihood low)",
+       "medium · Membership Inference (identified, likelihood medium)",
+       "medium · Model Reprogramming (identified, likelihood low)",
+       "medium · Computational DoS (identified, likelihood high)",
+       "medium · Data Operations DoS (identified, likelihood medium)",
+       "medium · Framework API DoS (identified, likelihood medium)",
+       "medium · Marketplace Manipulation (identified, likelihood medium)",
+       "medium · Horizontal / Vertical Solution Vulnerabilities (identified, likelihood medium)",
+       "medium · Repudiation of Agent Actions (identified, likelihood medium)",
+       "medium · Malicious Discovery Manipulation (identified, likelihood medium)",
+       "medium · Pricing Model Exploitation (identified, likelihood high)",
+       "medium · Inaccurate Capability Descriptions (identified, likelihood high)",
+       "medium · Reputation Manipulation (identified, likelihood medium)"
+      ],
+      "label": "Threats"
+     },
+     {
+      "items": [
+       "Human approval for high-impact actions (refunds > $X) (implemented)",
+       "Mutual authentication between agents (mTLS / signed tokens) (planned)"
+      ],
+      "label": "Mitigations"
+     }
+    ],
+    "severity": "critical"
+   },
+   "human_escalation": {
+    "facets": {
+     "layer": "agent-ecosystem"
+    },
+    "fields": [
+     {
+      "label": "Type",
+      "value": "human-in-the-loop"
+     },
+     {
+      "label": "Autonomy",
+      "value": "reactive"
+     },
+     {
+      "label": "Layers",
+      "value": "L7 — Agent Ecosystem, L5 — Evaluation and Observability"
+     }
+    ],
+    "group": "agent-ecosystem",
+    "kind": "agent",
+    "label": "Human Agent Queue",
+    "lists": [
+     {
+      "items": [
+       "handle ambiguous escalations",
+       "supervise high-impact actions"
+      ],
+      "label": "Goals"
+     },
+     {
+      "items": [
+       "human-judgment"
+      ],
+      "label": "Capabilities"
+     },
+     {
+      "items": [
+       "escalation-queue"
+      ],
+      "label": "Tools"
+     },
+     {
+      "items": [
+       "critical · Agent Identity Attacks (identified, likelihood medium)",
+       "critical · Agent Goal Manipulation (identified, likelihood medium)",
+       "high · Compromised Observability Tools (identified, likelihood low)",
+       "high · Detection Evasion (identified, likelihood medium)",
+       "high · Log / Dashboard Leakage (identified, likelihood high)",
+       "high · Observability Poisoning (identified, likelihood low)",
+       "high · Compromised Agent in Ecosystem (identified, likelihood medium)",
+       "high · Agent Impersonation (identified, likelihood medium)",
+       "high · Agent Tool Misuse (identified, likelihood high)",
+       "high · Integration Risks (identified, likelihood medium)",
+       "high · Compromised Agent Registry (identified, likelihood low)",
+       "high · Log Injection (Cover Tracks) (identified, likelihood medium)",
+       "high · False-Positive Flooding (identified, likelihood medium)",
+       "medium · Metric Manipulation (identified, likelihood medium)",
+       "medium · Observability DoS (identified, likelihood medium)",
+       "medium · Marketplace Manipulation (identified, likelihood medium)",
+       "medium · Horizontal / Vertical Solution Vulnerabilities (identified, likelihood medium)",
+       "medium · Repudiation of Agent Actions (identified, likelihood medium)",
+       "medium · Malicious Discovery Manipulation (identified, likelihood medium)",
+       "medium · Pricing Model Exploitation (identified, likelihood high)",
+       "medium · Inaccurate Capability Descriptions (identified, likelihood high)",
+       "medium · Reputation Manipulation (identified, likelihood medium)"
+      ],
+      "label": "Threats"
+     },
+     {
+      "items": [
+       "Mutual authentication between agents (mTLS / signed tokens) (planned)",
+       "Human approval for high-impact actions (refunds > $X) (implemented)"
+      ],
+      "label": "Mitigations"
+     }
+    ],
+    "severity": "critical"
+   },
+   "router": {
+    "facets": {
+     "layer": "foundation-models"
+    },
+    "fields": [
+     {
+      "label": "Type",
+      "value": "task-oriented"
+     },
+     {
+      "label": "Autonomy",
+      "value": "reactive"
+     },
+     {
+      "label": "Layers",
+      "value": "L1 — Foundation Models, L3 — Agent Frameworks, L7 — Agent Ecosystem"
+     }
+    ],
+    "group": "foundation-models",
+    "kind": "agent",
+    "label": "Triage Router",
+    "lists": [
+     {
+      "items": [
+       "classify incoming customer query",
+       "route to specialist agent"
+      ],
+      "label": "Goals"
+     },
+     {
+      "items": [
+       "llm-inference",
+       "intent-classification"
+      ],
+      "label": "Capabilities"
+     },
+     {
+      "items": [
+       "intent-classifier"
+      ],
+      "label": "Tools"
+     },
+     {
+      "items": [
+       "critical · Backdoor Attacks (identified, likelihood low)",
+       "critical · Compromised Framework Components (identified, likelihood low)",
+       "critical · Framework Backdoor (identified, likelihood low)",
+       "critical · Input Validation / Code Injection (identified, likelihood medium)",
+       "critical · Supply Chain Attack (identified, likelihood medium)",
+       "critical · Agent Impersonation (in-progress, likelihood medium)",
+       "critical · Agent Identity Attacks (identified, likelihood medium)",
+       "critical · Agent Goal Manipulation (identified, likelihood medium)",
+       "critical · Sleeper Agents (identified, likelihood low)",
+       "high · Adversarial Examples (identified, likelihood medium)",
+       "high · Model Stealing / Extraction (identified, likelihood medium)",
+       "high · Training Data Poisoning (identified, likelihood medium)",
+       "high · Framework Evasion (identified, likelihood medium)",
+       "high · Compromised Agent in Ecosystem (identified, likelihood medium)",
+       "high · Agent Tool Misuse (identified, likelihood high)",
+       "high · Integration Risks (identified, likelihood medium)",
+       "high · Compromised Agent Registry (identified, likelihood low)",
+       "medium · Membership Inference (identified, likelihood medium)",
+       "medium · Model Reprogramming (identified, likelihood low)",
+       "medium · Computational DoS (identified, likelihood high)",
+       "medium · Framework API DoS (identified, likelihood medium)",
+       "medium · Marketplace Manipulation (identified, likelihood medium)",
+       "medium · Horizontal / Vertical Solution Vulnerabilities (identified, likelihood medium)",
+       "medium · Repudiation of Agent Actions (identified, likelihood medium)",
+       "medium · Malicious Discovery Manipulation (identified, likelihood medium)",
+       "medium · Pricing Model Exploitation (identified, likelihood high)",
+       "medium · Inaccurate Capability Descriptions (identified, likelihood high)",
+       "medium · Reputation Manipulation (identified, likelihood medium)"
+      ],
+      "label": "Threats"
+     },
+     {
+      "items": [
+       "Mutual authentication between agents (mTLS / signed tokens) (planned)",
+       "Human approval for high-impact actions (refunds > $X) (implemented)"
+      ],
+      "label": "Mitigations"
+     }
+    ],
+    "severity": "critical"
+   },
+   "security_summary": {
+    "description": "1 preventive and 0 detective mitigations implemented",
+    "kind": "note",
+    "label": "Security & Compliance",
+    "lists": [
+     {
+      "items": [
+       "Mutual authentication between agents (mTLS / signed tokens) (preventive, planned)",
+       "Human approval for high-impact actions (refunds > $X) (preventive, implemented)"
+      ],
+      "label": "Mitigations"
+     }
+    ]
+   },
+   "technical": {
+    "facets": {
+     "layer": "foundation-models"
+    },
+    "fields": [
+     {
+      "label": "Type",
+      "value": "task-oriented"
+     },
+     {
+      "label": "Autonomy",
+      "value": "deliberative"
+     },
+     {
+      "label": "Layers",
+      "value": "L1 — Foundation Models, L2 — Data Operations, L3 — Agent Frameworks, L7 — Agent Ecosystem"
+     }
+    ],
+    "group": "foundation-models",
+    "kind": "agent",
+    "label": "Technical Support Specialist",
+    "lists": [
+     {
+      "items": [
+       "diagnose technical issues",
+       "create support tickets"
+      ],
+      "label": "Goals"
+     },
+     {
+      "items": [
+       "llm-inference",
+       "vector-search",
+       "tool-use"
+      ],
+      "label": "Capabilities"
+     },
+     {
+      "items": [
+       "kb-search",
+       "ticket-create",
+       "log-fetch"
+      ],
+      "label": "Tools"
+     },
+     {
+      "items": [
+       "Technical Knowledge Base (medium)"
+      ],
+      "label": "Assets"
+     },
+     {
+      "items": [
+       "critical · Backdoor Attacks (identified, likelihood low)",
+       "critical · Data Exfiltration (identified, likelihood medium)",
+       "critical · Compromised RAG Pipeline (identified, likelihood medium)",
+       "critical · Compromised Framework Components (identified, likelihood low)",
+       "critical · Framework Backdoor (identified, likelihood low)",
+       "critical · Input Validation / Code Injection (identified, likelihood medium)",
+       "critical · Supply Chain Attack (identified, likelihood medium)",
+       "critical · Agent Identity Attacks (identified, likelihood medium)",
+       "critical · Agent Goal Manipulation (identified, likelihood medium)",
+       "critical · Sleeper Agents (identified, likelihood low)",
+       "high · Adversarial Examples (identified, likelihood medium)",
+       "high · Model Stealing / Extraction (identified, likelihood medium)",
+       "high · Training Data Poisoning (identified, likelihood medium)",
+       "high · Data Poisoning (Operational) (identified, likelihood medium)",
+       "high · Data Tampering (identified, likelihood medium)",
+       "high · Framework Evasion (identified, likelihood medium)",
+       "high · Compromised Agent in Ecosystem (identified, likelihood medium)",
+       "high · Agent Impersonation (identified, likelihood medium)",
+       "high · Agent Tool Misuse (identified, likelihood high)",
+       "high · Integration Risks (identified, likelihood medium)",
+       "high · Compromised Agent Registry (identified, likelihood low)",
+       "medium · Membership Inference (identified, likelihood medium)",
+       "medium · Model Reprogramming (identified, likelihood low)",
+       "medium · Computational DoS (identified, likelihood high)",
+       "medium · Data Operations DoS (identified, likelihood medium)",
+       "medium · Framework API DoS (identified, likelihood medium)",
+       "medium · Marketplace Manipulation (identified, likelihood medium)",
+       "medium · Horizontal / Vertical Solution Vulnerabilities (identified, likelihood medium)",
+       "medium · Repudiation of Agent Actions (identified, likelihood medium)",
+       "medium · Malicious Discovery Manipulation (identified, likelihood medium)",
+       "medium · Pricing Model Exploitation (identified, likelihood high)",
+       "medium · Inaccurate Capability Descriptions (identified, likelihood high)",
+       "medium · Reputation Manipulation (identified, likelihood medium)"
+      ],
+      "label": "Threats"
+     },
+     {
+      "items": [
+       "Mutual authentication between agents (mTLS / signed tokens) (planned)",
+       "Human approval for high-impact actions (refunds > $X) (implemented)"
+      ],
+      "label": "Mitigations"
+     }
+    ],
+    "severity": "critical"
+   }
+  },
+  "title": "Multi-Agent Customer Support",
+  "version": 1,
+  "views": {
+   "chains": [
+    {
+     "edges": [
+      "human_escalation>router#0"
+     ],
+     "id": "CL-route-pivot",
+     "path": [
+      "human_escalation",
+      "router"
+     ],
+     "severity": "critical"
+    },
+    {
+     "edges": [
+      "human_escalation>router#1"
+     ],
+     "id": "T-CL-005",
+     "path": [
+      "human_escalation",
+      "router"
+     ],
+     "severity": "high"
+    },
+    {
+     "edges": [
+      "router>human_escalation#0"
+     ],
+     "id": "T-CL-003",
+     "path": [
+      "router",
+      "human_escalation"
+     ],
+     "severity": "critical"
+    },
+    {
+     "edges": [
+      "router>human_escalation#1"
+     ],
+     "id": "T-CL-006",
+     "path": [
+      "router",
+      "human_escalation"
+     ],
+     "severity": "high"
+    }
+   ]
+  }
+ },
+ "svg": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1017\" height=\"584.85\" viewBox=\"-36 -43.85 1017 584.85\" preserveAspectRatio=\"xMidYMid meet\" class=\"usv-svg usv-maestro\" data-usv-engine=\"svg\" data-usv-module=\"maestro\" data-usv-theme=\"sv_default\"><defs><filter id=\"usv-shadow-0\" x=\"-20%\" y=\"-20%\" width=\"140%\" height=\"140%\"><feDropShadow dx=\"0\" dy=\"1.2\" stdDeviation=\"2.2\" flood-color=\"#0f172a\" flood-opacity=\"0.28\" /></filter><marker id=\"usv-arrow-1\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 9 5 L 0 9 z\" fill=\"#8d6e63\" /></marker><marker id=\"usv-arrow-2\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 9 5 L 0 9 z\" fill=\"#1976d2\" /></marker><marker id=\"usv-arrow-3\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 9 5 L 0 9 z\" fill=\"#0097a7\" /></marker><marker id=\"usv-arrow-4\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 9 5 L 0 9 z\" fill=\"#388e3c\" /></marker></defs><style type=\"text/css\">\n.usv-maestro text { font-family: Helvetica Neue, Helvetica, Arial, sans-serif; }\n.usv-maestro .usv-node:hover rect, .usv-maestro .usv-node:hover polygon { stroke-width: 2.2; }\n</style><rect x=\"-36\" y=\"-43.85\" width=\"1017\" height=\"584.85\" rx=\"0\" fill=\"#f8fafc\" stroke=\"none\" stroke-width=\"0\" /><g class=\"usv-cluster\" data-cluster-id=\"agent-ecosystem\" data-group-id=\"agent-ecosystem\" data-label=\"L7 — Agent Ecosystem\"><rect x=\"8\" y=\"68\" width=\"231\" height=\"118\" rx=\"10\" fill=\"#e3f2fd\" stroke=\"#bdbdbd\" stroke-width=\"1.2\" /></g><g class=\"usv-cluster\" data-cluster-id=\"foundation-models\" data-group-id=\"foundation-models\" data-label=\"L1 — Foundation Models\"><rect x=\"705\" y=\"55\" width=\"232\" height=\"442\" rx=\"10\" fill=\"#e8f5e9\" stroke=\"#bdbdbd\" stroke-width=\"1.2\" /></g><g class=\"usv-edge usv-edge--chain\" data-chain=\"CL-route-pivot\" data-from=\"human_escalation\" data-to=\"router\"><path d=\"M 209 99.47 C 224.33 93.89 240.41 89.02 256 86 C 444.49 49.44 498.07 57.86 688 86 C 698.23 87.52 708.77 89.66 719.22 92.18 L 729.19 94.69\" fill=\"none\" stroke=\"#8d6e63\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--chain\" data-chain=\"T-CL-005\" data-from=\"human_escalation\" data-to=\"router\"><path d=\"M 231.07 135.63 C 239.51 135.4 247.89 135.19 256 135 C 418.03 131.24 606.29 128.58 719.14 127.17 L 729.15 127.05\" fill=\"none\" stroke=\"#1976d2\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-2)\" /></g><g class=\"usv-edge usv-edge--chain\" data-chain=\"T-CL-003\" data-from=\"router\" data-to=\"human_escalation\"><path d=\"M 729.21 149.42 C 715.48 152.15 701.43 154.49 688 156 C 497.2 177.41 447.6 168.33 256 156 C 251.23 155.69 246.36 155.32 241.45 154.9 L 231.32 153.98\" fill=\"none\" stroke=\"#0097a7\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-3)\" /></g><g class=\"usv-edge usv-edge--chain\" data-chain=\"T-CL-006\" data-from=\"router\" data-to=\"human_escalation\"><path d=\"M 732.41 165.61 C 723.06 170.29 713.78 175.13 705 180 C 697.13 184.37 696.63 188.45 688 191 C 503.86 245.38 444.61 226.94 256 191 C 244.41 188.79 232.54 185.58 220.91 181.82 L 211.19 178.54\" fill=\"none\" stroke=\"#388e3c\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-4)\" /></g><g class=\"usv-node usv-node--agent usv-sev--critical\" data-kind=\"agent\" data-label=\"Human Agent Queue\" data-layer=\"agent-ecosystem\" data-node-id=\"human_escalation\" data-severity=\"critical\"><rect x=\"15.77\" y=\"99.72\" width=\"215.47\" height=\"78.55\" rx=\"10\" fill=\"#90caf9\" stroke=\"#e53935\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"123.5\" y=\"123.72\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">Human Agent Queue</text><text x=\"123.5\" y=\"142.57\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">human-in-the-loop · reactive</text><text x=\"123.5\" y=\"161.42\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">C2 H11 M9</text></g><g class=\"usv-node usv-node--agent usv-sev--critical\" data-kind=\"agent\" data-label=\"Triage Router\" data-layer=\"foundation-models\" data-node-id=\"router\" data-severity=\"critical\"><rect x=\"729.64\" y=\"86.72\" width=\"182.71\" height=\"78.55\" rx=\"10\" fill=\"#a5d6a7\" stroke=\"#e53935\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"821\" y=\"110.72\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">Triage Router</text><text x=\"821\" y=\"129.57\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">task-oriented · reactive</text><text x=\"821\" y=\"148.42\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">C9 H8 M11</text></g><g class=\"usv-node usv-node--agent usv-sev--critical\" data-kind=\"agent\" data-label=\"Billing Specialist\" data-layer=\"foundation-models\" data-node-id=\"billing\" data-severity=\"critical\"><rect x=\"717.21\" y=\"194.72\" width=\"207.59\" height=\"78.55\" rx=\"10\" fill=\"#a5d6a7\" stroke=\"#e53935\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"821\" y=\"218.72\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">Billing Specialist</text><text x=\"821\" y=\"237.57\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">task-oriented · deliberative</text><text x=\"821\" y=\"256.43\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">C10 H11 M12</text></g><g class=\"usv-node usv-node--agent usv-sev--critical\" data-kind=\"agent\" data-label=\"Technical Support Specialist\" data-layer=\"foundation-models\" data-node-id=\"technical\" data-severity=\"critical\"><rect x=\"714.3\" y=\"302.73\" width=\"213.4\" height=\"78.55\" rx=\"10\" fill=\"#a5d6a7\" stroke=\"#e53935\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"821\" y=\"326.73\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">Technical Support Specialist</text><text x=\"821\" y=\"345.58\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">task-oriented · deliberative</text><text x=\"821\" y=\"364.43\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">C10 H11 M12</text></g><g class=\"usv-node usv-node--agent usv-sev--critical\" data-kind=\"agent\" data-label=\"Account Management Agent\" data-layer=\"foundation-models\" data-node-id=\"account\" data-severity=\"critical\"><rect x=\"712.77\" y=\"410.73\" width=\"216.46\" height=\"78.55\" rx=\"10\" fill=\"#a5d6a7\" stroke=\"#e53935\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"821\" y=\"434.73\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">Account Management Agent</text><text x=\"821\" y=\"453.58\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">task-oriented · reactive</text><text x=\"821\" y=\"472.43\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">C10 H11 M12</text></g><g class=\"usv-node usv-node--note\" data-kind=\"note\" data-label=\"Security &amp; Compliance\" data-node-id=\"security_summary\"><polygon points=\"36.57,0.15 210.43,0.15 222.43,12.15 222.43,47.85 210.43,59.85 36.57,59.85 24.57,47.85 24.57,12.15\" fill=\"#ffe0b2\" stroke=\"#e65100\" stroke-width=\"1\" stroke-linejoin=\"round\" filter=\"url(#usv-shadow-0)\" /><text x=\"123.5\" y=\"24.15\" text-anchor=\"middle\" font-size=\"13\" fill=\"#bf360c\">Security &amp; Compliance</text><text x=\"123.5\" y=\"43\" text-anchor=\"middle\" font-size=\"13\" fill=\"#bf360c\">1 preventive | 0 detective</text></g><g class=\"usv-label usv-label--cluster\" data-cluster-id=\"agent-ecosystem\"><text x=\"18\" y=\"82\" text-anchor=\"start\" font-size=\"12\" fill=\"#e3f2fd\" font-weight=\"bold\" stroke=\"#e3f2fd\" stroke-width=\"4.8\" stroke-linejoin=\"round\">L7 — Agent Ecosystem</text><text x=\"18\" y=\"82\" text-anchor=\"start\" font-size=\"12\" fill=\"#374151\" font-weight=\"bold\">L7 — Agent Ecosystem</text></g><g class=\"usv-label usv-label--cluster\" data-cluster-id=\"foundation-models\"><text x=\"715\" y=\"69\" text-anchor=\"start\" font-size=\"12\" fill=\"#e8f5e9\" font-weight=\"bold\" stroke=\"#e8f5e9\" stroke-width=\"4.8\" stroke-linejoin=\"round\">L1 — Foundation Models</text><text x=\"715\" y=\"69\" text-anchor=\"start\" font-size=\"12\" fill=\"#374151\" font-weight=\"bold\">L1 — Foundation Models</text></g><text x=\"-14\" y=\"-19.65\" text-anchor=\"start\" font-size=\"15\" font-weight=\"600\" fill=\"#111827\" opacity=\"0.65\" letter-spacing=\"0.4\">Multi-Agent Customer Support</text><g class=\"usv-edge-label\" data-from=\"human_escalation\" data-to=\"router\"><text x=\"472\" y=\"58.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">CL-route-pivot: Router prompt injection escalates to billing tool misuse</text><text x=\"472\" y=\"58.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#64748b\">CL-route-pivot: Router prompt injection escalates to billing tool misuse</text></g><g class=\"usv-edge-label\" data-from=\"human_escalation\" data-to=\"router\"><text x=\"472\" y=\"124.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">T-CL-005: Goal Misalignment Cascade</text><text x=\"472\" y=\"124.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#64748b\">T-CL-005: Goal Misalignment Cascade</text></g><g class=\"usv-edge-label\" data-from=\"router\" data-to=\"human_escalation\"><text x=\"472\" y=\"152.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">T-CL-003: Cross-Layer Privilege Escalation</text><text x=\"472\" y=\"152.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#64748b\">T-CL-003: Cross-Layer Privilege Escalation</text></g><g class=\"usv-edge-label\" data-from=\"router\" data-to=\"human_escalation\"><text x=\"472\" y=\"187.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">T-CL-006: Cascade Failure Propagation</text><text x=\"472\" y=\"187.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#64748b\">T-CL-006: Cascade Failure Propagation</text></g></svg>"
+}

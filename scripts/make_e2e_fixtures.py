@@ -6,8 +6,8 @@
   ``file://``, no server): an attack-graph report, a threat model, an
   attack tree and an engagement (a tab per picture).
 - ``api/``: the API responses the web app needs for its tests (styles,
-  formats, engines, an attack graph's interactive picture, an engagement),
-  served by ``page.route`` instead of an API.
+  formats, engines, every SVG-engine module's interactive picture and
+  validation, an engagement), served by ``page.route`` instead of an API.
 
 Everything comes from the API in-process (FastAPI TestClient), so the tests
 run against what the library really produces. ``tests/test_e2e_fixtures.py``
@@ -42,6 +42,20 @@ PAGES = {
     "attack_tree.html": ("attack-tree", "attack-trees/insider_threat.tml", {}),
 }
 
+# Each module panel's template for the web app's smoke tests: /interactive and /validate responses
+MODULES = {
+    "attack-tree": "attack-trees/insider_threat.tml",
+    "attack-graph": "attack-graphs/simple_network.tml",
+    "threat-model": "threat-models/web_app.toml",
+    "privilege-gradient": "privilege-gradient/corporate_network.tml",
+    "component-diagram": "architecture/component-diagram-example.json",
+    "dependency-graph": "architecture/dependency-graph-example.json",
+    "kill-chain": "kill-chains/apt_intrusion.tml",
+    "timeline": "timelines/ransomware_incident.tml",
+    "vuln-tree": "vuln-trees/java_log4shell.tml",
+    "maestro": "maestro/multi-agent-support.toml",
+}
+
 
 def _upload(path: Path) -> dict:
     return {"file": (path.name, path.read_bytes(), "application/octet-stream")}
@@ -72,8 +86,13 @@ def build() -> dict[str, str]:
 
     for name in ("styles", "formats", "engines"):
         out[f"api/{name}.json"] = as_json(ok(client.get(f"/{name}")).json())
-    picture = client.post("/interactive/attack-graph", files=_upload(TEMPLATES / "attack-graphs/simple_network.tml"))
-    out["api/interactive_attack_graph.json"] = as_json(ok(picture).json())
+    for route, template in MODULES.items():
+        name = route.replace("-", "_")
+        picture = client.post(f"/interactive/{route}", files=_upload(TEMPLATES / template))
+        out[f"api/interactive_{name}.json"] = as_json(ok(picture).json())
+        if route != "threat-model":  # threat models have no /validate route
+            validation = client.post(f"/validate/{route}", files=_upload(TEMPLATES / template))
+            out[f"api/validate_{name}.json"] = as_json(ok(validation).json())
     files = [
         ("manifest", ("engagement.toml", (ENGAGEMENT / "engagement.toml").read_bytes(), "application/octet-stream"))
     ]
