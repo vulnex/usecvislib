@@ -11,9 +11,8 @@ The USecVisLib web application provides an intuitive interface for creating secu
 ## Accessing the Web UI
 
 ```bash
-# Start the API server
-cd api
-uvicorn main:app --reload --port 8000
+# Start the API server (from the repository root)
+uvicorn api.main:app --reload --port 8000
 
 # Start the frontend (in another terminal)
 cd frontend

@@ -14,11 +14,12 @@ Complete command-line interface reference for the Universal Security Visualizati
    - [Threat Modeling (Mode 1)](#threat-modeling-mode-1)
    - [Binary Visualization (Mode 2)](#binary-visualization-mode-2)
    - [Attack Graphs (Mode 3)](#attack-graphs-mode-3)
-   - [Custom Diagrams (Mode 4)](#custom-diagrams-mode-4)
-   - [Mermaid Diagrams (Mode 5)](#mermaid-diagrams-mode-5)
-   - [Cloud Diagrams (Mode 6)](#cloud-diagrams-mode-6)
+   - [Mermaid Diagrams (Mode 4)](#mermaid-diagrams-mode-4)
+   - [Cloud Diagrams (Mode 5)](#cloud-diagrams-mode-5)
    - [Component Diagrams (Mode 7)](#component-diagrams-mode-7)
    - [Dependency Graphs (Mode 8)](#dependency-graphs-mode-8)
+   - [More Modes (6, 9, 10, 11, 12)](#more-modes-6-9-10-11-12)
+   - [Custom Diagrams (no CLI mode)](#custom-diagrams-no-cli-mode)
 5. [Image Support for Nodes](#image-support-for-nodes)
 6. [Configuration File Formats](#configuration-file-formats)
 7. [Available Styles](#available-styles)
@@ -80,14 +81,11 @@ usecvis -i binary.exe -o analysis -m 2 -v all
 # Generate an attack graph with path analysis
 usecvis -i network.toml -o graph -m 3 -p attacker,database -c
 
-# Generate a custom diagram
-usecvis -i diagram.toml -o output -m 4 -s cd_default
-
 # Render Mermaid syntax to image
-usecvis -i flowchart.mmd -o output -m 5
+usecvis -i flowchart.mmd -o output -m 4
 
 # Generate cloud architecture diagram
-usecvis -i architecture.toml -o output -m 6
+usecvis -i architecture.toml -o output -m 5
 ```
 
 ---
@@ -134,11 +132,17 @@ usecvis [options]
 | `1` | Threat Modeling | Data Flow Diagrams with STRIDE analysis |
 | `2` | Binary Visualization | Binary file pattern analysis |
 | `3` | Attack Graphs | Network attack path visualization |
-| `4` | Custom Diagrams | Flexible schema-driven diagrams |
-| `5` | Mermaid Diagrams | Render Mermaid syntax to images |
-| `6` | Cloud Diagrams | Cloud architecture with provider icons |
+| `4` | Mermaid Diagrams | Render Mermaid syntax to images |
+| `5` | Cloud Diagrams | Cloud architecture with provider icons |
+| `6` | Privilege Gradient Graphs | Privilege levels across zones, with inversions |
 | `7` | Component Diagrams | Layered software architecture visualization |
 | `8` | Dependency Graphs | Module dependency analysis with SLOC sizing |
+| `9` | Kill Chain / MITRE ATT&CK | Attack phases and techniques, with detection and mitigation coverage |
+| `10` | Incident Timeline | Incident events, phases and response metrics |
+| `11` | Vulnerability Dependency Tree | Dependencies and the CVEs that reach them |
+| `12` | MAESTRO Agentic Threat Model | Threats to agentic AI systems by layer |
+
+Custom diagrams have no CLI mode: use the Python library, the web UI or the REST API (see [Custom Diagrams](#custom-diagrams-no-cli-mode)).
 
 ### Output Formats
 
@@ -775,150 +779,20 @@ See [Python API Guide](PYTHON_API.md#networkx-advanced-analysis) for programmati
 
 ---
 
-### Custom Diagrams (Mode 4)
-
-Create flexible, schema-driven diagrams with custom node and edge types.
-
-#### Basic Usage
-
-```bash
-usecvis -m 4 -i diagram.toml -o output
-```
-
-#### With Style
-
-```bash
-usecvis -m 4 -i diagram.toml -o output -s cd_corporate -f png
-```
-
-#### Validate Configuration
-
-```bash
-usecvis -m 4 -i diagram.toml -v
-```
-
-#### Supported Input Formats
-
-- TOML (`.toml`, `.tml`)
-- JSON (`.json`)
-- YAML (`.yaml`, `.yml`)
-
-#### Output
-
-- Visualization file (e.g., `output.png`)
-- Console output with diagram statistics
-
-#### Example Configuration (TOML)
-
-```toml
-[diagram]
-title = "System Architecture"
-layout = "hierarchical"
-direction = "TB"
-style = "cd_default"
-splines = "ortho"
-
-# Define node types
-[schema.nodes.server]
-shape = "server"
-required_fields = ["name", "ip"]
-style = { fillcolor = "#3498DB", fontcolor = "white" }
-label_template = "{name}\n{ip}"
-
-[schema.nodes.database]
-shape = "database"
-required_fields = ["name"]
-style = { fillcolor = "#27AE60", fontcolor = "white" }
-
-# Define edge types
-[schema.edges.connection]
-style = "solid"
-arrowhead = "normal"
-color = "#333333"
-
-# Diagram data
-[[nodes]]
-id = "web"
-type = "server"
-name = "Web Server"
-ip = "10.0.1.10"
-
-[[nodes]]
-id = "db"
-type = "database"
-name = "PostgreSQL"
-
-[[edges]]
-from = "web"
-to = "db"
-type = "connection"
-label = "SQL"
-```
-
-#### Available Templates
-
-| Template | Description | Path |
-|----------|-------------|------|
-| Flowchart | Basic flowchart | `custom-diagrams/general/flowchart.toml` |
-| Mind Map | Radial mind mapping | `custom-diagrams/general/mindmap.toml` |
-| Architecture | System architecture | `custom-diagrams/software/architecture.toml` |
-| Class Diagram | UML class diagram | `custom-diagrams/software/class-diagram.toml` |
-| Network Topology | Network diagram | `custom-diagrams/network/topology.toml` |
-| Risk Matrix | Risk assessment | `custom-diagrams/security/risk-matrix.toml` |
-| Org Chart | Organization chart | `custom-diagrams/business/org-chart.toml` |
-
-#### Using Templates
-
-```bash
-# Generate from template
-usecvis -m 4 -i templates/custom-diagrams/general/flowchart.toml -o flowchart
-
-# Use different category
-usecvis -m 4 -i templates/custom-diagrams/software/architecture.toml -o arch
-```
-
-#### Shape Categories
-
-| Category | Example Shapes |
-|----------|----------------|
-| basic | rectangle, circle, diamond, ellipse, hexagon, star |
-| security | server, database, firewall, cloud, user, attacker |
-| network | router, switch, endpoint, laptop, mobile, storage |
-| flow | process, decision, document, terminator |
-| uml | class, interface, package, component, actor |
-
-#### Available Styles
-
-| Style ID | Description |
-|----------|-------------|
-| `cd_default` | Default light theme |
-| `cd_dark` | Dark theme with light text |
-| `cd_corporate` | Professional corporate colors |
-| `cd_neon` | Vibrant neon colors |
-| `cd_minimal` | Clean minimal design |
-| `cd_blueprint` | Technical blueprint style |
-| `cd_hacker` | Green on black terminal style |
-| `cd_pastel` | Soft pastel colors |
-| `cd_plain` | No styling (black and white) |
-
-See [Custom Diagrams Guide](CUSTOM_DIAGRAMS_GUIDE.md) for complete documentation.
-
----
-
-### Mermaid Diagrams (Mode 5)
+### Mermaid Diagrams (Mode 4)
 
 Render Mermaid syntax to PNG/SVG images using mermaid-cli.
 
 #### Basic Usage
 
 ```bash
-usecvis -m 5 -i flowchart.mmd -o output
+usecvis -m 4 -i flowchart.mmd -o output
 ```
 
 #### With Theme
 
 ```bash
-usecvis -m 5 -i diagram.toml -o output --theme dark
+usecvis -m 4 -i diagram.toml -o output --theme dark
 ```
 
 #### Supported Input Formats
@@ -972,7 +846,7 @@ flowchart TD
     D --> E
 EOF
 
-usecvis -m 5 -i flowchart.mmd -o flowchart
+usecvis -m 4 -i flowchart.mmd -o flowchart
 ```
 
 #### Supported Diagram Types
@@ -1008,20 +882,20 @@ usecvis -m 5 -i flowchart.mmd -o flowchart
 
 ---
 
-### Cloud Diagrams (Mode 6)
+### Cloud Diagrams (Mode 5)
 
 Create cloud architecture diagrams with provider-specific icons using the Python `diagrams` library.
 
 #### Basic Usage
 
 ```bash
-usecvis -m 6 -i architecture.toml -o output
+usecvis -m 5 -i architecture.toml -o output
 ```
 
 #### With Direction
 
 ```bash
-usecvis -m 6 -i architecture.toml -o output --direction LR
+usecvis -m 5 -i architecture.toml -o output --direction LR
 ```
 
 #### Supported Input Formats
@@ -1350,6 +1224,164 @@ severity = "low"
 | `dg_dark` | Dark theme |
 | `dg_minimal` | Minimalist grayscale |
 | `dg_coupling` | Coupling-focused visualization |
+
+---
+
+### More Modes (6, 9, 10, 11, 12)
+
+These modes work like the others: `-s` picks a style (`usecvis -h` lists them per mode; `sv_*` presets need `--render-engine svg`) and, where a mode has several views, `-v` picks one.
+
+```bash
+# Privilege gradient (mode 6); grouping options under Attack Graphs above
+usecvis -m 6 -i templates/privilege-gradient/corporate_network.tml -o gradient
+
+# Kill chain / MITRE ATT&CK (mode 9), coverage style
+usecvis -m 9 -i templates/kill-chains/apt_intrusion.tml -o killchain -s kc_coverage
+
+# Incident timeline (mode 10): -v swimlane (default), gantt, vertical or compact
+usecvis -m 10 -i templates/timelines/ransomware_incident.tml -o timeline -v gantt
+
+# Vulnerability dependency tree (mode 11): -v tree (default), vulnerable_only or critical_path
+usecvis -m 11 -i templates/vuln-trees/java_log4shell.tml -o vulns -v critical_path
+
+# MAESTRO agentic threat model (mode 12): -v layered (default), graph or heatmap
+usecvis -m 12 -i templates/maestro/multi-agent-support.toml -o maestro -v graph
+```
+
+All of them except Binary Visualization, Mermaid and Cloud also draw with `--render-engine svg`, and with it `-f html` writes the interactive page (see [Rendering Engines](#rendering-engines)). See the [Template Guide](TEMPLATE_GUIDE.md) for each mode's configuration, and [MAESTRO Guide](MAESTRO_GUIDE.md) for mode 12.
+
+---
+
+### Custom Diagrams (no CLI mode)
+
+Create flexible, schema-driven diagrams with custom node and edge types. `usecvis` has no mode for them: build them with the Python library, the web UI (Custom Diagrams tab) or the REST API.
+
+#### Python
+
+```python
+from usecvislib import CustomDiagrams
+
+cd = CustomDiagrams()
+cd.load("diagram.toml")          # the style is the config's [diagram] style (e.g. "cd_corporate")
+result = cd.BuildCustomDiagram(output="output", output_format="png")
+print(result.stats)
+
+check = cd.validate(raise_on_error=False)  # check a configuration without drawing it
+```
+
+#### REST API
+
+```bash
+curl -X POST "http://localhost:8003/custom-diagrams/visualize?format=png&style=cd_corporate" \
+  -H "X-API-Key: $USECVISLIB_API_KEY" \
+  -F "file=@diagram.toml" --output diagram.png
+```
+
+#### Supported Input Formats
+
+- TOML (`.toml`, `.tml`)
+- JSON (`.json`)
+- YAML (`.yaml`, `.yml`)
+
+#### Output
+
+- Visualization file (e.g., `output.png`)
+- Diagram statistics in `result.stats`
+
+#### Example Configuration (TOML)
+
+```toml
+[diagram]
+title = "System Architecture"
+layout = "hierarchical"
+direction = "TB"
+style = "cd_default"
+splines = "ortho"
+
+# Define node types
+[schema.nodes.server]
+shape = "server"
+required_fields = ["name", "ip"]
+style = { fillcolor = "#3498DB", fontcolor = "white" }
+label_template = "{name}\n{ip}"
+
+[schema.nodes.database]
+shape = "database"
+required_fields = ["name"]
+style = { fillcolor = "#27AE60", fontcolor = "white" }
+
+# Define edge types
+[schema.edges.connection]
+style = "solid"
+arrowhead = "normal"
+color = "#333333"
+
+# Diagram data
+[[nodes]]
+id = "web"
+type = "server"
+name = "Web Server"
+ip = "10.0.1.10"
+
+[[nodes]]
+id = "db"
+type = "database"
+name = "PostgreSQL"
+
+[[edges]]
+from = "web"
+to = "db"
+type = "connection"
+label = "SQL"
+```
+
+#### Available Templates
+
+| Template | Description | Path |
+|----------|-------------|------|
+| Flowchart | Basic flowchart | `custom-diagrams/general/flowchart.toml` |
+| Mind Map | Radial mind mapping | `custom-diagrams/general/mindmap.toml` |
+| Architecture | System architecture | `custom-diagrams/software/architecture.toml` |
+| Class Diagram | UML class diagram | `custom-diagrams/software/class-diagram.toml` |
+| Network Topology | Network diagram | `custom-diagrams/network/topology.toml` |
+| Risk Matrix | Risk assessment | `custom-diagrams/security/risk-matrix.toml` |
+| Org Chart | Organization chart | `custom-diagrams/business/org-chart.toml` |
+
+#### Using Templates
+
+```python
+from usecvislib import CustomDiagrams
+
+# Generate from a template file
+CustomDiagrams().load("templates/custom-diagrams/general/flowchart.toml").BuildCustomDiagram(output="flowchart")
+CustomDiagrams().load("templates/custom-diagrams/software/architecture.toml").BuildCustomDiagram(output="arch")
+```
+
+#### Shape Categories
+
+| Category | Example Shapes |
+|----------|----------------|
+| basic | rectangle, circle, diamond, ellipse, hexagon, star |
+| security | server, database, firewall, cloud, user, attacker |
+| network | router, switch, endpoint, laptop, mobile, storage |
+| flow | process, decision, document, terminator |
+| uml | class, interface, package, component, actor |
+
+#### Available Styles
+
+| Style ID | Description |
+|----------|-------------|
+| `cd_default` | Default light theme |
+| `cd_dark` | Dark theme with light text |
+| `cd_corporate` | Professional corporate colors |
+| `cd_neon` | Vibrant neon colors |
+| `cd_minimal` | Clean minimal design |
+| `cd_blueprint` | Technical blueprint style |
+| `cd_hacker` | Green on black terminal style |
+| `cd_pastel` | Soft pastel colors |
+| `cd_plain` | No styling (black and white) |
+
+See [Custom Diagrams Guide](CUSTOM_DIAGRAMS_GUIDE.md) for complete documentation.
 
 ---
 
@@ -1813,14 +1845,14 @@ usecvis -i config.toml -o output -f jpeg
 
 #### "Invalid mode"
 
-Valid modes are 0, 1, 2, or 3:
+Valid modes are 0 to 12 (`usecvis -h` lists them):
 
 ```bash
 # Correct
 usecvis -i config.toml -o output -m 0
 
 # Incorrect
-usecvis -i config.toml -o output -m 5
+usecvis -i config.toml -o output -m 13
 ```
 
 #### "Missing required section"
