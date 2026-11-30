@@ -207,9 +207,8 @@ pip install pytm
 ### Web Application
 
 ```bash
-# Start the API server
-cd api
-uvicorn main:app --reload --port 8000
+# Start the API server (from the repository root)
+uvicorn api.main:app --reload --port 8000
 
 # In another terminal, start the frontend
 cd frontend
@@ -650,8 +649,8 @@ The FastAPI-based REST API provides programmatic access to all features.
 ### API Documentation
 
 Interactive API documentation is available at:
-- Swagger UI: `http://localhost:8000/docs`
-- ReDoc: `http://localhost:8000/redoc`
+- Swagger UI: `http://localhost:8003/docs` with Docker Compose, `http://localhost:8000/docs` when the API runs locally with uvicorn
+- ReDoc: `http://localhost:8003/redoc` with Docker Compose, `http://localhost:8000/redoc` locally
 
 ## Project Structure
 

@@ -75,13 +75,7 @@ result = cd.BuildCustomDiagram(output="flowchart.png")
 
 ### CLI
 
-```bash
-# Generate from configuration file
-usecvis -m 4 -i diagram.toml -o output -f png
-
-# Use a specific style
-usecvis -m 4 -i diagram.toml -o output -f png -s cd_dark
-```
+The `usecvis` command has no custom-diagram mode: use the Python API above, the web UI (Custom Diagrams tab) or the REST API.
 
 ### REST API
 
@@ -792,40 +786,14 @@ Get statistics for a custom diagram.
 
 ## CLI Usage
 
-### Basic Usage
+The `usecvis` command has no custom-diagram mode (`usecvis -h` lists its modes). Custom diagrams are built with the [Python API](#python-api), the web UI's Custom Diagrams tab or the [REST API](#rest-api). A short script does what a CLI call would:
 
-```bash
-# Generate from configuration file
-usecvis -m 4 -i diagram.toml -o output -f png
+```python
+from usecvislib import CustomDiagrams
 
-# Use a specific style
-usecvis -m 4 -i diagram.toml -o output -f png -s cd_dark
-
-# Generate SVG output
-usecvis -m 4 -i diagram.toml -o output -f svg
-```
-
-### Command Options for Mode 4 (Custom Diagrams)
-
-| Option | Description |
-|--------|-------------|
-| `-i, --ifile` | Input configuration file |
-| `-o, --ofile` | Output file path (without extension) |
-| `-f, --format` | Output format (png, svg, pdf, dot) |
-| `-s, --styleid` | Style preset ID |
-| `-v, --validate` | Validate only, don't generate |
-
-### Examples
-
-```bash
-# Generate flowchart from template
-usecvis -m 4 -i templates/custom-diagrams/general/flowchart.toml -o flowchart -f png
-
-# Validate configuration
-usecvis -m 4 -i diagram.toml -v
-
-# Generate with corporate style
-usecvis -m 4 -i network.toml -o network_diagram -s cd_corporate -f pdf
+cd = CustomDiagrams()
+cd.load("templates/custom-diagrams/general/flowchart.toml")
+cd.BuildCustomDiagram(output="flowchart", output_format="png")
 ```
 
 ---
@@ -1189,12 +1157,6 @@ if errors:
     print("Validation errors:")
     for error in errors:
         print(f"  - {error}")
-```
-
-Or via CLI:
-
-```bash
-usecvis -m 4 -i diagram.toml -v
 ```
 
 ### Debug Mode
