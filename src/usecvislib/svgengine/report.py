@@ -379,7 +379,7 @@ def _timeline(model: dict) -> list[dict]:
 
 
 def _minutes(value: float) -> str:
-    hours, minutes = divmod(int(round(value)), 60)
+    hours, minutes = divmod(round(value), 60)
     return f"{hours}h {minutes}m" if hours else f"{minutes}m"
 
 

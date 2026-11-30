@@ -77,12 +77,7 @@ def _edges(root):
 
 
 def _classes_with_prefix(root, prefix):
-    return {
-        cls
-        for g in root.iter(f"{SVG_NS}g")
-        for cls in g.get("class", "").split()
-        if cls.startswith(prefix)
-    }
+    return {cls for g in root.iter(f"{SVG_NS}g") for cls in g.get("class", "").split() if cls.startswith(prefix)}
 
 
 @requires_dot

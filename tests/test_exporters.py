@@ -13,16 +13,17 @@
 
 """Unit tests for exporters module."""
 
+import json
 import os
 import sys
-import json
 import tempfile
+
 import pytest
 
 # Add src to path for testing
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
-from usecvislib.exporters import ExportMixin, Exporter, ReportGenerator
+from usecvislib.exporters import Exporter, ExportMixin, ReportGenerator
 
 
 class TestExporter:
@@ -154,6 +155,7 @@ class TestExportMixin:
 
     def test_mixin_has_export_methods(self):
         """Test that mixin provides export methods."""
+
         # Create a mock class with the mixin
         class MockViz(ExportMixin):
             def __init__(self):
@@ -168,12 +170,13 @@ class TestExportMixin:
                 return {"nodes": 5}
 
         viz = MockViz()
-        assert hasattr(viz, 'export_json')
-        assert hasattr(viz, 'export_csv')
-        assert hasattr(viz, 'get_exportable_sections')
+        assert hasattr(viz, "export_json")
+        assert hasattr(viz, "export_csv")
+        assert hasattr(viz, "get_exportable_sections")
 
     def test_mixin_export_json(self):
         """Test mixin JSON export."""
+
         class MockViz(ExportMixin):
             def __init__(self):
                 self.inputdata = {"key": "value"}
@@ -191,6 +194,7 @@ class TestExportMixin:
 
     def test_mixin_export_json_with_stats(self):
         """Test mixin JSON export includes stats."""
+
         class MockViz(ExportMixin):
             def __init__(self):
                 self.inputdata = {}
@@ -211,6 +215,7 @@ class TestExportMixin:
 
     def test_mixin_export_json_to_file(self):
         """Test mixin JSON export to file."""
+
         class MockViz(ExportMixin):
             def __init__(self):
                 self.inputdata = {"data": "test"}
@@ -228,6 +233,7 @@ class TestExportMixin:
 
     def test_mixin_export_csv(self):
         """Test mixin CSV export."""
+
         class MockViz(ExportMixin):
             def __init__(self):
                 self.inputdata = {
@@ -251,6 +257,7 @@ class TestExportMixin:
 
     def test_mixin_export_csv_no_data(self):
         """Test mixin CSV export with missing section."""
+
         class MockViz(ExportMixin):
             def __init__(self):
                 self.inputdata = {}
@@ -268,6 +275,7 @@ class TestExportMixin:
 
     def test_mixin_get_exportable_sections(self):
         """Test mixin get_exportable_sections."""
+
         class MockViz(ExportMixin):
             def __init__(self):
                 self.inputdata = {
@@ -293,6 +301,7 @@ class TestReportGenerator:
 
     def test_init(self):
         """Test initialization."""
+
         class MockViz:
             def __init__(self):
                 self.inputdata = {"test": "data"}
@@ -308,6 +317,7 @@ class TestReportGenerator:
 
     def test_init_loads_data(self):
         """Test that init loads data if not loaded."""
+
         class MockViz:
             def __init__(self):
                 self.inputdata = {"test": "data"}
@@ -320,11 +330,12 @@ class TestReportGenerator:
                 self._loaded = True
 
         mock = MockViz()
-        gen = ReportGenerator(mock)
+        ReportGenerator(mock)
         assert mock.load_called is True
 
     def test_generate_report(self):
         """Test report generation."""
+
         class MockViz(ExportMixin):
             def __init__(self):
                 self.inputdata = {
@@ -348,6 +359,7 @@ class TestReportGenerator:
 
     def test_generate_report_formats(self):
         """Test report generation with specific formats."""
+
         class MockViz(ExportMixin):
             def __init__(self):
                 self.inputdata = {"data": [1, 2, 3]}
@@ -367,6 +379,7 @@ class TestReportGenerator:
 
     def test_generate_markdown_report(self):
         """Test Markdown report generation."""
+
         class MockViz:
             def __init__(self):
                 self.inputdata = {

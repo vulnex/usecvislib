@@ -132,7 +132,7 @@ class Detail:
 def _capped(items: list[str]) -> list[str]:
     if len(items) <= LIST_CAP:
         return list(items)
-    return items[:LIST_CAP] + [f"+{len(items) - LIST_CAP} more"]
+    return [*items[:LIST_CAP], f"+{len(items) - LIST_CAP} more"]
 
 
 @dataclass

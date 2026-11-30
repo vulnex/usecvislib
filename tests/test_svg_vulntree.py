@@ -14,6 +14,7 @@
 """Tests for the Vulnerability Dependency Tree SVG painter (Phase 2, mode 11)."""
 
 import glob
+import itertools
 import os
 import subprocess
 import sys
@@ -102,9 +103,7 @@ class TestInteractivityContract:
         root = ET.fromstring(_render(FIXTURE, tmp_path))
         vt = _loaded(FIXTURE)
         visible = vt._visible_nodes()
-        expected = sum(
-            1 for dep_id in visible for child in vt.dependencies[dep_id].dependencies if child in visible
-        )
+        expected = sum(1 for dep_id in visible for child in vt.dependencies[dep_id].dependencies if child in visible)
         edges = _edges(root)
         assert len(edges) == expected
         for g in edges:
@@ -217,7 +216,7 @@ class TestRowSkippingEdges:
         nums = [float(v) for v in re.findall(r"-?\d+(?:\.\d+)?", d)]
         points = list(zip(nums[0::2], nums[1::2], strict=False))
         x0, y0, x1, y1 = rects["body-parser"]
-        for (ax, ay), (bx, by) in zip(points, points[1:], strict=False):
+        for (ax, ay), (bx, by) in itertools.pairwise(points):
             if abs(ax - bx) < 0.5:  # vertical run
                 lo, hi = sorted((ay, by))
                 assert not (x0 < ax < x1 and lo < y1 and hi > y0), "edge runs through body-parser"

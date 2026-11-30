@@ -15,12 +15,11 @@ import io
 import os
 import sys
 
-import pytest
-
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'api'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "api"))
 os.environ["USECVISLIB_AUTH_ENABLED"] = "false"
 
 from fastapi.testclient import TestClient
+
 from api.main import app
 
 client = TestClient(app)
@@ -84,8 +83,8 @@ def _upload(content, filename="model.toml"):
 # Visualize
 # =============================================================================
 
-class TestVisualizeThreatModel:
 
+class TestVisualizeThreatModel:
     def test_visualize_returns_image(self):
         response = client.post(
             "/visualize/threat-model?format=png",
@@ -120,8 +119,8 @@ class TestVisualizeThreatModel:
 # Analyze
 # =============================================================================
 
-class TestAnalyzeThreatModel:
 
+class TestAnalyzeThreatModel:
     def test_analyze_returns_stats(self):
         response = client.post(
             "/analyze/threat-model",
@@ -146,8 +145,8 @@ class TestAnalyzeThreatModel:
 # STRIDE Analysis
 # =============================================================================
 
-class TestAnalyzeStride:
 
+class TestAnalyzeStride:
     def test_stride_returns_categories(self):
         response = client.post(
             "/analyze/stride",
@@ -157,9 +156,14 @@ class TestAnalyzeStride:
         data = response.json()
         assert "model_name" in data
         # STRIDE categories
-        for category in ["spoofing", "tampering", "repudiation",
-                         "information_disclosure", "denial_of_service",
-                         "elevation_of_privilege"]:
+        for category in [
+            "spoofing",
+            "tampering",
+            "repudiation",
+            "information_disclosure",
+            "denial_of_service",
+            "elevation_of_privilege",
+        ]:
             assert category in data
 
     def test_stride_malformed(self):

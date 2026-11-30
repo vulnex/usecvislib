@@ -21,7 +21,7 @@ import tempfile
 
 import pytest
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from usecvislib.maestro import (
     CatalogMode,
@@ -30,10 +30,10 @@ from usecvislib.maestro import (
     ThreatStatus,
 )
 
-GRAPHVIZ_INSTALLED = shutil.which('dot') is not None
+GRAPHVIZ_INSTALLED = shutil.which("dot") is not None
 
 
-VALID_TOML = '''
+VALID_TOML = """
 [meta]
 name = "Test Single-Agent RAG"
 version = "1.0"
@@ -56,10 +56,10 @@ sensitivity = "medium"
 
 [catalog]
 mode = "auto"
-'''
+"""
 
 
-PATTERN_MISMATCH_TOML = '''
+PATTERN_MISMATCH_TOML = """
 # Multi-agent pattern declared but no agent touches L7 (agent-ecosystem).
 # Loader must warn and not attach L7 pattern threats.
 
@@ -79,10 +79,10 @@ layers = ["foundation-models", "agent-frameworks"]
 
 [catalog]
 mode = "auto"
-'''
+"""
 
 
-MANUAL_MODE_TOML = '''
+MANUAL_MODE_TOML = """
 [meta]
 name = "Manual Mode Test"
 
@@ -92,10 +92,10 @@ layers = ["foundation-models"]
 
 [catalog]
 mode = "manual"
-'''
+"""
 
 
-OVERRIDE_TOML = '''
+OVERRIDE_TOML = """
 [meta]
 name = "Override Test"
 
@@ -112,7 +112,7 @@ mitigations = ["M-access-control"]
 
 [catalog]
 mode = "auto"
-'''
+"""
 
 
 class TestCatalog:
@@ -157,7 +157,7 @@ class TestParse:
     """Tests for config parsing."""
 
     def test_parse_valid_toml(self):
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.toml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".toml", delete=False) as f:
             f.write(VALID_TOML)
             f.flush()
             try:
@@ -176,13 +176,11 @@ class TestParse:
     def test_parse_valid_json(self):
         config = {
             "meta": {"name": "JSON Test"},
-            "agents": [
-                {"id": "a", "layers": ["foundation-models"]}
-            ],
+            "agents": [{"id": "a", "layers": ["foundation-models"]}],
             "architecture": {"patterns": ["single-agent"]},
             "catalog": {"mode": "auto"},
         }
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as f:
             json.dump(config, f)
             f.flush()
             try:
@@ -194,15 +192,15 @@ class TestParse:
                 os.unlink(f.name)
 
     def test_unknown_layer_warns(self):
-        config = '''
+        config = """
 [meta]
 name = "Unknown Layer Test"
 
 [[agents]]
 id = "a"
 layers = ["foundation-models", "nonexistent-layer"]
-'''
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.toml', delete=False) as f:
+"""
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".toml", delete=False) as f:
             f.write(config)
             f.flush()
             try:
@@ -219,7 +217,7 @@ class TestAutoPopulate:
     """Tests for catalog auto-population."""
 
     def test_auto_attaches_layer_threats(self):
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.toml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".toml", delete=False) as f:
             f.write(VALID_TOML)
             f.flush()
             try:
@@ -239,26 +237,22 @@ class TestAutoPopulate:
 
     def test_pattern_layer_mismatch_warns(self):
         """multi-agent pattern implies L7 threats; with no L7 agent, must warn."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.toml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".toml", delete=False) as f:
             f.write(PATTERN_MISMATCH_TOML)
             f.flush()
             try:
                 m = MaestroThreatModel(f.name, "out", validate_paths=False)
                 m.load()
                 # Expect a warning about pattern -> layer mismatch
-                pattern_warnings = [
-                    w for w in m.warnings if "multi-agent" in w and "skipping" in w
-                ]
+                pattern_warnings = [w for w in m.warnings if "multi-agent" in w and "skipping" in w]
                 assert len(pattern_warnings) > 0
                 # L7 ecosystem threats must NOT be attached
-                assert not any(
-                    t.layer == "agent-ecosystem" for t in m.threats.values()
-                )
+                assert not any(t.layer == "agent-ecosystem" for t in m.threats.values())
             finally:
                 os.unlink(f.name)
 
     def test_manual_mode_skips_auto_populate(self):
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.toml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".toml", delete=False) as f:
             f.write(MANUAL_MODE_TOML)
             f.flush()
             try:
@@ -272,7 +266,7 @@ class TestAutoPopulate:
                 os.unlink(f.name)
 
     def test_user_override_wins(self):
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.toml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".toml", delete=False) as f:
             f.write(OVERRIDE_TOML)
             f.flush()
             try:
@@ -293,7 +287,7 @@ class TestValidate:
 
     def test_no_agents_fails(self):
         config = '[meta]\nname = "Empty"\n'
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.toml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".toml", delete=False) as f:
             f.write(config)
             f.flush()
             try:
@@ -305,14 +299,14 @@ class TestValidate:
                 os.unlink(f.name)
 
     def test_agent_without_layers_fails(self):
-        config = '''
+        config = """
 [meta]
 name = "Layerless"
 
 [[agents]]
 id = "a"
-'''
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.toml', delete=False) as f:
+"""
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".toml", delete=False) as f:
             f.write(config)
             f.flush()
             try:
@@ -324,7 +318,7 @@ id = "a"
                 os.unlink(f.name)
 
     def test_valid_config_passes_validation(self):
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.toml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".toml", delete=False) as f:
             f.write(VALID_TOML)
             f.flush()
             try:
@@ -342,9 +336,7 @@ class TestRender:
 
     def test_render_produces_output(self):
         with tempfile.TemporaryDirectory() as tmpdir:
-            with tempfile.NamedTemporaryFile(
-                mode='w', suffix='.toml', delete=False, dir=tmpdir
-            ) as f:
+            with tempfile.NamedTemporaryFile(mode="w", suffix=".toml", delete=False, dir=tmpdir) as f:
                 f.write(VALID_TOML)
                 f.flush()
                 input_path = f.name
@@ -356,9 +348,7 @@ class TestRender:
 
     def test_render_dot_format(self):
         with tempfile.TemporaryDirectory() as tmpdir:
-            with tempfile.NamedTemporaryFile(
-                mode='w', suffix='.toml', delete=False, dir=tmpdir
-            ) as f:
+            with tempfile.NamedTemporaryFile(mode="w", suffix=".toml", delete=False, dir=tmpdir) as f:
                 f.write(VALID_TOML)
                 f.flush()
                 input_path = f.name
@@ -373,7 +363,7 @@ class TestStats:
     """Tests for stats output."""
 
     def test_stats_shape(self):
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.toml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".toml", delete=False) as f:
             f.write(VALID_TOML)
             f.flush()
             try:
@@ -382,10 +372,18 @@ class TestStats:
                 stats = m.get_stats()
                 # Required keys
                 for key in (
-                    "name", "total_agents", "total_assets", "total_threats",
-                    "total_cross_layer_threats", "total_mitigations",
-                    "patterns", "unmitigated_threats", "threats_by_layer",
-                    "threats_by_severity", "threats_by_status", "warnings",
+                    "name",
+                    "total_agents",
+                    "total_assets",
+                    "total_threats",
+                    "total_cross_layer_threats",
+                    "total_mitigations",
+                    "patterns",
+                    "unmitigated_threats",
+                    "threats_by_layer",
+                    "threats_by_severity",
+                    "threats_by_status",
+                    "warnings",
                 ):
                     assert key in stats
                 assert stats["total_agents"] == 1
@@ -412,7 +410,7 @@ class TestStylePresets:
 class TestHeatmapView:
     """Matplotlib heatmap render view (Phase 4)."""
 
-    HEATMAP_CONFIG = '''
+    HEATMAP_CONFIG = """
 [meta]
 name = "Heatmap Smoke Test"
 
@@ -424,7 +422,7 @@ id = "alpha"
 type = "task-oriented"
 autonomy = "reactive"
 layers = ["foundation-models", "data-operations", "agent-ecosystem"]
-'''
+"""
 
     def test_heatmap_renders_to_png(self):
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -433,8 +431,11 @@ layers = ["foundation-models", "data-operations", "agent-ecosystem"]
                 f.write(self.HEATMAP_CONFIG)
             output_base = os.path.join(tmpdir, "heatmap_out")
             m = MaestroThreatModel(
-                input_path, output_base, format="png",
-                view="heatmap", validate_paths=False,
+                input_path,
+                output_base,
+                format="png",
+                view="heatmap",
+                validate_paths=False,
             )
             m.build()
             assert os.path.exists(output_base + ".png")
@@ -451,8 +452,11 @@ layers = ["foundation-models", "data-operations", "agent-ecosystem"]
                 f.write('[meta]\nname = "Empty"\n')
             output_base = os.path.join(tmpdir, "empty_out")
             m = MaestroThreatModel(
-                input_path, output_base, format="png",
-                view="heatmap", validate_paths=False,
+                input_path,
+                output_base,
+                format="png",
+                view="heatmap",
+                validate_paths=False,
             )
             # Validation will report no agents but build should still produce a placeholder
             m.load().render().draw()
@@ -462,7 +466,7 @@ layers = ["foundation-models", "data-operations", "agent-ecosystem"]
 class TestGraphView:
     """Agent-centric graph render view (View 2)."""
 
-    GRAPH_CONFIG = '''
+    GRAPH_CONFIG = """
 [meta]
 name = "Graph Smoke Test"
 
@@ -495,7 +499,7 @@ id = "CL-test-chain"
 name = "Test propagation"
 layers = ["foundation-models", "data-operations", "infrastructure"]
 attack_chain = ["T-L1-001", "T-L2-002", "T-L4-006"]
-'''
+"""
 
     def test_graph_view_load_produces_supported_view(self):
         # Smoke: constructor accepts "graph" without falling back to layered.
@@ -509,8 +513,11 @@ attack_chain = ["T-L1-001", "T-L2-002", "T-L4-006"]
                 f.write(self.GRAPH_CONFIG)
             output_base = os.path.join(tmpdir, "graph_out")
             m = MaestroThreatModel(
-                input_path, output_base, format="dot",
-                view="graph", validate_paths=False,
+                input_path,
+                output_base,
+                format="dot",
+                view="graph",
+                validate_paths=False,
             )
             m.load().render()
             # Inspect the underlying DOT source rather than the rendered file
@@ -538,8 +545,12 @@ attack_chain = ["T-L1-001", "T-L2-002", "T-L4-006"]
             with open(input_path, "w") as f:
                 f.write(self.GRAPH_CONFIG)
             m = MaestroThreatModel(
-                input_path, os.path.join(tmpdir, "g"), format="dot", styleid=styleid,
-                view="graph", validate_paths=False,
+                input_path,
+                os.path.join(tmpdir, "g"),
+                format="dot",
+                styleid=styleid,
+                view="graph",
+                validate_paths=False,
             )
             m.load().render()
             return m.graph.source
@@ -579,8 +590,11 @@ attack_chain = ["T-L1-001", "T-L2-002", "T-L4-006"]
                 f.write(self.GRAPH_CONFIG)
             output_base = os.path.join(tmpdir, "graph_out")
             m = MaestroThreatModel(
-                input_path, output_base, format="dot",
-                view="graph", validate_paths=False,
+                input_path,
+                output_base,
+                format="dot",
+                view="graph",
+                validate_paths=False,
             )
             m.load().render()
             dot_source = m.graph.source
@@ -601,8 +615,11 @@ attack_chain = ["T-L1-001", "T-L2-002", "T-L4-006"]
             output_base = os.path.join(tmpdir, "graph_out")
             # Constructor says heatmap but config overrides to graph.
             m = MaestroThreatModel(
-                input_path, output_base, format="dot",
-                view="heatmap", validate_paths=False,
+                input_path,
+                output_base,
+                format="dot",
+                view="heatmap",
+                validate_paths=False,
             )
             m.load().render()
             assert m.view == "graph"
@@ -612,7 +629,7 @@ attack_chain = ["T-L1-001", "T-L2-002", "T-L4-006"]
 class TestExports:
     """Tests for the cross-reference export methods (Phase 3)."""
 
-    EXPORT_CONFIG = '''
+    EXPORT_CONFIG = """
 [meta]
 name = "Export Test"
 
@@ -645,10 +662,10 @@ name = "Test chain"
 layers = ["agent-ecosystem", "data-operations"]
 attack_chain = ["T-L7-005", "T-L2-002"]
 severity = "critical"
-'''
+"""
 
     def _build(self):
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.toml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".toml", delete=False) as f:
             f.write(self.EXPORT_CONFIG)
             f.flush()
             m = MaestroThreatModel(f.name, "out", validate_paths=False)
@@ -734,9 +751,9 @@ class TestATTCKTagging:
         # A handful of obvious mappings — keep deliberately small;
         # full tagging is a deferred human pass.
         expected = {
-            "T-L2-002": "TA0010",     # Data Exfiltration
-            "T-L4-006": "TA0008",     # Lateral Movement
-            "T-L7-002": "T1656",      # Agent Impersonation
+            "T-L2-002": "TA0010",  # Data Exfiltration
+            "T-L4-006": "TA0008",  # Lateral Movement
+            "T-L7-002": "T1656",  # Agent Impersonation
         }
         for tid, expected_attack in expected.items():
             assert threats_by_id[tid]["mitre_attack"] == expected_attack
@@ -778,32 +795,28 @@ class TestCrossFrameworkMappings:
         valid = {"Govern", "Map", "Measure", "Manage"}
         for t in m.get_catalog()["threats"]:
             val = t.get("nist_ai_rmf")
-            assert val is None or val in valid, (
-                f"{t['id']} has invalid nist_ai_rmf value {val!r}"
-            )
+            assert val is None or val in valid, f"{t['id']} has invalid nist_ai_rmf value {val!r}"
 
     def test_auto_populate_carries_new_fields_to_threat(self):
         """New catalog fields must flow through into per-agent Threat instances."""
         import tempfile
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.toml', delete=False) as f:
-            f.write('''
+
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".toml", delete=False) as f:
+            f.write("""
 [meta]
 name = "Cross-framework field carry-through"
 
 [[agents]]
 id = "support"
 layers = ["data-operations", "agent-frameworks", "agent-ecosystem"]
-''')
+""")
             f.flush()
             try:
                 m = MaestroThreatModel(f.name, "out", validate_paths=False)
                 m.load()
                 # T-L2-001 is the catalog threat for data poisoning; pick the
                 # composite instance for our agent.
-                composite = next(
-                    t for t in m.threats.values()
-                    if t.id == "T-L2-001@support"
-                )
+                composite = next(t for t in m.threats.values() if t.id == "T-L2-001@support")
                 assert composite.owasp_asi == "T1"
                 assert composite.nist_ai_rmf == "Govern"
             finally:

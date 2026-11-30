@@ -22,19 +22,17 @@ Tests cover:
 """
 
 import base64
-import pytest
-import tempfile
-from pathlib import Path
 
+import pytest
+
+from usecvislib import CustomDiagrams
 from usecvislib.shapes import (
-    CustomShapeLoader,
     CustomShapeError,
-    ShapeRegistry,
+    CustomShapeLoader,
     ShapeCategory,
+    ShapeRegistry,
     register_custom_shapes,
 )
-from usecvislib import CustomDiagrams
-
 
 # =============================================================================
 # Test Fixtures
@@ -56,9 +54,9 @@ def loader(registry):
 @pytest.fixture
 def valid_svg():
     """A valid minimal SVG string."""
-    return '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+    return """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
         <circle cx="50" cy="50" r="40" fill="blue"/>
-    </svg>'''
+    </svg>"""
 
 
 @pytest.fixture
@@ -76,20 +74,20 @@ def custom_shapes_dir(tmp_path):
     shapes_dir.mkdir()
 
     # Create a simple SVG file
-    (shapes_dir / "router.svg").write_text('''
+    (shapes_dir / "router.svg").write_text("""
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
             <rect x="4" y="20" width="56" height="24" fill="#3498DB" rx="4"/>
             <circle cx="12" cy="32" r="3" fill="#2ECC71"/>
             <circle cx="22" cy="32" r="3" fill="#F1C40F"/>
         </svg>
-    ''')
+    """)
 
-    (shapes_dir / "firewall.svg").write_text('''
+    (shapes_dir / "firewall.svg").write_text("""
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
             <rect x="8" y="8" width="48" height="48" fill="#E74C3C"/>
             <path d="M20 20 L44 20 L44 44 L20 44 Z" fill="#C0392B"/>
         </svg>
-    ''')
+    """)
 
     return shapes_dir
 
@@ -239,7 +237,7 @@ class TestSVGValidation:
 
     def test_non_svg_content_rejected(self, loader):
         """Test that non-SVG content is rejected."""
-        with pytest.raises(CustomShapeError, match="not.*valid SVG"):
+        with pytest.raises(CustomShapeError, match=r"not.*valid SVG"):
             loader._validate_svg("<html><body>Not SVG</body></html>")
 
     def test_script_tag_rejected(self, loader):
@@ -268,7 +266,7 @@ class TestSVGValidation:
 
     def test_foreignobject_rejected(self, loader):
         """Test that SVG with foreignObject is rejected."""
-        malicious = '<svg><foreignObject><html></html></foreignObject></svg>'
+        malicious = "<svg><foreignObject><html></html></foreignObject></svg>"
         with pytest.raises(CustomShapeError, match="dangerous"):
             loader._validate_svg(malicious)
 
@@ -505,7 +503,7 @@ class TestErrorHandling:
         }
 
         loader = CustomShapeLoader(registry)
-        with pytest.raises(CustomShapeError, match="Unknown.*type"):
+        with pytest.raises(CustomShapeError, match=r"Unknown.*type"):
             loader.load_custom_shapes(config)
 
     def test_svg_missing_path_and_data(self, registry):
@@ -521,7 +519,7 @@ class TestErrorHandling:
         }
 
         loader = CustomShapeLoader(registry)
-        with pytest.raises(CustomShapeError, match="svg_path.*svg_data"):
+        with pytest.raises(CustomShapeError, match=r"svg_path.*svg_data"):
             loader.load_custom_shapes(config)
 
     def test_svg_file_not_found(self, registry, tmp_path):
@@ -582,7 +580,7 @@ name = "Test Node"
     def test_dot_custom_shape_in_diagram(self, tmp_path):
         """Test DOT custom shape renders in diagram."""
         config_path = tmp_path / "diagram.toml"
-        config_path.write_text('''
+        config_path.write_text("""
 [diagram]
 title = "DOT Custom Shape Test"
 
@@ -598,7 +596,7 @@ dot_definition = "shape=hexagon"
 id = "h1"
 type = "hexnode"
 name = "Hex Node"
-''')
+""")
 
         cd = CustomDiagrams()
         cd.load(config_path)
@@ -655,7 +653,7 @@ name = "DOT Node"
     def test_custom_shape_with_edges(self, valid_svg, tmp_path):
         """Test custom shapes work with edges."""
         config_path = tmp_path / "diagram.toml"
-        config_path.write_text(f'''
+        config_path.write_text("""
 [diagram]
 title = "Custom Shapes with Edges"
 
@@ -669,7 +667,7 @@ color = "#333333"
 
 [custom_shapes.my_shape]
 type = "dot"
-graphviz = {{ shape = "oval" }}
+graphviz = { shape = "oval" }
 
 [[nodes]]
 id = "a"
@@ -685,14 +683,14 @@ name = "Node B"
 from = "a"
 to = "b"
 type = "link"
-''')
+""")
 
         cd = CustomDiagrams()
         cd.load(config_path)
         cd.validate()  # Validate loads the schema
 
         dot_source = cd.get_dot_source()
-        assert 'a -> b' in dot_source
+        assert "a -> b" in dot_source
 
 
 # =============================================================================
@@ -799,7 +797,7 @@ class TestEdgeCases:
 
     def test_svg_with_complex_content(self, loader):
         """Test SVG with complex but safe content."""
-        complex_svg = '''
+        complex_svg = """
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
             <defs>
                 <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -810,7 +808,7 @@ class TestEdgeCases:
             <rect x="10" y="10" width="80" height="80" fill="url(#grad1)"/>
             <text x="50" y="55" text-anchor="middle" fill="white">Test</text>
         </svg>
-        '''
+        """
         result = loader._validate_svg(complex_svg)
         assert "<linearGradient" in result
 

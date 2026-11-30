@@ -23,8 +23,8 @@ from usecvislib.builders import VulnTreeBuilder
 from usecvislib.vulntree import (
     SUPPORTED_MODES,
     Dependency,
-    Vulnerability,
     VulnDependencyTree,
+    Vulnerability,
     VulnSeverity,
     VulnTreeError,
 )
@@ -64,7 +64,9 @@ class TestModel:
 
     def test_total_and_max_cvss(self):
         dep = Dependency(
-            "a", "a", vulnerabilities=[Vulnerability("C1", VulnSeverity.HIGH, 7.0), Vulnerability("C2", VulnSeverity.LOW, 3.0)]
+            "a",
+            "a",
+            vulnerabilities=[Vulnerability("C1", VulnSeverity.HIGH, 7.0), Vulnerability("C2", VulnSeverity.LOW, 3.0)],
         )
         assert dep.total_cvss == 10.0
         assert dep.max_cvss == 7.0
@@ -85,10 +87,7 @@ class TestLoad:
 
     def test_roots_inferred_when_absent(self, tmp_path):
         src = tmp_path / "t.tml"
-        src.write_text(
-            '[dependencies."a"]\nname="a"\ndependencies=["b"]\n'
-            '[dependencies."b"]\nname="b"\ndirect=false\n'
-        )
+        src.write_text('[dependencies."a"]\nname="a"\ndependencies=["b"]\n[dependencies."b"]\nname="b"\ndirect=false\n')
         vt = VulnDependencyTree(str(src), "unused")
         vt.load()
         assert vt.root_packages == ["a"]  # b is a child, a has in-degree 0
@@ -107,8 +106,7 @@ class TestLoad:
     def test_cycle_safe_load(self, tmp_path):
         src = tmp_path / "cycle.tml"
         src.write_text(
-            '[dependencies."a"]\nname="a"\ndependencies=["b"]\n'
-            '[dependencies."b"]\nname="b"\ndependencies=["a"]\n'
+            '[dependencies."a"]\nname="a"\ndependencies=["b"]\n[dependencies."b"]\nname="b"\ndependencies=["a"]\n'
         )
         vt = VulnDependencyTree(str(src), "unused")
         vt.load()

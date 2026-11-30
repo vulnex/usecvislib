@@ -17,10 +17,13 @@ import os
 import random
 import sys
 import tempfile
+
 import pytest
 
 # Add src to path for testing
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
+
+import itertools
 
 from usecvislib.binvis import BinVis
 
@@ -680,7 +683,7 @@ class TestBytePairs:
 
         data = random.Random(1).randbytes(5000) + b"\x00" * 300
         counts = self._binvis(tmp_path, data).byte_pair_counts()
-        naive = Counter(zip(data, data[1:]))
+        naive = Counter(itertools.pairwise(data))
         assert counts.shape == (256, 256)
         assert counts.sum() == len(data) - 1
         assert all(counts[a, b] == n for (a, b), n in naive.items())

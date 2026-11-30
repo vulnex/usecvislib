@@ -13,28 +13,29 @@
 
 """Unit tests for privilegegradient module."""
 
+import json
 import os
 import shutil
 import sys
 import tempfile
-import json
+
 import pytest
 
 # Add src to path for testing
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
-from usecvislib.privilegegradient import PrivilegeGradient, PrivilegeGradientError
 from usecvislib.builders import PrivilegeGradientBuilder
+from usecvislib.privilegegradient import PrivilegeGradient, PrivilegeGradientError
 
 # Check if graphviz is installed
-GRAPHVIZ_INSTALLED = shutil.which('dot') is not None
+GRAPHVIZ_INSTALLED = shutil.which("dot") is not None
 
 
 # =============================================================================
 # Sample Test Data
 # =============================================================================
 
-VALID_GRADIENT = '''
+VALID_GRADIENT = """
 [gradient]
 name = "Test Privilege Gradient"
 description = "Test gradient for unit tests"
@@ -135,9 +136,9 @@ from = "browser"
 to = "policy"
 type = "data"
 label = "Policy Override"
-'''
+"""
 
-MINIMAL_GRADIENT = '''
+MINIMAL_GRADIENT = """
 [gradient]
 name = "Minimal Gradient"
 
@@ -171,9 +172,9 @@ zone = "high"
 from = "comp_a"
 to = "comp_b"
 type = "data"
-'''
+"""
 
-NO_INVERSIONS_GRADIENT = '''
+NO_INVERSIONS_GRADIENT = """
 [gradient]
 name = "No Inversions"
 
@@ -207,9 +208,9 @@ zone = "Z0"
 from = "comp_a"
 to = "comp_b"
 type = "data"
-'''
+"""
 
-MULTI_SEVERITY_GRADIENT = '''
+MULTI_SEVERITY_GRADIENT = """
 [gradient]
 name = "Multi-Severity Inversions"
 
@@ -301,12 +302,13 @@ type = "data"
 from = "c0"
 to = "c4"
 type = "data"
-'''
+"""
 
 
 # =============================================================================
 # Test Classes
 # =============================================================================
+
 
 class TestPrivilegeGradientInit:
     """Tests for PrivilegeGradient initialization."""
@@ -335,7 +337,7 @@ class TestPrivilegeGradientLoad:
     """Tests for privilege gradient data loading."""
 
     def test_load_valid_file(self):
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_GRADIENT)
             f.flush()
             try:
@@ -355,20 +357,30 @@ class TestPrivilegeGradientLoad:
         data = {
             "gradient": {"name": "JSON Gradient"},
             "zones": [
-                {"id": "low", "label": "Low", "trust_level": 0,
-                 "color": "#ffcccc", "border_color": "#cc0000", "font_color": "#660000"},
-                {"id": "high", "label": "High", "trust_level": 1,
-                 "color": "#c8e6c9", "border_color": "#2e7d32", "font_color": "#1b5e20"},
+                {
+                    "id": "low",
+                    "label": "Low",
+                    "trust_level": 0,
+                    "color": "#ffcccc",
+                    "border_color": "#cc0000",
+                    "font_color": "#660000",
+                },
+                {
+                    "id": "high",
+                    "label": "High",
+                    "trust_level": 1,
+                    "color": "#c8e6c9",
+                    "border_color": "#2e7d32",
+                    "font_color": "#1b5e20",
+                },
             ],
             "components": [
                 {"id": "a", "label": "A", "zone": "low"},
                 {"id": "b", "label": "B", "zone": "high"},
             ],
-            "influences": [
-                {"from": "a", "to": "b", "type": "data"}
-            ],
+            "influences": [{"from": "a", "to": "b", "type": "data"}],
         }
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as f:
             json.dump(data, f)
             f.flush()
             try:
@@ -387,7 +399,7 @@ class TestPrivilegeGradientLoad:
             ],
             "influences": [],
         }
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as f:
             json.dump(data, f)
             f.flush()
             try:
@@ -403,15 +415,27 @@ class TestPrivilegeGradientLoad:
         data = {
             "gradient": {"name": "No Types"},
             "zones": [
-                {"id": "low", "label": "Low", "trust_level": 0,
-                 "color": "#ffcccc", "border_color": "#cc0000", "font_color": "#660000"},
-                {"id": "high", "label": "High", "trust_level": 1,
-                 "color": "#c8e6c9", "border_color": "#2e7d32", "font_color": "#1b5e20"},
+                {
+                    "id": "low",
+                    "label": "Low",
+                    "trust_level": 0,
+                    "color": "#ffcccc",
+                    "border_color": "#cc0000",
+                    "font_color": "#660000",
+                },
+                {
+                    "id": "high",
+                    "label": "High",
+                    "trust_level": 1,
+                    "color": "#c8e6c9",
+                    "border_color": "#2e7d32",
+                    "font_color": "#1b5e20",
+                },
             ],
             "components": [],
             "influences": [],
         }
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as f:
             json.dump(data, f)
             f.flush()
             try:
@@ -429,7 +453,7 @@ class TestPrivilegeGradientValidation:
     """Tests for privilege gradient validation."""
 
     def test_validate_valid_config(self):
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_GRADIENT)
             f.flush()
             try:
@@ -442,15 +466,27 @@ class TestPrivilegeGradientValidation:
     def test_validate_missing_gradient_section(self):
         data = {
             "zones": [
-                {"id": "z1", "label": "Z1", "trust_level": 0,
-                 "color": "#fff", "border_color": "#000", "font_color": "#000"},
-                {"id": "z2", "label": "Z2", "trust_level": 1,
-                 "color": "#fff", "border_color": "#000", "font_color": "#000"},
+                {
+                    "id": "z1",
+                    "label": "Z1",
+                    "trust_level": 0,
+                    "color": "#fff",
+                    "border_color": "#000",
+                    "font_color": "#000",
+                },
+                {
+                    "id": "z2",
+                    "label": "Z2",
+                    "trust_level": 1,
+                    "color": "#fff",
+                    "border_color": "#000",
+                    "font_color": "#000",
+                },
             ],
             "components": [],
             "influences": [],
         }
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as f:
             json.dump(data, f)
             f.flush()
             try:
@@ -464,17 +500,29 @@ class TestPrivilegeGradientValidation:
         data = {
             "gradient": {"name": "Bad Ref"},
             "zones": [
-                {"id": "z1", "label": "Z1", "trust_level": 0,
-                 "color": "#fff", "border_color": "#000", "font_color": "#000"},
-                {"id": "z2", "label": "Z2", "trust_level": 1,
-                 "color": "#fff", "border_color": "#000", "font_color": "#000"},
+                {
+                    "id": "z1",
+                    "label": "Z1",
+                    "trust_level": 0,
+                    "color": "#fff",
+                    "border_color": "#000",
+                    "font_color": "#000",
+                },
+                {
+                    "id": "z2",
+                    "label": "Z2",
+                    "trust_level": 1,
+                    "color": "#fff",
+                    "border_color": "#000",
+                    "font_color": "#000",
+                },
             ],
             "components": [
                 {"id": "comp1", "label": "Comp 1", "zone": "nonexistent_zone"},
             ],
             "influences": [],
         }
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as f:
             json.dump(data, f)
             f.flush()
             try:
@@ -488,10 +536,22 @@ class TestPrivilegeGradientValidation:
         data = {
             "gradient": {"name": "Bad From"},
             "zones": [
-                {"id": "z1", "label": "Z1", "trust_level": 0,
-                 "color": "#fff", "border_color": "#000", "font_color": "#000"},
-                {"id": "z2", "label": "Z2", "trust_level": 1,
-                 "color": "#fff", "border_color": "#000", "font_color": "#000"},
+                {
+                    "id": "z1",
+                    "label": "Z1",
+                    "trust_level": 0,
+                    "color": "#fff",
+                    "border_color": "#000",
+                    "font_color": "#000",
+                },
+                {
+                    "id": "z2",
+                    "label": "Z2",
+                    "trust_level": 1,
+                    "color": "#fff",
+                    "border_color": "#000",
+                    "font_color": "#000",
+                },
             ],
             "components": [
                 {"id": "comp1", "label": "Comp 1", "zone": "z1"},
@@ -500,7 +560,7 @@ class TestPrivilegeGradientValidation:
                 {"from": "nonexistent", "to": "comp1", "type": "data"},
             ],
         }
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as f:
             json.dump(data, f)
             f.flush()
             try:
@@ -514,13 +574,19 @@ class TestPrivilegeGradientValidation:
         data = {
             "gradient": {"name": "One Zone"},
             "zones": [
-                {"id": "z1", "label": "Z1", "trust_level": 0,
-                 "color": "#fff", "border_color": "#000", "font_color": "#000"},
+                {
+                    "id": "z1",
+                    "label": "Z1",
+                    "trust_level": 0,
+                    "color": "#fff",
+                    "border_color": "#000",
+                    "font_color": "#000",
+                },
             ],
             "components": [],
             "influences": [],
         }
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as f:
             json.dump(data, f)
             f.flush()
             try:
@@ -535,7 +601,7 @@ class TestPrivilegeGradientInversions:
     """Tests for inversion detection."""
 
     def test_detect_inversions(self):
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_GRADIENT)
             f.flush()
             try:
@@ -549,7 +615,7 @@ class TestPrivilegeGradientInversions:
                 os.unlink(f.name)
 
     def test_no_inversions(self):
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(NO_INVERSIONS_GRADIENT)
             f.flush()
             try:
@@ -561,7 +627,7 @@ class TestPrivilegeGradientInversions:
                 os.unlink(f.name)
 
     def test_inversion_severity_critical(self):
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_GRADIENT)
             f.flush()
             try:
@@ -575,7 +641,7 @@ class TestPrivilegeGradientInversions:
                 os.unlink(f.name)
 
     def test_multi_severity_inversions(self):
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(MULTI_SEVERITY_GRADIENT)
             f.flush()
             try:
@@ -590,7 +656,7 @@ class TestPrivilegeGradientInversions:
                 os.unlink(f.name)
 
     def test_inversion_summary(self):
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(MULTI_SEVERITY_GRADIENT)
             f.flush()
             try:
@@ -609,7 +675,7 @@ class TestPrivilegeGradientStats:
     """Tests for statistics."""
 
     def test_get_stats(self):
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_GRADIENT)
             f.flush()
             try:
@@ -624,7 +690,7 @@ class TestPrivilegeGradientStats:
                 os.unlink(f.name)
 
     def test_stats_components_per_zone(self):
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_GRADIENT)
             f.flush()
             try:
@@ -639,7 +705,7 @@ class TestPrivilegeGradientStats:
                 os.unlink(f.name)
 
     def test_stats_max_trust_gap(self):
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_GRADIENT)
             f.flush()
             try:
@@ -650,7 +716,7 @@ class TestPrivilegeGradientStats:
                 os.unlink(f.name)
 
     def test_zone_influence_matrix(self):
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_GRADIENT)
             f.flush()
             try:
@@ -671,7 +737,7 @@ class TestPrivilegeGradientRender:
     """Tests for rendering."""
 
     def test_render_creates_graph(self):
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_GRADIENT)
             f.flush()
             try:
@@ -685,7 +751,9 @@ class TestPrivilegeGradientRender:
     def test_dark_preset_themes_zones_and_components(self):
         # pg_dark/pg_neon kept the template's pastel zones, and components
         # took the zone border as fill under the neon text (unreadable).
-        template = os.path.join(os.path.dirname(__file__), "..", "templates", "privilege-gradient", "corporate_network.tml")
+        template = os.path.join(
+            os.path.dirname(__file__), "..", "templates", "privilege-gradient", "corporate_network.tml"
+        )
         pg = PrivilegeGradient(template, "output", styleid="pg_neon", validate_paths=False)
         pg.load()
         pg.render()
@@ -701,7 +769,7 @@ class TestPrivilegeGradientRender:
 
     @pytest.mark.skipif(not GRAPHVIZ_INSTALLED, reason="Graphviz not installed")
     def test_full_build_dot(self):
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_GRADIENT)
             f.flush()
             try:
@@ -715,7 +783,7 @@ class TestPrivilegeGradientRender:
 
     @pytest.mark.skipif(not GRAPHVIZ_INSTALLED, reason="Graphviz not installed")
     def test_full_build_png(self):
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_GRADIENT)
             f.flush()
             try:
@@ -729,7 +797,7 @@ class TestPrivilegeGradientRender:
 
     @pytest.mark.skipif(not GRAPHVIZ_INSTALLED, reason="Graphviz not installed")
     def test_full_build_svg(self):
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_GRADIENT)
             f.flush()
             try:
@@ -753,9 +821,7 @@ class TestPrivilegeGradientBuilder:
         assert len(data["influence_types"]) == 4  # defaults
 
     def test_builder_no_defaults(self):
-        builder = PrivilegeGradientBuilder(
-            "Custom", use_default_zones=False, use_default_influence_types=False
-        )
+        builder = PrivilegeGradientBuilder("Custom", use_default_zones=False, use_default_influence_types=False)
         data = builder.build()
         assert len(data["zones"]) == 0
         assert len(data["influence_types"]) == 0
@@ -878,7 +944,7 @@ class TestPrivilegeGradientAnalysis:
     """Tests for analysis methods."""
 
     def test_find_influence_paths(self):
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_GRADIENT)
             f.flush()
             try:
@@ -892,7 +958,7 @@ class TestPrivilegeGradientAnalysis:
                 os.unlink(f.name)
 
     def test_find_influence_paths_not_exists(self):
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_GRADIENT)
             f.flush()
             try:
@@ -905,7 +971,7 @@ class TestPrivilegeGradientAnalysis:
                 os.unlink(f.name)
 
     def test_analyze_critical_components(self):
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_GRADIENT)
             f.flush()
             try:

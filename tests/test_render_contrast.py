@@ -97,9 +97,8 @@ def test_coupling_preset_has_a_legend(tmp_path):
 
 
 def test_svg_dependency_presets_have_distinct_group_palettes():
-    from usecvislib.utils import tomllib  # tomli on Python 3.10
-
     from usecvislib import dependencygraph
+    from usecvislib.utils import tomllib  # tomli on Python 3.10
 
     path = Path(dependencygraph.__file__).parent / "models" / "config_dependencygraph.tml"
     presets = tomllib.loads(path.read_text(encoding="utf-8"))
@@ -171,13 +170,22 @@ def test_svg_symbol_lines_get_a_symbol_font():
     warn = shapes.anchored_text(0, 0, "⚠ circular", 10, "#000", anchor="middle")
     assert shapes.SYMBOL_FONT in warn.get("style", "")
     assert warn.text == "⚠ circular" and len(warn) == 0
-    assert shapes.anchored_text(0, 0, "plain ×2 · text", 10, "#000").get("style") is None
+    assert shapes.anchored_text(0, 0, "plain ×2 · text", 10, "#000").get("style") is None  # noqa: RUF001
 
 
 def _cluster_layout(edge_x):
     """A -Tjson-like layout: one cluster titled at the left of its top band, one vertical edge at ``edge_x``."""
     return {
-        "objects": [{"name": "cluster_a", "label": "Zone", "bb": "0,0,300,100", "lp": "28,90", "lwidth": "0.5", "lheight": "0.25"}],
+        "objects": [
+            {
+                "name": "cluster_a",
+                "label": "Zone",
+                "bb": "0,0,300,100",
+                "lp": "28,90",
+                "lwidth": "0.5",
+                "lheight": "0.25",
+            }
+        ],
         "edges": [{"_draw_": [{"op": "b", "points": [[edge_x, 0], [edge_x, 40], [edge_x, 80], [edge_x, 120]]}]}],
     }
 

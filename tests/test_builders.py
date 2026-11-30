@@ -13,17 +13,18 @@
 
 """Unit tests for builders module."""
 
+import json
 import os
 import sys
-import json
+
 import pytest
 
 # Add src to path for testing
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from usecvislib.builders import (
-    AttackTreeBuilder,
     AttackGraphBuilder,
+    AttackTreeBuilder,
     ThreatModelBuilder,
 )
 
@@ -173,12 +174,7 @@ class TestAttackGraphBuilder:
         """Test adding vulnerabilities."""
         builder = AttackGraphBuilder("Test")
         builder.add_host("web", "Web Server")
-        builder.add_vulnerability(
-            "rce", "RCE Vulnerability",
-            cvss=9.8,
-            affected_host="web",
-            cve="CVE-2024-1234"
-        )
+        builder.add_vulnerability("rce", "RCE Vulnerability", cvss=9.8, affected_host="web", cve="CVE-2024-1234")
 
         data = builder.build()
         assert len(data["vulnerabilities"]) == 1
@@ -212,13 +208,7 @@ class TestAttackGraphBuilder:
         builder.add_host("web", "Web Server")
         builder.add_vulnerability("vuln", "Vuln", cvss=9.0, affected_host="web")
         builder.add_privilege("shell", "Shell", host="web")
-        builder.add_exploit(
-            "exp",
-            "RCE Exploit",
-            vulnerability="vuln",
-            precondition="attacker",
-            postcondition="shell"
-        )
+        builder.add_exploit("exp", "RCE Exploit", vulnerability="vuln", precondition="attacker", postcondition="shell")
 
         data = builder.build()
         assert len(data["exploits"]) == 1
@@ -312,13 +302,7 @@ class TestThreatModelBuilder:
         builder = ThreatModelBuilder("Test", "test")
         builder.add_process("web", "Web Server")
         builder.add_datastore("db", "Database")
-        builder.add_data_flow(
-            "web", "db",
-            label="SQL Query",
-            protocol="TCP",
-            encrypted=True,
-            authenticated=True
-        )
+        builder.add_data_flow("web", "db", label="SQL Query", protocol="TCP", encrypted=True, authenticated=True)
 
         data = builder.build()
         assert len(data["data_flows"]) == 1
@@ -454,11 +438,13 @@ class TestBuilderTempInput:
 
         return {
             "kill_chain": lambda out: KillChainBuilder("k").add_technique("T1", "One", "Delivery").to_kill_chain(out),
-            "timeline": lambda out: TimelineBuilder("t")
-            .add_event("E1", "2026-10-01T10:00:00Z", "First")
-            .to_timeline(out),
+            "timeline": lambda out: (
+                TimelineBuilder("t").add_event("E1", "2026-10-01T10:00:00Z", "First").to_timeline(out)
+            ),
             "vuln_tree": lambda out: VulnTreeBuilder("v").add_dependency("app", "app", "1.0").to_vuln_tree(out),
-            "trend": lambda out: TrendBuilder("tr").add_series("m", [("2026-10-01", 1), ("2026-10-02", 2)]).to_trend_chart(out),
+            "trend": lambda out: (
+                TrendBuilder("tr").add_series("m", [("2026-10-01", 1), ("2026-10-02", 2)]).to_trend_chart(out)
+            ),
         }
 
     @pytest.mark.parametrize("kind", ["kill_chain", "timeline", "vuln_tree", "trend"])
@@ -476,9 +462,10 @@ class TestBuilderTempInput:
         import tempfile as tf
 
         from usecvislib.builders import AttackTreeBuilder
+        from usecvislib.utils import ConfigError
 
         monkeypatch.setattr(tf, "tempdir", str(tmp_path))
-        with pytest.raises(Exception):
+        with pytest.raises(ConfigError):
             AttackTreeBuilder("t", "root").to_attack_tree(str(tmp_path / "out"), render_engine="bogus")
         assert not list(tmp_path.glob("*.json"))
 
@@ -493,11 +480,15 @@ class TestBuilderTempInput:
 
         out = str(tmp_path / "out")
         if kind == "timeline":
-            viz = TimelineBuilder("t").add_event("E1", "2026-10-01T10:00:00Z", "First").to_timeline(
-                out, format="svg", styleid="sv_default", render_engine="svg"
+            viz = (
+                TimelineBuilder("t")
+                .add_event("E1", "2026-10-01T10:00:00Z", "First")
+                .to_timeline(out, format="svg", styleid="sv_default", render_engine="svg")
             )
         else:
-            viz = VulnTreeBuilder("v").add_dependency("app", "app", "1.0").to_vuln_tree(
-                out, format="svg", styleid="sv_default", render_engine="svg"
+            viz = (
+                VulnTreeBuilder("v")
+                .add_dependency("app", "app", "1.0")
+                .to_vuln_tree(out, format="svg", styleid="sv_default", render_engine="svg")
             )
         assert viz.render_engine == "svg"

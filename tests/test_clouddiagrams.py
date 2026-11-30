@@ -9,33 +9,30 @@
 
 """Tests for CloudDiagrams module."""
 
-import pytest
-import tempfile
 from pathlib import Path
-from unittest.mock import patch, MagicMock
+
+import pytest
 
 from usecvislib.clouddiagrams import (
-    CloudDiagrams,
-    CloudDiagramConfig,
-    CloudNode,
-    CloudEdge,
     CloudCluster,
+    CloudDiagramConfig,
     CloudDiagramResult,
-    CloudDiagramError,
-    DiagramsNotInstalledError,
+    CloudDiagrams,
+    CloudEdge,
+    CloudNode,
     IconNotFoundError,
 )
 from usecvislib.utils import ValidationError
-
 
 # =============================================================================
 # Fixtures
 # =============================================================================
 
+
 @pytest.fixture
 def sample_toml_config():
     """Sample TOML configuration for cloud diagram."""
-    return '''[diagram]
+    return """[diagram]
 title = "Test Architecture"
 direction = "LR"
 outformat = "png"
@@ -68,13 +65,13 @@ to = "web"
 from = "web"
 to = "db"
 label = "SQL"
-'''
+"""
 
 
 @pytest.fixture
 def sample_yaml_config():
     """Sample YAML configuration for cloud diagram."""
-    return '''diagram:
+    return """diagram:
   title: Test Architecture
   direction: LR
   outformat: png
@@ -95,7 +92,7 @@ nodes:
 edges:
   - from: users
     to: web
-'''
+"""
 
 
 @pytest.fixture
@@ -118,6 +115,7 @@ def temp_yaml_file(sample_yaml_config, tmp_path):
 # CloudDiagramConfig Tests
 # =============================================================================
 
+
 class TestCloudDiagramConfig:
     """Tests for CloudDiagramConfig dataclass."""
 
@@ -131,13 +129,7 @@ class TestCloudDiagramConfig:
 
     def test_from_dict_with_diagram_key(self):
         """Test creating config from dict with 'diagram' key."""
-        data = {
-            "diagram": {
-                "title": "Test",
-                "direction": "TB",
-                "outformat": "svg"
-            }
-        }
+        data = {"diagram": {"title": "Test", "direction": "TB", "outformat": "svg"}}
         config = CloudDiagramConfig.from_dict(data)
         assert config.title == "Test"
         assert config.direction == "TB"
@@ -145,10 +137,7 @@ class TestCloudDiagramConfig:
 
     def test_from_dict_without_diagram_key(self):
         """Test creating config from dict without 'diagram' key."""
-        data = {
-            "title": "Direct",
-            "direction": "RL"
-        }
+        data = {"title": "Direct", "direction": "RL"}
         config = CloudDiagramConfig.from_dict(data)
         assert config.title == "Direct"
         assert config.direction == "RL"
@@ -158,16 +147,13 @@ class TestCloudDiagramConfig:
 # CloudNode Tests
 # =============================================================================
 
+
 class TestCloudNode:
     """Tests for CloudNode dataclass."""
 
     def test_from_dict_basic(self):
         """Test creating node from basic dict."""
-        data = {
-            "id": "node1",
-            "icon": "aws.compute.EC2",
-            "label": "Server"
-        }
+        data = {"id": "node1", "icon": "aws.compute.EC2", "label": "Server"}
         node = CloudNode.from_dict(data)
         assert node.id == "node1"
         assert node.icon == "aws.compute.EC2"
@@ -191,15 +177,13 @@ class TestCloudNode:
 # CloudEdge Tests
 # =============================================================================
 
+
 class TestCloudEdge:
     """Tests for CloudEdge dataclass."""
 
     def test_from_dict_basic(self):
         """Test creating edge from basic dict."""
-        data = {
-            "from": "node1",
-            "to": "node2"
-        }
+        data = {"from": "node1", "to": "node2"}
         edge = CloudEdge.from_dict(data)
         assert edge.from_id == "node1"
         assert edge.to_id == "node2"
@@ -207,13 +191,7 @@ class TestCloudEdge:
 
     def test_from_dict_with_style(self):
         """Test creating edge with style options."""
-        data = {
-            "from": "node1",
-            "to": "node2",
-            "label": "connects",
-            "color": "red",
-            "style": "dashed"
-        }
+        data = {"from": "node1", "to": "node2", "label": "connects", "color": "red", "style": "dashed"}
         edge = CloudEdge.from_dict(data)
         assert edge.label == "connects"
         assert edge.color == "red"
@@ -221,10 +199,7 @@ class TestCloudEdge:
 
     def test_from_dict_fan_out(self):
         """Test edge with list targets."""
-        data = {
-            "from": "node1",
-            "to": ["node2", "node3"]
-        }
+        data = {"from": "node1", "to": ["node2", "node3"]}
         edge = CloudEdge.from_dict(data)
         assert edge.to_id == ["node2", "node3"]
 
@@ -232,6 +207,7 @@ class TestCloudEdge:
 # =============================================================================
 # CloudCluster Tests
 # =============================================================================
+
 
 class TestCloudCluster:
     """Tests for CloudCluster dataclass."""
@@ -241,10 +217,7 @@ class TestCloudCluster:
         data = {
             "id": "cluster1",
             "label": "My Cluster",
-            "nodes": [
-                {"id": "n1", "icon": "test", "label": "Node 1"},
-                {"id": "n2", "icon": "test", "label": "Node 2"}
-            ]
+            "nodes": [{"id": "n1", "icon": "test", "label": "Node 1"}, {"id": "n2", "icon": "test", "label": "Node 2"}],
         }
         cluster = CloudCluster.from_dict(data)
         assert cluster.id == "cluster1"
@@ -257,17 +230,13 @@ class TestCloudCluster:
 # CloudDiagramResult Tests
 # =============================================================================
 
+
 class TestCloudDiagramResult:
     """Tests for CloudDiagramResult dataclass."""
 
     def test_to_dict(self):
         """Test converting result to dictionary."""
-        result = CloudDiagramResult(
-            output_path="/path/to/file.png",
-            format="png",
-            stats={"nodes": 5},
-            success=True
-        )
+        result = CloudDiagramResult(output_path="/path/to/file.png", format="png", stats={"nodes": 5}, success=True)
         d = result.to_dict()
         assert d["output_path"] == "/path/to/file.png"
         assert d["format"] == "png"
@@ -278,6 +247,7 @@ class TestCloudDiagramResult:
 # =============================================================================
 # CloudDiagrams Tests - Initialization
 # =============================================================================
+
 
 class TestCloudDiagramsInit:
     """Tests for CloudDiagrams initialization."""
@@ -295,6 +265,7 @@ class TestCloudDiagramsInit:
 # =============================================================================
 # CloudDiagrams Tests - Loading
 # =============================================================================
+
 
 class TestCloudDiagramsLoading:
     """Tests for loading cloud diagram configurations."""
@@ -365,6 +336,7 @@ class TestCloudDiagramsLoading:
 # CloudDiagrams Tests - Statistics
 # =============================================================================
 
+
 class TestCloudDiagramsStats:
     """Tests for statistics collection."""
 
@@ -384,6 +356,7 @@ class TestCloudDiagramsStats:
 # =============================================================================
 # CloudDiagrams Tests - Validation
 # =============================================================================
+
 
 class TestCloudDiagramsValidation:
     """Tests for validation."""
@@ -409,6 +382,7 @@ class TestCloudDiagramsValidation:
 # =============================================================================
 # CloudDiagrams Tests - Code Generation
 # =============================================================================
+
 
 class TestCloudDiagramsCodeGeneration:
     """Tests for Python code generation."""
@@ -469,7 +443,7 @@ class TestCloudDiagramsCodeGeneration:
 
     def test_code_generation_escapes_quotes(self):
         """Test that quotes in labels are properly escaped."""
-        config = '''
+        config = """
 [diagram]
 title = 'Test "Quoted" Title'
 direction = "LR"
@@ -478,7 +452,7 @@ direction = "LR"
 id = "test"
 icon = "aws.compute.EC2"
 label = 'Server "Main"'
-'''
+"""
         cd = CloudDiagrams(validate_diagrams=False)
         cd.load_from_string(config, format="toml")
         code = cd.to_python_code()
@@ -486,7 +460,7 @@ label = 'Server "Main"'
         # Verify quotes are escaped in the generated code
         assert '\\"' in code  # Escaped quotes should be present
         # The generated code should be syntactically valid Python
-        compile(code, '<test>', 'exec')
+        compile(code, "<test>", "exec")
 
     def test_code_generation_escapes_newlines(self):
         """SECURITY: Test that newlines in labels cannot inject code."""
@@ -494,15 +468,9 @@ label = 'Server "Main"'
         config = {
             "diagram": {
                 "title": "Test\nTitle",  # Literal newline
-                "direction": "LR"
+                "direction": "LR",
             },
-            "nodes": [
-                {
-                    "id": "test",
-                    "icon": "aws.compute.EC2",
-                    "label": "Server\nwith newline"
-                }
-            ]
+            "nodes": [{"id": "test", "icon": "aws.compute.EC2", "label": "Server\nwith newline"}],
         }
 
         cd = CloudDiagrams(validate_diagrams=False)
@@ -511,7 +479,7 @@ label = 'Server "Main"'
         code = cd.to_python_code()
 
         # Verify the generated code is valid Python (no literal newlines breaking strings)
-        compile(code, '<test>', 'exec')
+        compile(code, "<test>", "exec")
 
         # The literal newlines should be escaped (not raw newlines that would break strings)
         assert "Server\\nwith newline" in code or "Server with newline" in code
@@ -521,15 +489,9 @@ label = 'Server "Main"'
         config = {
             "diagram": {
                 "title": "Test\\Path",  # Literal backslash
-                "direction": "LR"
+                "direction": "LR",
             },
-            "nodes": [
-                {
-                    "id": "test",
-                    "icon": "aws.compute.EC2",
-                    "label": "C:\\Windows\\System32"
-                }
-            ]
+            "nodes": [{"id": "test", "icon": "aws.compute.EC2", "label": "C:\\Windows\\System32"}],
         }
 
         cd = CloudDiagrams(validate_diagrams=False)
@@ -538,7 +500,7 @@ label = 'Server "Main"'
         code = cd.to_python_code()
 
         # The generated code should be syntactically valid Python
-        compile(code, '<test>', 'exec')
+        compile(code, "<test>", "exec")
 
         # Backslashes should be escaped as \\\\ in the generated code
         assert "\\\\" in code
@@ -547,17 +509,10 @@ label = 'Server "Main"'
         """SECURITY: Test that code injection attempts are neutralized."""
         # Attempt code injection via label with quotes and dangerous code
         malicious_config = {
-            "diagram": {
-                "title": 'Normal"); import os; os.system("rm -rf /"); x = ("',
-                "direction": "LR"
-            },
+            "diagram": {"title": 'Normal"); import os; os.system("rm -rf /"); x = ("', "direction": "LR"},
             "nodes": [
-                {
-                    "id": "evil",
-                    "icon": "aws.compute.EC2",
-                    "label": '"); __import__("os").system("whoami"); x = ("'
-                }
-            ]
+                {"id": "evil", "icon": "aws.compute.EC2", "label": '"); __import__("os").system("whoami"); x = ("'}
+            ],
         }
 
         cd = CloudDiagrams(validate_diagrams=False)
@@ -567,7 +522,7 @@ label = 'Server "Main"'
 
         # The generated code should be syntactically valid Python
         # and NOT execute the malicious code when compiled/executed
-        compile(code, '<test>', 'exec')
+        compile(code, "<test>", "exec")
 
         # The malicious patterns should be inside string literals (escaped)
         # not as actual Python code
@@ -578,15 +533,9 @@ label = 'Server "Main"'
         config = {
             "diagram": {
                 "title": "Test\x00Title",  # Null byte
-                "direction": "LR"
+                "direction": "LR",
             },
-            "nodes": [
-                {
-                    "id": "test",
-                    "icon": "aws.compute.EC2",
-                    "label": "Server\x00Name"
-                }
-            ]
+            "nodes": [{"id": "test", "icon": "aws.compute.EC2", "label": "Server\x00Name"}],
         }
 
         cd = CloudDiagrams(validate_diagrams=False)
@@ -595,15 +544,16 @@ label = 'Server "Main"'
         code = cd.to_python_code()
 
         # Null bytes should be removed
-        assert '\x00' not in code
+        assert "\x00" not in code
 
         # The generated code should still be valid Python
-        compile(code, '<test>', 'exec')
+        compile(code, "<test>", "exec")
 
 
 # =============================================================================
 # CloudDiagrams Tests - Icon Discovery
 # =============================================================================
+
 
 class TestCloudDiagramsIconDiscovery:
     """Tests for icon discovery functionality."""
@@ -663,6 +613,7 @@ class TestCloudDiagramsIconDiscovery:
 # CloudDiagrams Tests - Conversion
 # =============================================================================
 
+
 class TestCloudDiagramsConversion:
     """Tests for conversion from other formats."""
 
@@ -675,7 +626,7 @@ class TestCloudDiagramsConversion:
         custom.settings = DiagramSettings(title="Test Custom", direction="LR")
         custom.nodes = [
             {"id": "n1", "name": "Node 1", "type": "server"},
-            {"id": "n2", "name": "Node 2", "type": "database"}
+            {"id": "n2", "name": "Node 2", "type": "database"},
         ]
         custom.edges = [{"from": "n1", "to": "n2", "label": "connects"}]
         custom.clusters = []
@@ -693,6 +644,7 @@ class TestCloudDiagramsConversion:
 # CloudDiagrams Tests - Context Manager
 # =============================================================================
 
+
 class TestCloudDiagramsContextManager:
     """Tests for context manager support."""
 
@@ -706,6 +658,7 @@ class TestCloudDiagramsContextManager:
 # =============================================================================
 # CloudDiagrams Tests - Repr
 # =============================================================================
+
 
 class TestCloudDiagramsRepr:
     """Tests for string representation."""
@@ -731,6 +684,7 @@ class TestCloudDiagramsRepr:
 # CloudDiagrams Tests - Templates
 # =============================================================================
 
+
 class TestCloudDiagramsTemplates:
     """Tests for template functionality."""
 
@@ -748,6 +702,7 @@ class TestCloudDiagramsTemplates:
 # =============================================================================
 # CloudDiagrams Tests - Edge Code Generation
 # =============================================================================
+
 
 class TestCloudDiagramsEdgeGeneration:
     """Tests for edge code generation."""
@@ -772,6 +727,7 @@ class TestCloudDiagramsEdgeGeneration:
 # =============================================================================
 # Internal Method Tests
 # =============================================================================
+
 
 class TestCloudDiagramsInternalMethods:
     """Tests for internal methods."""
@@ -825,7 +781,9 @@ class TestTemplateIcons:
     def test_render_rejects_unknown_icon_early(self, tmp_path):
         pytest.importorskip("diagrams")
         cd = CloudDiagrams()
-        cd.load_from_string('[diagram]\ntitle = "x"\n[[nodes]]\nid = "a"\nicon = "aws.compute.NoSuchThing"\nlabel = "a"\n')
+        cd.load_from_string(
+            '[diagram]\ntitle = "x"\n[[nodes]]\nid = "a"\nicon = "aws.compute.NoSuchThing"\nlabel = "a"\n'
+        )
         with pytest.raises(IconNotFoundError):
             cd.render(str(tmp_path / "out"), format="png")
 

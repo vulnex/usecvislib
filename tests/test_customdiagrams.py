@@ -14,25 +14,23 @@
 """Unit tests for the Custom Diagrams module."""
 
 import json
-import pytest
-import tempfile
 import os
+import tempfile
 from pathlib import Path
 
+import pytest
+
 from usecvislib.customdiagrams import (
-    CustomDiagrams,
     CustomDiagramError,
+    CustomDiagrams,
     DiagramSettings,
     VisualizationResult,
 )
 from usecvislib.schema import (
     SchemaValidator,
-    NodeTypeSchema,
-    EdgeTypeSchema,
 )
 from usecvislib.shapes import ShapeRegistry
-from usecvislib.utils import ValidationError
-
+from usecvislib.utils import FileError, ValidationError
 
 # Sample configuration for tests
 SAMPLE_CONFIG = {
@@ -217,14 +215,8 @@ class TestCustomDiagrams:
     def test_validate_invalid_node_type(self, cd):
         """Test validation with invalid node type."""
         config = {
-            "schema": {
-                "nodes": {
-                    "server": {"shape": "server", "required_fields": ["name"]}
-                }
-            },
-            "nodes": [
-                {"id": "n1", "type": "invalid_type", "name": "Node 1"}
-            ],
+            "schema": {"nodes": {"server": {"shape": "server", "required_fields": ["name"]}}},
+            "nodes": [{"id": "n1", "type": "invalid_type", "name": "Node 1"}],
             "edges": [],
         }
         cd.load_from_string(json.dumps(config), "json")
@@ -235,11 +227,7 @@ class TestCustomDiagrams:
     def test_validate_missing_required_field(self, cd):
         """Test validation with missing required field."""
         config = {
-            "schema": {
-                "nodes": {
-                    "server": {"shape": "server", "required_fields": ["name", "ip"]}
-                }
-            },
+            "schema": {"nodes": {"server": {"shape": "server", "required_fields": ["name", "ip"]}}},
             "nodes": [
                 {"id": "n1", "type": "server", "name": "Server 1"}  # Missing ip
             ],
@@ -253,9 +241,7 @@ class TestCustomDiagrams:
     def test_validate_invalid_edge_reference(self, cd):
         """Test validation with edge referencing non-existent node."""
         config = {
-            "schema": {
-                "nodes": {"server": {"shape": "server", "required_fields": ["name"]}}
-            },
+            "schema": {"nodes": {"server": {"shape": "server", "required_fields": ["name"]}}},
             "nodes": [{"id": "n1", "type": "server", "name": "Server 1"}],
             "edges": [{"from": "n1", "to": "nonexistent", "type": "connection"}],
         }
@@ -362,12 +348,8 @@ class TestCustomDiagramsClusters:
         config = {
             "diagram": {"title": "Cluster Test"},
             "schema": {
-                "nodes": {
-                    "server": {"shape": "server", "required_fields": ["name"]}
-                },
-                "edges": {
-                    "connection": {"style": "solid", "color": "#333"}
-                },
+                "nodes": {"server": {"shape": "server", "required_fields": ["name"]}},
+                "edges": {"connection": {"style": "solid", "color": "#333"}},
             },
             "nodes": [
                 {"id": "web1", "type": "server", "name": "Web 1"},
@@ -411,7 +393,7 @@ class TestCustomDiagramsClusters:
         }
         cd = CustomDiagrams()
         cd.load_from_string(json.dumps(config), "json")
-        report = cd.validate(raise_on_error=False)
+        cd.validate(raise_on_error=False)
         # Cluster validation happens but doesn't fail the whole validation
         # The warning about unknown node is added
 
@@ -546,7 +528,7 @@ class TestFileLoading:
     def test_load_nonexistent_file(self):
         """Test loading non-existent file."""
         cd = CustomDiagrams()
-        with pytest.raises(Exception):  # FileError
+        with pytest.raises(FileError):
             cd.load("/nonexistent/path/file.json")
 
 
@@ -555,9 +537,8 @@ class TestStylePresets:
 
     @staticmethod
     def _config_presets():
-        from usecvislib.utils import tomllib  # tomli on Python 3.10
-
         from usecvislib import customdiagrams
+        from usecvislib.utils import tomllib  # tomli on Python 3.10
 
         path = Path(customdiagrams.__file__).parent / "models" / CustomDiagrams.STYLE_FILE
         with open(path, "rb") as f:
@@ -634,7 +615,13 @@ class TestIconNodes:
     def test_icon_nodes_keep_icon_and_label(self):
         # process_node_image cleared the node data, so icon nodes lost both
         # the image and the templated label.
-        path = Path(__file__).parent.parent / "templates" / "custom-diagrams" / "software" / "deployment-diagram_icons.toml"
+        path = (
+            Path(__file__).parent.parent
+            / "templates"
+            / "custom-diagrams"
+            / "software"
+            / "deployment-diagram_icons.toml"
+        )
         cd = CustomDiagrams()
         cd.load(path)
         source = cd.get_dot_source()

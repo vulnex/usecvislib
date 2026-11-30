@@ -300,8 +300,14 @@ def test_svg_engine_kept_endpoint_without_group(tmp_path):
     path = tmp_path / "ad.json"
     path.write_text(json.dumps(data), encoding="utf-8")
     pg = PrivilegeGradient(
-        str(path), str(tmp_path / "o"), format="svg", render_engine="svg", styleid="sv_default",
-        group_by="role", collapse=True, keep="inversions",
+        str(path),
+        str(tmp_path / "o"),
+        format="svg",
+        render_engine="svg",
+        styleid="sv_default",
+        group_by="role",
+        collapse=True,
+        keep="inversions",
     )
     pg.build()
     svg = (tmp_path / "o.svg").read_text(encoding="utf-8")

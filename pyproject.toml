@@ -51,7 +51,7 @@ dev = [
     "pytest-asyncio>=0.23",
     "httpx>=0.27",  # required by starlette/FastAPI TestClient in tests/test_api_*
     "jsonschema>=4.0",  # validates the interactive model against its schema in tests
-    "ruff>=0.4.0",
+    "ruff==0.17.6",  # same as CI (.github/workflows/ci.yml lint job)
 ]
 
 [project.urls]
@@ -99,7 +99,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**/*.py" = ["S101", "S105", "S106", "S314", "T20"]  # S314: tests parse locally generated SVG
+"tests/**/*.py" = ["S101", "S105", "S106", "S108", "S311", "S314", "T20"]  # S108: path strings, no temp files; S311: random test data; S314: tests parse locally generated SVG
 "src/usecvislib/usecvis.py" = ["T201"]  # CLI entry point: print() is the intended output channel
 "scripts/*.py" = ["T201"]  # developer scripts report progress with print()
 

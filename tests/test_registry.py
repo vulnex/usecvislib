@@ -17,9 +17,9 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
-from usecvislib import registry, svgengine  # noqa: E402
-from usecvislib.base import VisualizationBase  # noqa: E402
-from usecvislib.batch import BatchProcessor  # noqa: E402
+from usecvislib import registry, svgengine
+from usecvislib.base import VisualizationBase
+from usecvislib.batch import BatchProcessor
 
 
 def test_modes_are_contiguous_and_unique():

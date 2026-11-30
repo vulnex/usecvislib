@@ -18,10 +18,11 @@ import sys
 
 import pytest
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'api'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "api"))
 os.environ["USECVISLIB_AUTH_ENABLED"] = "false"
 
 from fastapi.testclient import TestClient
+
 from api.main import app
 
 client = TestClient(app)
@@ -62,8 +63,8 @@ def _upload(content, filename="cloud.toml"):
 # Providers / Icons / Templates (GET endpoints)
 # =============================================================================
 
-class TestCloudProviders:
 
+class TestCloudProviders:
     def test_list_providers(self):
         response = client.get("/cloud/providers")
         assert response.status_code == 200
@@ -73,7 +74,6 @@ class TestCloudProviders:
 
 
 class TestCloudIcons:
-
     def test_list_icons(self):
         response = client.get("/cloud/icons?provider=aws")
         # 503 if diagrams library not installed, 200 otherwise
@@ -85,7 +85,6 @@ class TestCloudIcons:
 
 
 class TestCloudTemplates:
-
     def test_list_templates(self):
         response = client.get("/cloud/templates")
         assert response.status_code == 200
@@ -123,8 +122,8 @@ class TestCloudTemplates:
 # Analyze
 # =============================================================================
 
-class TestAnalyzeCloud:
 
+class TestAnalyzeCloud:
     def test_analyze_returns_stats(self):
         response = client.post(
             "/analyze/cloud",
@@ -146,8 +145,8 @@ class TestAnalyzeCloud:
 # Visualize
 # =============================================================================
 
-class TestVisualizeCloud:
 
+class TestVisualizeCloud:
     def test_visualize_cloud(self):
         response = client.post(
             "/visualize/cloud",
@@ -168,8 +167,8 @@ class TestVisualizeCloud:
 # Generate Code
 # =============================================================================
 
-class TestGenerateCloudCode:
 
+class TestGenerateCloudCode:
     def test_generate_code(self):
         response = client.post(
             "/cloud/generate-code",

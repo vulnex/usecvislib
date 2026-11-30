@@ -9,27 +9,25 @@
 
 """Tests for MermaidDiagrams module."""
 
-import pytest
-import tempfile
 from pathlib import Path
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
+
+import pytest
 
 from usecvislib.mermaiddiagrams import (
-    MermaidDiagrams,
     MermaidConfig,
-    MermaidResult,
+    MermaidDiagrams,
     MermaidError,
-    MermaidCLINotFoundError,
-    MermaidSyntaxError,
-    _sanitize_mermaid_id,
+    MermaidResult,
     _escape_mermaid_label,
+    _sanitize_mermaid_id,
 )
 from usecvislib.utils import ValidationError
-
 
 # =============================================================================
 # Fixtures
 # =============================================================================
+
 
 @pytest.fixture
 def sample_flowchart():
@@ -89,6 +87,7 @@ def temp_toml_file(sample_toml_config, tmp_path):
 # MermaidConfig Tests
 # =============================================================================
 
+
 class TestMermaidConfig:
     """Tests for MermaidConfig dataclass."""
 
@@ -104,13 +103,7 @@ class TestMermaidConfig:
 
     def test_from_dict_with_mermaid_key(self):
         """Test creating config from dict with 'mermaid' key."""
-        data = {
-            "mermaid": {
-                "title": "Test",
-                "theme": "dark",
-                "source": "flowchart TD\n    A-->B"
-            }
-        }
+        data = {"mermaid": {"title": "Test", "theme": "dark", "source": "flowchart TD\n    A-->B"}}
         config = MermaidConfig.from_dict(data)
         assert config.title == "Test"
         assert config.theme == "dark"
@@ -118,11 +111,7 @@ class TestMermaidConfig:
 
     def test_from_dict_without_mermaid_key(self):
         """Test creating config from dict without 'mermaid' key."""
-        data = {
-            "title": "Direct",
-            "theme": "forest",
-            "width": 1200
-        }
+        data = {"title": "Direct", "theme": "forest", "width": 1200}
         config = MermaidConfig.from_dict(data)
         assert config.title == "Direct"
         assert config.theme == "forest"
@@ -133,17 +122,13 @@ class TestMermaidConfig:
 # MermaidResult Tests
 # =============================================================================
 
+
 class TestMermaidResult:
     """Tests for MermaidResult dataclass."""
 
     def test_to_dict(self):
         """Test converting result to dictionary."""
-        result = MermaidResult(
-            output_path="/path/to/file.png",
-            format="png",
-            stats={"lines": 10},
-            success=True
-        )
+        result = MermaidResult(output_path="/path/to/file.png", format="png", stats={"lines": 10}, success=True)
         d = result.to_dict()
         assert d["output_path"] == "/path/to/file.png"
         assert d["format"] == "png"
@@ -154,6 +139,7 @@ class TestMermaidResult:
 # =============================================================================
 # MermaidDiagrams Tests - Initialization
 # =============================================================================
+
 
 class TestMermaidDiagramsInit:
     """Tests for MermaidDiagrams initialization."""
@@ -174,6 +160,7 @@ class TestMermaidDiagramsInit:
 # =============================================================================
 # MermaidDiagrams Tests - Loading
 # =============================================================================
+
 
 class TestMermaidDiagramsLoading:
     """Tests for loading Mermaid content."""
@@ -244,24 +231,28 @@ class TestMermaidDiagramsLoading:
 # MermaidDiagrams Tests - Type Detection
 # =============================================================================
 
+
 class TestMermaidDiagramsTypeDetection:
     """Tests for diagram type detection."""
 
-    @pytest.mark.parametrize("source,expected_type", [
-        ("flowchart TD\n    A-->B", "flowchart"),
-        ("flowchart LR\n    A-->B", "flowchart"),
-        ("graph TD\n    A-->B", "graph"),  # graph is detected as-is, not normalized to flowchart
-        ("sequenceDiagram\n    A->>B: msg", "sequenceDiagram"),
-        ("classDiagram\n    class A", "classDiagram"),
-        ("stateDiagram-v2\n    [*] --> S1", "stateDiagram"),  # version suffix stripped
-        ("erDiagram\n    A ||--o{ B : has", "erDiagram"),
-        ("gantt\n    title Test", "gantt"),
-        ("pie\n    title Test", "pie"),
-        ("mindmap\n    root((Test))", "mindmap"),
-        ("timeline\n    title Test", "timeline"),
-        ("gitGraph\n    commit", "gitGraph"),
-        ("unknown content", "unknown"),
-    ])
+    @pytest.mark.parametrize(
+        "source,expected_type",
+        [
+            ("flowchart TD\n    A-->B", "flowchart"),
+            ("flowchart LR\n    A-->B", "flowchart"),
+            ("graph TD\n    A-->B", "graph"),  # graph is detected as-is, not normalized to flowchart
+            ("sequenceDiagram\n    A->>B: msg", "sequenceDiagram"),
+            ("classDiagram\n    class A", "classDiagram"),
+            ("stateDiagram-v2\n    [*] --> S1", "stateDiagram"),  # version suffix stripped
+            ("erDiagram\n    A ||--o{ B : has", "erDiagram"),
+            ("gantt\n    title Test", "gantt"),
+            ("pie\n    title Test", "pie"),
+            ("mindmap\n    root((Test))", "mindmap"),
+            ("timeline\n    title Test", "timeline"),
+            ("gitGraph\n    commit", "gitGraph"),
+            ("unknown content", "unknown"),
+        ],
+    )
     def test_detect_diagram_type(self, source, expected_type):
         """Test detection of various diagram types."""
         md = MermaidDiagrams(validate_cli=False)
@@ -272,6 +263,7 @@ class TestMermaidDiagramsTypeDetection:
 # =============================================================================
 # MermaidDiagrams Tests - Statistics
 # =============================================================================
+
 
 class TestMermaidDiagramsStats:
     """Tests for statistics collection."""
@@ -293,6 +285,7 @@ class TestMermaidDiagramsStats:
 # =============================================================================
 # MermaidDiagrams Tests - Export
 # =============================================================================
+
 
 class TestMermaidDiagramsExport:
     """Tests for export functionality."""
@@ -338,6 +331,7 @@ class TestMermaidDiagramsExport:
 # MermaidDiagrams Tests - Conversion
 # =============================================================================
 
+
 class TestMermaidDiagramsConversion:
     """Tests for conversion methods."""
 
@@ -363,31 +357,38 @@ class TestMermaidDiagramsConversion:
 # Helper Function Tests
 # =============================================================================
 
+
 class TestHelperFunctions:
     """Tests for helper functions."""
 
-    @pytest.mark.parametrize("input_id,expected", [
-        ("node1", "node1"),
-        ("node-with-dash", "node_with_dash"),
-        ("node with space", "node_with_space"),
-        ("123start", "n_123start"),
-        ("special@#$chars", "specialchars"),
-        ("", "node"),
-        (None, "node"),
-    ])
+    @pytest.mark.parametrize(
+        "input_id,expected",
+        [
+            ("node1", "node1"),
+            ("node-with-dash", "node_with_dash"),
+            ("node with space", "node_with_space"),
+            ("123start", "n_123start"),
+            ("special@#$chars", "specialchars"),
+            ("", "node"),
+            (None, "node"),
+        ],
+    )
     def test_sanitize_mermaid_id(self, input_id, expected):
         """Test ID sanitization."""
         result = _sanitize_mermaid_id(input_id)
         assert result == expected
 
-    @pytest.mark.parametrize("input_label,expected_contains", [
-        ("normal label", "normal label"),
-        ("label with \"quotes\"", "label with 'quotes'"),
-        ("label with [brackets]", "label with (brackets)"),
-        ("label with {braces}", "label with (braces)"),
-        ("label with <angle>", "label with ltanglegt"),
-        ("line1\nline2", "line1 line2"),
-    ])
+    @pytest.mark.parametrize(
+        "input_label,expected_contains",
+        [
+            ("normal label", "normal label"),
+            ('label with "quotes"', "label with 'quotes'"),
+            ("label with [brackets]", "label with (brackets)"),
+            ("label with {braces}", "label with (braces)"),
+            ("label with <angle>", "label with ltanglegt"),
+            ("line1\nline2", "line1 line2"),
+        ],
+    )
     def test_escape_mermaid_label(self, input_label, expected_contains):
         """Test label escaping."""
         result = _escape_mermaid_label(input_label)
@@ -405,6 +406,7 @@ class TestHelperFunctions:
 # MermaidDiagrams Tests - Context Manager
 # =============================================================================
 
+
 class TestMermaidDiagramsContextManager:
     """Tests for context manager support."""
 
@@ -418,6 +420,7 @@ class TestMermaidDiagramsContextManager:
 # =============================================================================
 # MermaidDiagrams Tests - Repr
 # =============================================================================
+
 
 class TestMermaidDiagramsRepr:
     """Tests for string representation."""
@@ -441,6 +444,7 @@ class TestMermaidDiagramsRepr:
 # MermaidDiagrams Tests - Templates
 # =============================================================================
 
+
 class TestMermaidDiagramsTemplates:
     """Tests for template functionality."""
 
@@ -460,10 +464,11 @@ class TestMermaidDiagramsTemplates:
 # MermaidDiagrams Tests - Validation (requires mmdc)
 # =============================================================================
 
+
 class TestMermaidDiagramsValidation:
     """Tests for validation (mocked)."""
 
-    @patch('subprocess.run')
+    @patch("subprocess.run")
     def test_validate_success(self, mock_run, sample_flowchart):
         """Test successful validation."""
         mock_run.return_value = MagicMock(returncode=0, stdout="", stderr="")
@@ -475,14 +480,10 @@ class TestMermaidDiagramsValidation:
         errors = md.validate()
         assert errors == []
 
-    @patch('subprocess.run')
+    @patch("subprocess.run")
     def test_validate_failure(self, mock_run, sample_flowchart):
         """Test failed validation."""
-        mock_run.return_value = MagicMock(
-            returncode=1,
-            stdout="",
-            stderr="Parse error"
-        )
+        mock_run.return_value = MagicMock(returncode=1, stdout="", stderr="Parse error")
 
         md = MermaidDiagrams(validate_cli=False)
         md._cli_validated = True
