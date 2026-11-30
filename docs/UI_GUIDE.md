@@ -70,7 +70,8 @@ Click the "Tools" button to access utility features:
 | **Format Converter** | Refresh | Convert between TOML, JSON, YAML, and Mermaid |
 | **Batch Processing** | Package | Process multiple files at once |
 | **Data Export** | Upload | Export data to JSON, CSV, YAML, Markdown, or Mermaid |
-| **File Compare** | Split | Compare two configuration files |
+| **File Compare** | Split | Compare two configuration files; drift pictures for attack graphs and privilege gradients |
+| **Engagement** | Compass | The pictures of one assessment, linked, in one view |
 
 ---
 
@@ -249,6 +250,31 @@ Compare two configuration files to track changes.
 - Summary statistics
 - Downloadable Markdown report
 
+**Drift picture:** for two attack graphs or two privilege gradients, File
+Compare also draws what changed as an interactive picture. Added, removed and
+modified elements are marked, and a **change** filter picks them out. Tick
+**Only changes and their neighbours** to hide the rest. **Export HTML** saves
+the drift picture as an offline page. See
+[Drift pictures](INTERACTIVE_GUIDE.md#drift-pictures).
+
+### Engagement
+
+Show the pictures of one assessment together, linked.
+
+**Usage:**
+1. Choose the engagement manifest and the config files it names, together
+   (drag and drop or click to browse). Example:
+   `templates/engagements/log4shell_response`.
+2. Each picture gets its own tab, with the full interactive view.
+3. Click an element: its details list **Also in: <picture> · <element>** for
+   the same CVE, CWE, MITRE ATT&CK or ATLAS id, or the same name, in another
+   picture. A click opens that picture on it.
+4. **Export HTML** saves the whole engagement as one offline page with the
+   same tabs and links.
+
+See [Engagements](INTERACTIVE_GUIDE.md#engagements-several-pictures-linked)
+for the manifest format.
+
 ---
 
 ## Panel Components
@@ -307,11 +333,24 @@ what **Download** saves):
 - **Search** (`/`, Enter steps through matches), **Filters** (kind, severity,
   group and module dimensions such as zone, coverage, lane, STRIDE).
 - **Neighbours** / **2 hops** from the details panel.
+- **Reachability**: **Reaches →** shows everything a node leads to, **←
+  Reached from** everything that leads to it, with hop counts.
 - **Overlays**: STRIDE, coverage, impact, critical nodes, inversions, cycles,
   cross-layer chains, timeline response metrics.
-- **Attack paths** (Attack Graphs): precomputed pairs, or any pair via the API.
+- **Attack paths** (Attack Graphs): pick a source and a target under
+  **Paths**; paths are searched in the browser and follow a what-if scenario.
+- **What-if**: in the details panel, **Mark patched** (attack-graph
+  vulnerabilities and exploits), **Block** (connections), **Remove influence**
+  (privilege gradients) or **Mitigate** (each threat of a threat model). A
+  scenario bar shows the effect before → after: attack paths, targets still
+  reachable, inversions left, open threats. **Undo** or **Reset** takes changes
+  back. In an exported page, `#whatif=` links restore a scenario. See
+  [What-if scenarios](INTERACTIVE_GUIDE.md#what-if-scenarios).
 - **Folding** (Attack Trees): fold to a depth, collapse / expand a node.
 - **Export HTML** / **minimal**: download the interactive page.
+- **Report ▾**: export the page as a report, with the picture's findings, a
+  title, a classification banner, a footer, a logo, and field labels to leave
+  out (e.g. `IP, Owner`). See [Reports](INTERACTIVE_GUIDE.md#reports).
 - **Keyboard**: arrow keys move between nodes, Enter selects, Esc clears.
 
 A Graphviz preview shows a tip pointing to the SVG engine. Full

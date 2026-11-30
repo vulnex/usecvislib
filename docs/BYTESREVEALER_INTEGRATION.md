@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-06
 **In reply to:** the BytesRevealer integration's feature request list (2026-10-06), kept in the BytesRevealer repository as `devnotes/usecvislib-feature-requests.md`
-**USecVisLib version:** 0.6.0 (`ce04188` and earlier)
+**USecVisLib version:** 0.6.0 (`ce04188` and earlier); released 2026-10-29, use 0.6.1 or later
 
 ## Status
 
@@ -26,7 +26,7 @@ Every bug and gap you reported was confirmed against the code. Thanks for the pr
 
 ## Availability
 
-The changes are committed in USecVisLib 0.6.0 but **not pushed or released yet**. They reach you when 0.6.0 is published. Until then, you can test against a local checkout by building the API Docker image from it.
+The changes shipped in USecVisLib 0.6.0, released on 2026-10-29. Use 0.6.1 or later: it fixes pip installs of 0.6.0, which lacked the custom-diagram shape gallery.
 
 Unchanged: 50 MB upload limit, 10 visualize requests per minute, 120 s visualize timeout.
 
