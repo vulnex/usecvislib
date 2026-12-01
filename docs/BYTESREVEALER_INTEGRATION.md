@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-06
 **In reply to:** the BytesRevealer integration's feature request list (2026-10-06), kept in the BytesRevealer repository as `devnotes/usecvislib-feature-requests.md`
-**USecVisLib version:** 0.6.0 (`ce04188` and earlier); released 2026-10-29, use 0.6.1 or later
+**USecVisLib version:** 0.6.0, released 2026-10-29; use 0.6.1 or later
 
 ## Status
 
