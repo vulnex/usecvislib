@@ -220,6 +220,19 @@ DEFAULTS: dict[str, Any] = {
         "empty_fill": "#f1f5f9",
         "empty_border": "#cbd5e1",
     },
+    # Section map: row geometry, the entropy bar's track and muted text
+    # (band colors come from the input)
+    "sectionmap": {
+        "row_height": 24,
+        "bar_width": 300,
+        "name_width": 220,
+        "track": "#e5e7eb",
+        "muted": "#9ca3af",
+        "header_text": "#6b7280",
+        "ok": "#15803d",
+        "warn": "#b45309",
+        "bad": "#b91c1c",
+    },
     # Incident Timeline (mode 10): time-chart lane/phase/axis colors (severity
     # marker colors are fixed in the module, not themed).
     "timeline": {

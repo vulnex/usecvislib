@@ -44,7 +44,8 @@ const OVERLAY_TITLES = {
   inversions: 'Inversions',
   cycles: 'Cycles',
   chains: 'Cross-layer chains',
-  state: 'States'
+  state: 'States',
+  band: 'Entropy bands'
 }
 const NOT_OVERLAYS = new Set(['attack_paths', 'metrics', 'implied', 'entries', 'requires', 'threats', 'facet_labels', 'worst_state'])
 
@@ -1020,7 +1021,11 @@ export function attach(svg, model, options = {}) {
     overlays() {
       if (!usable || !usable.views) return []
       return Object.entries(usable.views)
-        .filter(([name, data]) => !NOT_OVERLAYS.has(name) && data && (Array.isArray(data) ? data.length : Object.keys(data).length))
+        .filter(
+          ([name, data]) =>
+            // a plain value (a name, a number) is model data, never an overlay
+            !NOT_OVERLAYS.has(name) && data && typeof data === 'object' && (Array.isArray(data) ? data.length : Object.keys(data).length)
+        )
         .map(([name, data]) => ({
           name,
           title: OVERLAY_TITLES[name] || name,

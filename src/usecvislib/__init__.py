@@ -82,6 +82,7 @@ from .builders import (
     KillChainBuilder,
     MatrixBuilder,
     PrivilegeGradientBuilder,
+    SectionMapBuilder,
     ThreatModelBuilder,
     TimelineBuilder,
     TrendBuilder,
@@ -225,6 +226,7 @@ from .results import (
     ValidationIssue,
     ValidationResult,
 )
+from .sectionmap import EntropyBand, SectionMap, SectionMapError
 from .settings import (
     DisplaySettings,
     get_cvss_display_settings,
@@ -342,6 +344,7 @@ __all__ = [
     # Settings
     "DisplaySettings",
     "ElementType",
+    "EntropyBand",
     # Export utilities
     "ExportMixin",
     "Exporter",
@@ -394,6 +397,9 @@ __all__ = [
     "STRIDECategory",
     "STRIDEResult",
     "STRIDEThreat",
+    "SectionMap",
+    "SectionMapBuilder",
+    "SectionMapError",
     "SecurityError",
     "SeriesDiffResult",
     # Result Classes

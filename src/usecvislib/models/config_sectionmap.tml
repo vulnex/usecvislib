@@ -1,0 +1,64 @@
+#
+# VULNEX -Universal Security Visualization Library-
+#
+# File: config_sectionmap.tml
+# Author: Simon Roses Femerling
+# Created: 2026-12-01
+# Last Modified: 2026-12-01
+# Version: 0.7.0
+# License: Apache-2.0
+# Copyright (c) 2026 VULNEX. All rights reserved.
+# https://www.vulnex.com
+#
+# Section map (sections and entropy): SVG-engine presets only. Band colors
+# come from the input's bands; these presets set the page, text and track.
+
+# SVG Default - clean light board
+[sv_default]
+meta = {engine = "svg"}
+title = {show = true, size = 15}
+page = {background = "#f8fafc", padding = 32, text = "#111827"}
+font = {family = "Helvetica Neue, Helvetica, Arial, sans-serif", size = 12, root_size = 16}
+legend = {show = true}
+effects = {shadow = false, shadow_blur = 0, hover_glow = true}
+sectionmap = {row_height = 24, bar_width = 300, name_width = 220, track = "#e5e7eb", muted = "#9ca3af", header_text = "#6b7280", ok = "#15803d", warn = "#b45309", bad = "#b91c1c"}
+
+# SVG Dark - slate night-ops board
+[sv_dark]
+meta = {engine = "svg"}
+title = {show = true, size = 15}
+page = {background = "#0f172a", padding = 32, text = "#e2e8f0"}
+font = {family = "Helvetica Neue, Helvetica, Arial, sans-serif", size = 12, root_size = 16}
+legend = {show = true}
+effects = {shadow = false, shadow_blur = 0, hover_glow = true}
+sectionmap = {row_height = 24, bar_width = 300, name_width = 220, track = "#1e293b", muted = "#64748b", header_text = "#94a3b8", ok = "#4ade80", warn = "#fbbf24", bad = "#f87171"}
+
+# SVG Print - high-contrast for report export
+[sv_print]
+meta = {engine = "svg"}
+title = {show = true, size = 16}
+page = {background = "#ffffff", padding = 32, text = "#111827"}
+font = {family = "Helvetica Neue, Helvetica, Arial, sans-serif", size = 12, root_size = 16}
+legend = {show = true}
+effects = {shadow = false, shadow_blur = 0, hover_glow = false}
+sectionmap = {row_height = 24, bar_width = 320, name_width = 220, track = "#e5e7eb", muted = "#6b7280", header_text = "#374151", ok = "#166534", warn = "#92400e", bad = "#991b1b"}
+
+# SVG Corporate - professional blue-on-white for stakeholders
+[sv_corporate]
+meta = {engine = "svg"}
+title = {show = true, size = 15}
+page = {background = "#ffffff", padding = 36, text = "#16324f"}
+font = {family = "Calibri, Carlito, Segoe UI, Arial, sans-serif", size = 12, root_size = 16}
+legend = {show = true}
+effects = {shadow = false, shadow_blur = 0, hover_glow = false}
+sectionmap = {row_height = 24, bar_width = 300, name_width = 220, track = "#dbe4ee", muted = "#6b7b8c", header_text = "#3d5a80", ok = "#15803d", warn = "#b45309", bad = "#b91c1c"}
+
+# SVG Minimal - flat, compact rows
+[sv_minimal]
+meta = {engine = "svg"}
+title = {show = true, size = 14}
+page = {background = "#ffffff", padding = 28, text = "#475569"}
+font = {family = "Helvetica Neue, Helvetica, Arial, sans-serif", size = 11, root_size = 15}
+legend = {show = true}
+effects = {shadow = false, shadow_blur = 0, hover_glow = true}
+sectionmap = {row_height = 20, bar_width = 260, name_width = 200, track = "#f1f5f9", muted = "#94a3b8", header_text = "#94a3b8", ok = "#15803d", warn = "#b45309", bad = "#b91c1c"}

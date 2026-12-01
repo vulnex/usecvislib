@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-o63yK3l69/gYIRdzXX22xehjdPbauvOaDShEnUCJtmY='; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+JqOnHq4T4mhltV4Nbz2+yD64F6bS/DSuHOd7v4f4L0='; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="generator" content="USecVisLib 0.7.0">
 <title>Insider Threat</title>
 <style>
@@ -275,7 +275,8 @@ const OVERLAY_TITLES = {
   inversions: 'Inversions',
   cycles: 'Cycles',
   chains: 'Cross-layer chains',
-  state: 'States'
+  state: 'States',
+  band: 'Entropy bands'
 }
 const NOT_OVERLAYS = new Set(['attack_paths', 'metrics', 'implied', 'entries', 'requires', 'threats', 'facet_labels', 'worst_state'])
 
@@ -1251,7 +1252,11 @@ export function attach(svg, model, options = {}) {
     overlays() {
       if (!usable || !usable.views) return []
       return Object.entries(usable.views)
-        .filter(([name, data]) => !NOT_OVERLAYS.has(name) && data && (Array.isArray(data) ? data.length : Object.keys(data).length))
+        .filter(
+          ([name, data]) =>
+            // a plain value (a name, a number) is model data, never an overlay
+            !NOT_OVERLAYS.has(name) && data && typeof data === 'object' && (Array.isArray(data) ? data.length : Object.keys(data).length)
+        )
         .map(([name, data]) => ({
           name,
           title: OVERLAY_TITLES[name] || name,

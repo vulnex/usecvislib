@@ -49,6 +49,7 @@ if TYPE_CHECKING:
     from .killchain import KillChain
     from .matrix import MatrixChart
     from .privilegegradient import PrivilegeGradient
+    from .sectionmap import SectionMap
     from .threatmodeling import ThreatModeling
     from .timeline import IncidentTimeline
     from .trend import TrendChart
@@ -1771,6 +1772,82 @@ class MatrixBuilder:
         from .matrix import MatrixChart
 
         return _from_data(MatrixChart, self._data, outputfile, format=format, styleid=styleid)
+
+
+class SectionMapBuilder:
+    """Builder for section maps (a binary's sections and segments with their entropy).
+
+    Example:
+        >>> b = SectionMapBuilder(verdict="not packed", status="ok")
+        >>> b.add_region(".text", offset=4432, size=852, flags="rx", entropy=5.63, small_sample=True)
+        >>> b.to_section_map("sections", format="svg").build()
+    """
+
+    def __init__(
+        self,
+        title: str = "Sections and entropy",
+        verdict: Optional[str] = None,
+        status: str = "info",
+        max_rows: int = 0,
+        size_format: str = "bytes",
+    ):
+        sections: dict[str, Any] = {"title": title, "max_rows": max_rows, "size_format": size_format}
+        if verdict:
+            sections["verdict"] = {"text": verdict, "status": status}
+        self._data: dict[str, Any] = {"sections": sections, "regions": []}
+
+    def set_bands(self, bands: list[tuple[float, str, str]]) -> SectionMapBuilder:
+        """Entropy bands as (upper bound, label, color), ascending, the last one 8.0."""
+        self._data["bands"] = [list(b) for b in bands]
+        return self
+
+    def set_notes(self, small_sample: Optional[str] = None, too_small: Optional[str] = None) -> SectionMapBuilder:
+        """Footnote wording for small samples and regions too small to measure."""
+        notes = self._data["sections"].setdefault("notes", {})
+        if small_sample:
+            notes["small_sample"] = small_sample
+        if too_small:
+            notes["too_small"] = too_small
+        return self
+
+    def add_region(
+        self,
+        name: str,
+        kind: str = "section",
+        offset: int = 0,
+        size: int = 0,
+        flags: str = "",
+        entropy: Optional[float] = None,
+        small_sample: bool = False,
+        **extra: Any,
+    ) -> SectionMapBuilder:
+        """Add a region; ``extra`` takes ``id``, ``tooltip`` and ``attrs``."""
+        region: dict[str, Any] = {
+            "name": name,
+            "kind": kind,
+            "offset": offset,
+            "size": size,
+            "flags": flags,
+            "entropy": entropy,
+            "small_sample": small_sample,
+        }
+        region.update(extra)
+        self._data["regions"].append(region)
+        return self
+
+    def build(self) -> dict[str, Any]:
+        """Return the section map data as a dictionary."""
+        return self._data.copy()
+
+    def to_json(self, pretty: bool = True) -> str:
+        """Convert to a JSON string."""
+        return json.dumps(self._data, indent=2) if pretty else json.dumps(self._data)
+
+    def to_section_map(self, outputfile: str, format: str = "svg", styleid: str = "") -> SectionMap:
+        """Create a SectionMap instance from the builder data."""
+        from .sectionmap import SectionMap
+
+        return _from_data(SectionMap, self._data, outputfile, format=format, styleid=styleid)
 
 
 class TrendBuilder:

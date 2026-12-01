@@ -60,6 +60,7 @@ from .routers import (
     maestro,
     mermaid,
     privilege_gradient,
+    sectionmap,
     settings,
     threat_models,
     timeline,
@@ -243,6 +244,7 @@ app.include_router(maestro.router)
 app.include_router(killchain.router)
 app.include_router(timeline.router)
 app.include_router(vulntree.router)
+app.include_router(sectionmap.router)
 
 
 # =============================================================================
