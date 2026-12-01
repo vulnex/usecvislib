@@ -208,6 +208,18 @@ DEFAULTS: dict[str, Any] = {
         "nodesep": 0.4,
         "ranksep": 0.7,
     },
+    # Matrix / scorecard (mode 13): cell grid geometry and the empty-cell look
+    # (state colors come from the input, not the theme)
+    "matrix": {
+        "cell_width": 92,
+        "cell_height": 32,
+        "gap": 4,
+        "radius": 4,
+        "row_label_width": 240,
+        "header_text": "#475569",
+        "empty_fill": "#f1f5f9",
+        "empty_border": "#cbd5e1",
+    },
     # Incident Timeline (mode 10): time-chart lane/phase/axis colors (severity
     # marker colors are fixed in the module, not themed).
     "timeline": {

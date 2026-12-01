@@ -65,6 +65,7 @@ MODULES: tuple[ModuleInfo, ...] = (
     ModuleInfo(10, "Incident Timeline", "incident_timeline", "usecvislib.timeline:IncidentTimeline"),
     ModuleInfo(11, "Vulnerability Dependency Tree", "vuln_tree", "usecvislib.vulntree:VulnDependencyTree"),
     ModuleInfo(12, "MAESTRO Agentic Threat Model", "maestro", "usecvislib.maestro:MaestroThreatModel"),
+    ModuleInfo(13, "Matrix / Scorecard", "matrix", "usecvislib.matrix:MatrixChart"),
 )
 
 _BY_MODE = {m.mode: m for m in MODULES}

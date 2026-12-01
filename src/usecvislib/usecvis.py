@@ -146,6 +146,7 @@ _STYLE_CONFIGS = (
     ("Incident Timeline (mode 10)", "timeline"),
     ("Vulnerability Tree (mode 11)", "vulntree"),
     ("MAESTRO Threat Model (mode 12)", "maestro"),
+    ("Matrix / Scorecard (mode 13, SVG engine)", "matrix"),
 )
 
 
@@ -179,6 +180,7 @@ _REQUIRED_SECTIONS = {
     10: ("events",),
     11: ("dependencies",),
     12: ("agents",),
+    13: ("rows",),
 }
 
 
@@ -525,7 +527,9 @@ def _check_options(o: _Options) -> None:
     if not validate_mode(o.mode):
         error_exit(f"Invalid mode: {o.mode}. Must be {_MODE_RANGE}.")
 
-    # Validate render engine
+    # Validate render engine (the matrix chart is drawn by the SVG engine only)
+    if o.mode == 13 and o.render_engine == "graphviz":
+        o.render_engine = "svg"
     if o.render_engine not in ("graphviz", "svg"):
         error_exit(f"Invalid render engine: {o.render_engine}. Must be graphviz or svg.")
     if o.render_engine == "svg":
@@ -1006,6 +1010,26 @@ def _maestro(o: _Options) -> None:
             print(f"  - {w}")
 
 
+def _matrix(o: _Options) -> None:
+    """Mode 13: matrix / scorecard chart (always drawn by the SVG engine)."""
+    from . import matrix
+
+    mx = matrix.MatrixChart(o.inputfile, o.outputfile, o.format, o.styleid)
+    mx.build()
+    print(f"Matrix generated: {o.outputfile}.{o.format}")
+
+    stats = mx.get_stats()
+    print("\nMatrix Statistics:")
+    print(f"  Name: {stats['name']}")
+    print(f"  Rows: {stats['rows']}, columns: {stats['columns']}, cells: {stats['cells']}")
+    print("  States: " + ", ".join(f"{k} {v}" for k, v in stats["state_counts"].items() if v))
+    if stats["weakest_columns"]:
+        weakest = ", ".join(f"{c['column']} ({c['count']})" for c in stats["weakest_columns"][:5])
+        print(f"  Most '{stats['worst_state']}' cells: {weakest}")
+    for w in mx.validate():
+        print(f"  - {w}")
+
+
 _MODE_RUNNERS = {
     0: _attack_tree,
     1: _threat_model,
@@ -1020,6 +1044,7 @@ _MODE_RUNNERS = {
     10: _timeline,
     11: _vuln_tree,
     12: _maestro,
+    13: _matrix,
 }
 
 

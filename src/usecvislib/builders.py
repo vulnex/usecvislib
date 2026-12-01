@@ -47,6 +47,7 @@ if TYPE_CHECKING:
     from .componentdiagram import ComponentDiagram
     from .dependencygraph import DependencyGraph
     from .killchain import KillChain
+    from .matrix import MatrixChart
     from .privilegegradient import PrivilegeGradient
     from .threatmodeling import ThreatModeling
     from .timeline import IncidentTimeline
@@ -1692,6 +1693,84 @@ class VulnTreeBuilder:
             mode=mode,
             render_engine=render_engine,
         )
+
+
+class MatrixBuilder:
+    """Builder for matrix / scorecard charts.
+
+    Example:
+        >>> b = MatrixBuilder("Hardening scorecard", row_header="binary", default_state="na")
+        >>> b.add_column("pie", "PIE").add_column("nx", "NX")
+        >>> b.add_row("bin-1", "agent-a (x86_64)", cells={"pie": "present", "nx": {"state": "absent"}})
+        >>> b.to_matrix("scorecard", format="svg").build()
+    """
+
+    def __init__(
+        self,
+        name: str,
+        row_header: str = "",
+        default_state: Optional[str] = None,
+        cell_text: str = "label",
+        worst_state: Optional[str] = None,
+    ):
+        """Initialize the builder (states default to present / partial / absent / unknown / n/a)."""
+        matrix: dict[str, Any] = {"name": name, "row_header": row_header, "cell_text": cell_text}
+        if default_state is not None:
+            matrix["default_state"] = default_state
+        if worst_state is not None:
+            matrix["worst_state"] = worst_state
+        self._data: dict[str, Any] = {"matrix": matrix, "rows": []}
+
+    def add_state(
+        self, state_id: str, label: Optional[str] = None, color: str = "#9ca3af", text_color: Optional[str] = None
+    ) -> MatrixBuilder:
+        """Declare a state (best to worst); declaring any replaces the default states."""
+        state: dict[str, Any] = {"label": label or state_id, "color": color}
+        if text_color:
+            state["text_color"] = text_color
+        self._data.setdefault("states", {})[state_id] = state
+        return self
+
+    def add_column(self, column_id: str, label: Optional[str] = None, tooltip: Optional[str] = None) -> MatrixBuilder:
+        """Declare a column (fixes the column order; cells in other columns are then ignored)."""
+        matrix = self._data["matrix"]
+        matrix.setdefault("columns", []).append(column_id)
+        if label:
+            matrix.setdefault("column_labels", {})[column_id] = label
+        if tooltip:
+            matrix.setdefault("column_tooltips", {})[column_id] = tooltip
+        return self
+
+    def add_row(
+        self,
+        row_id: str,
+        label: Optional[str] = None,
+        cells: Optional[dict[str, Any]] = None,
+        tooltip: Optional[str] = None,
+        attrs: Optional[dict[str, Any]] = None,
+    ) -> MatrixBuilder:
+        """Add a row; ``cells`` maps column id to a state or ``{state, tooltip, attrs}``."""
+        row: dict[str, Any] = {"id": row_id, "label": label or row_id, "cells": dict(cells or {})}
+        if tooltip:
+            row["tooltip"] = tooltip
+        if attrs:
+            row["attrs"] = dict(attrs)
+        self._data["rows"].append(row)
+        return self
+
+    def build(self) -> dict[str, Any]:
+        """Return the matrix data as a dictionary."""
+        return self._data.copy()
+
+    def to_json(self, pretty: bool = True) -> str:
+        """Convert to a JSON string."""
+        return json.dumps(self._data, indent=2) if pretty else json.dumps(self._data)
+
+    def to_matrix(self, outputfile: str, format: str = "svg", styleid: str = "") -> MatrixChart:
+        """Create a MatrixChart instance from the builder data."""
+        from .matrix import MatrixChart
+
+        return _from_data(MatrixChart, self._data, outputfile, format=format, styleid=styleid)
 
 
 class TrendBuilder:

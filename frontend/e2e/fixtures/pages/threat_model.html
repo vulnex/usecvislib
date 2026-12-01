@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Vb+pkb3Bywu+TcnTm2A2AnabHTpqxfcAJkgfYShrfPQ='; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-o63yK3l69/gYIRdzXX22xehjdPbauvOaDShEnUCJtmY='; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="generator" content="USecVisLib 0.7.0">
 <title>Web Application</title>
 <style>
@@ -274,9 +274,10 @@ const OVERLAY_TITLES = {
   critical: 'Critical nodes',
   inversions: 'Inversions',
   cycles: 'Cycles',
-  chains: 'Cross-layer chains'
+  chains: 'Cross-layer chains',
+  state: 'States'
 }
-const NOT_OVERLAYS = new Set(['attack_paths', 'metrics', 'implied', 'entries', 'requires', 'threats', 'facet_labels'])
+const NOT_OVERLAYS = new Set(['attack_paths', 'metrics', 'implied', 'entries', 'requires', 'threats', 'facet_labels', 'worst_state'])
 
 // What-if actions per module: on node kinds, and on any edge
 const WHAT_IF_ACTIONS = {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8MM3w3nJBmZdyBqXLOeSj21y5UCrkHh/f9poEgL4hBs='; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-K4SkS29BlZsz9RPyuci+4tA8CJVk+XNLQErbukvsJXs='; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="generator" content="USecVisLib 0.7.0">
 <title>Log4Shell response: payments-svc</title>
 <style>
@@ -289,9 +289,10 @@ const OVERLAY_TITLES = {
   critical: 'Critical nodes',
   inversions: 'Inversions',
   cycles: 'Cycles',
-  chains: 'Cross-layer chains'
+  chains: 'Cross-layer chains',
+  state: 'States'
 }
-const NOT_OVERLAYS = new Set(['attack_paths', 'metrics', 'implied', 'entries', 'requires', 'threats', 'facet_labels'])
+const NOT_OVERLAYS = new Set(['attack_paths', 'metrics', 'implied', 'entries', 'requires', 'threats', 'facet_labels', 'worst_state'])
 
 // What-if actions per module: on node kinds, and on any edge
 const WHAT_IF_ACTIONS = {

@@ -80,6 +80,7 @@ from .builders import (
     ComponentDiagramBuilder,
     DependencyGraphBuilder,
     KillChainBuilder,
+    MatrixBuilder,
     PrivilegeGradientBuilder,
     ThreatModelBuilder,
     TimelineBuilder,
@@ -186,6 +187,7 @@ from .maestro import (
 from .maestro import (
     Threat as MaestroThreat,
 )
+from .matrix import MatrixCell, MatrixChart, MatrixError, MatrixRow, MatrixState
 from .mermaid import (
     MERMAID_FILE_EXTENSION,
     MermaidDiagramType,
@@ -361,6 +363,12 @@ __all__ = [
     "MaestroMitigation",
     "MaestroThreat",
     "MaestroThreatModel",
+    "MatrixBuilder",
+    "MatrixCell",
+    "MatrixChart",
+    "MatrixError",
+    "MatrixRow",
+    "MatrixState",
     "MermaidCLINotFoundError",
     # Mermaid support classes
     "MermaidConfig",

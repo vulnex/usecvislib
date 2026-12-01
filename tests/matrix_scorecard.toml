@@ -1,0 +1,43 @@
+# Hardening scorecard fixture for tests/test_matrix.py (12 columns, long labels, n/a default)
+[matrix]
+name = "Hardening scorecard"
+row_header = "binary"
+columns = ["pie", "nx", "relro", "canary", "fortify", "cfi", "codesign", "hardened_runtime", "stack_clash", "shadow_stack", "safe_stack", "bti"]
+default_state = "n/a"
+
+[matrix.column_labels]
+pie = "PIE"
+nx = "NX"
+relro = "RELRO"
+canary = "Stack canary"
+fortify = "FORTIFY_SOURCE"
+cfi = "CFI"
+codesign = "Code signature"
+hardened_runtime = "Hardened runtime"
+stack_clash = "Stack clash protection"
+shadow_stack = "Shadow stack"
+safe_stack = "SafeStack"
+bti = "BTI"
+
+[[rows]]
+id = "bin-1"
+label = "agent-a (x86_64)"
+tooltip = "/usr/bin/agent-a"
+attrs = { "data-target" = "abc123" }
+[rows.cells]
+pie = { state = "present", tooltip = "ET_DYN", attrs = { "data-record" = "s-hard-0001" } }
+nx = "present"
+relro = "partial"
+canary = "absent"
+fortify = "partial"
+cfi = "unknown"
+
+[[rows]]
+id = "bin-2"
+label = "agent-a (arm64) with a very long label that will need truncation somewhere"
+[rows.cells]
+pie = "present"
+nx = "present"
+relro = "present"
+canary = "present"
+bti = "absent"
