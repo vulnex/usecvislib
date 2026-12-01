@@ -1,6 +1,6 @@
 # MCP Tools Reference
 
-Reference for the 72 tools, 21 resources (18 fixed URIs and 3 URI templates) and 10 prompt templates provided by the `usecvislib-mcp` server (v0.6.0, requires usecvislib 0.7.0).
+Reference for the 75 tools, 21 resources (18 fixed URIs and 3 URI templates) and 10 prompt templates provided by the `usecvislib-mcp` server (v0.6.0, requires usecvislib 0.7.0).
 
 To see what each visualization looks like before picking one, browse the [render gallery](https://vulnex.github.io/usecvislib-gallery/): every bundled template rendered with every engine, view and style preset.
 
@@ -28,6 +28,7 @@ To see what each visualization looks like before picking one, browse the [render
 - [Export (2)](#export)
 - [Analysis (3)](#analysis)
 - [Drift (1)](#drift)
+- [Engagements and Reports (3)](#engagements-and-reports)
 - [Interactive Model (1)](#interactive-model)
 - [Resources Reference (21)](#resources-reference)
 - [Prompt Templates (10)](#prompt-templates)
@@ -952,6 +953,48 @@ Draw the drift between two versions of an attack graph or privilege gradient as 
 | `keep`, `keep_ids` | | | Privilege gradients only: components kept drawn next to their collapsed group. `keep="inversions"` also keeps the endpoints of new, fixed and changed inversions |
 
 **Response:** JSON with `summary` (added/removed/modified/total), `has_changes`, `changes`, for privilege gradients `inversions` (`new`, `fixed`, `changed`), `viz_type`, `format`, and the picture: `output_path` and `size_bytes` (file mode) or `data_base64` (base64 mode).
+
+---
+
+## Engagements and Reports
+
+### `generate_engagement`
+
+Build the pictures of one assessment together, each drawn by the SVG engine with its interactive model, and link what they share: CVE, CWE, MITRE ATT&CK and ATLAS ids found in an element's text, and same-named elements. An element's details then list where else it appears (**Also in**).
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `name` | str | *(required)* | Engagement name |
+| `pictures` | list[dict] | *(required)* | Each `{"id", "module", "config", "title"?, "style"?, "options"?}`: `id` of letters, digits, `_` or `-`; `module` any SVG-engine module (including `matrix`); `config` the module's configuration object; `options` its drawing options. At most 20 |
+| `description` | str | `""` | Optional description |
+| `link_labels` | bool | `true` | `false` links by ids only, not by same-named elements |
+| `ignore_labels` | list[str] | `null` | Names that are not the same thing across pictures (e.g. `["Internet"]`) |
+| `format` | str | `"html"` | `html` (one offline page, a tab per picture) or `json` (each picture's SVG and model, plus the shared references) |
+| `details` | str | `"full"` | `full` or `minimal` |
+
+### `validate_engagement`
+
+Validate an engagement's pictures (ids, modules, options) and each picture's configuration. Same arguments as `generate_engagement` without `format` and `details`.
+
+**Response:** `{"valid": true/false, "errors": [...]}`
+
+### `generate_html_report`
+
+Write a picture as an HTML report: the interactive page with the module's findings tables, each row selecting its element.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `module` | str | *(required)* | Any SVG-engine module, including `matrix` and `section_map` |
+| `config` | dict | *(required)* | The module's configuration |
+| `title` | str | `""` | Report title (default: the picture's title) |
+| `classification` | str | `""` | Banner at the top and bottom, e.g. `CONFIDENTIAL` |
+| `footer` | str | `""` | Footer text |
+| `redact` | list[str] | `null` | Field and list labels left out of details, findings and the embedded model (`description` drops descriptions); the drawn picture is unchanged |
+| `findings` | bool | `true` | `false` leaves the findings tables out |
+| `logo` | str | `""` | A base64 `data:image/...` URI (PNG, JPEG, GIF, SVG, WebP; at most 512 KB). File paths are refused |
+| `style` | str | `""` | SVG engine preset (`sv_*`) |
+| `details` | str | `"full"` | `full` or `minimal` |
+| `options` | dict | `null` | The module's drawing options, as for `get_interactive_model` |
 
 ---
 
