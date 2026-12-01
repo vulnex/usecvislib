@@ -34,6 +34,11 @@ Input schema (TOML/JSON/YAML)::
     id = "INC-2026-0042"
     analyst = "SOC Team"
 
+    axis = "time"                  # optional: "time" (clock axis), "relative"
+                                   # (offsets from the first event, ms/s/min ticks)
+    time_format = "clock"          # optional: "clock", "relative" ("+0.42 s"),
+                                   # "none", or a strftime pattern ("%H:%M:%S")
+
     [[phases]]
     name = "Detection"
     start = "2026-01-15T08:00:00Z"
@@ -102,6 +107,10 @@ _CONTAINMENT_KEYS = ("contain",)
 _RESOLUTION_KEYS = ("recover", "resolut", "eradicat")
 
 SUPPORTED_MODES = ("swimlane", "gantt", "vertical", "compact")
+# Time axis: clock time, or offsets from the first event (runs of ms to minutes)
+SUPPORTED_AXES = ("time", "relative")
+# Time labels (ticks, vertical-mode stamps); a value containing "%" is a strftime pattern
+SUPPORTED_TIME_FORMATS = ("clock", "relative", "none")
 
 _DURATION_UNITS = {"s": "seconds", "m": "minutes", "h": "hours", "d": "days"}
 _DURATION_RE = re.compile(r"(\d+(?:\.\d+)?)\s*([smhd])", re.IGNORECASE)
@@ -156,6 +165,35 @@ def _humanize(delta: timedelta) -> str:
     if secs and not days and not hours:
         parts.append(f"{secs}s")
     return " ".join(parts) if parts else "0s"
+
+
+def offset_unit(span_seconds: float) -> str:
+    """Unit for offset labels from the span they cover: ms, s, m (m:ss) or h (h:mm:ss)."""
+    if span_seconds < 1.0:
+        return "ms"
+    if span_seconds < 120.0:
+        return "s"
+    return "m" if span_seconds < 7200.0 else "h"
+
+
+def format_offset(seconds: float, unit: str, decimals: int = 0) -> str:
+    """An offset from the first event as shown: ``+420 ms``, ``+0.42 s``, ``+2:05``, ``+1:02:05``."""
+    sign = "-" if seconds < 0 else "+"
+    value = abs(seconds)
+    if unit == "ms":
+        return f"{sign}{value * 1000:.{decimals}f} ms"
+    if unit == "s":
+        return f"{sign}{value:.{decimals}f} s"
+    whole = int(round(value))
+    hours, rem = divmod(whole, 3600)
+    minutes, secs = divmod(rem, 60)
+    if unit == "m":
+        return f"{sign}{hours * 60 + minutes}:{secs:02d}"
+    return f"{sign}{hours}:{minutes:02d}:{secs:02d}"
+
+
+# Decimals for an event's offset label, per unit
+_OFFSET_DECIMALS = {"ms": 0, "s": 2, "m": 0, "h": 0}
 
 
 @dataclass
@@ -220,6 +258,8 @@ class IncidentTimeline(VisualizationBase):
         validate_paths: bool = True,
         mode: str = "swimlane",
         render_engine: str = "graphviz",
+        axis: Optional[str] = None,
+        time_format: Optional[str] = None,
     ) -> None:
         # Default path is Matplotlib; render_engine="svg" routes to the native
         # SVG painter (all four modes) via the engine's paint dispatch.
@@ -239,6 +279,10 @@ class IncidentTimeline(VisualizationBase):
         self.phases: list[TimelinePhase] = []
         self.lanes: list[str] = []
         self.warnings: list[str] = []
+        # axis / time_format: constructor values win over the file's [incident] keys
+        self._axis_arg, self._time_format_arg = axis, time_format
+        self.axis = "time"
+        self.time_format = "clock"
 
     # --------------------------------------------------------- VisualizationBase
 
@@ -324,8 +368,33 @@ class IncidentTimeline(VisualizationBase):
                     )
                 )
 
+        self._resolve_display(data)
         utils.check_graph_complexity(len(self.events), len(self.phases))
         return data
+
+    def _resolve_display(self, data: dict[str, Any]) -> None:
+        """Set ``axis`` and ``time_format`` from the arguments or [incident]."""
+        incident = data.get("incident", {}) if isinstance(data.get("incident"), dict) else {}
+        axis = self._axis_arg if self._axis_arg is not None else incident.get("axis", "time")
+        axis = str(axis).lower()
+        if axis not in SUPPORTED_AXES:
+            self.warnings.append(f"Unknown axis '{axis}' (use {', '.join(SUPPORTED_AXES)}); using time")
+            axis = "time"
+        self.axis = axis
+        default_format = "relative" if axis == "relative" else "clock"
+        fmt = (
+            self._time_format_arg if self._time_format_arg is not None else incident.get("time_format", default_format)
+        )
+        fmt = str(fmt)
+        if "%" not in fmt:
+            fmt = fmt.lower()
+            if fmt not in SUPPORTED_TIME_FORMATS:
+                self.warnings.append(
+                    f"Unknown time_format '{fmt}' (use {', '.join(SUPPORTED_TIME_FORMATS)} or a strftime pattern); "
+                    f"using {default_format}"
+                )
+                fmt = default_format
+        self.time_format = fmt
 
     # ------------------------------------------------------------------ helpers
 
@@ -352,6 +421,28 @@ class IncidentTimeline(VisualizationBase):
         if not self.events:
             return None
         return self.events[-1].end_time - self.events[0].timestamp
+
+    def offset_seconds(self, t: datetime) -> float:
+        """Seconds from the first event to ``t``."""
+        return (t - self.events[0].timestamp).total_seconds() if self.events else 0.0
+
+    def offset_unit(self) -> str:
+        """Offset label unit for this timeline (from the span of its events)."""
+        span = self.time_span()
+        return offset_unit(span.total_seconds() if span else 0.0)
+
+    def clock_format(self, default: str) -> str:
+        """strftime pattern for clock labels: the file's own pattern, else ``default``."""
+        return self.time_format if "%" in self.time_format else default
+
+    def time_label(self, t: datetime, default: str, decimals: Optional[int] = None) -> str:
+        """``t`` as shown under the chosen ``time_format`` (``default`` = the clock pattern)."""
+        if self.time_format == "none":
+            return ""
+        if self.time_format == "relative":
+            unit = self.offset_unit()
+            return format_offset(self.offset_seconds(t), unit, _OFFSET_DECIMALS[unit] if decimals is None else decimals)
+        return t.strftime(self.clock_format(default))
 
     def _phase_time(self, keys: tuple[str, ...]) -> Optional[datetime]:
         """End time of the first phase whose name matches any of ``keys``."""
@@ -419,7 +510,19 @@ class IncidentTimeline(VisualizationBase):
         """Format an x-axis carrying matplotlib date numbers."""
         import matplotlib.dates as mdates
 
-        ax.xaxis.set_major_formatter(mdates.DateFormatter(self._time_format()))
+        if self.time_format in ("relative", "none"):
+            from matplotlib.ticker import FuncFormatter
+
+            tz = self.events[0].timestamp.tzinfo if self.events else None
+
+            def offset_tick(value: float, _pos: Any) -> str:
+                # num2date gives UTC-aware datetimes; naive input was plotted as UTC
+                t = mdates.num2date(value)
+                return self.time_label(t.astimezone(tz) if tz else t.replace(tzinfo=None), "")
+
+            ax.xaxis.set_major_formatter(FuncFormatter(offset_tick))
+        else:
+            ax.xaxis.set_major_formatter(mdates.DateFormatter(self.clock_format(self._time_format())))
         ax.xaxis_date()
         for label in ax.get_xticklabels():
             label.set_rotation(30)
@@ -731,7 +834,7 @@ class IncidentTimeline(VisualizationBase):
         ax.set_xlim(-0.2, 1.2)
         ax.set_xticks([])
         ax.set_yticks(ys)
-        ax.set_yticklabels([ev.timestamp.strftime(self._time_format()) for ev in self.events])
+        ax.set_yticklabels([self.time_label(ev.timestamp, self._time_format()) for ev in self.events])
         ax.spines["top"].set_visible(False)
         ax.spines["right"].set_visible(False)
         ax.spines["bottom"].set_visible(False)

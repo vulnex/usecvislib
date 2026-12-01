@@ -15,6 +15,7 @@
 
 import glob
 import xml.etree.ElementTree as ET
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -223,3 +224,107 @@ def test_side_by_side_labels_keep_a_word_gap():
     assert second != first
     third = placer.place(100.0 + 100.0 + tl._LABEL_GAP_X + 2.0, 100.0, 20.0)
     assert third == first
+
+
+# --------------------------------------------------------------------------- short runs (axis / time_format)
+
+LONG_TITLE = "connect to 94.154.43.46:1337 from target>fork#2 " * 3  # > 120 characters
+
+
+def _run_file(tmp_path, incident_extra: str = "") -> str:
+    """20 events within one second over three lanes (a program run)."""
+    lines = [f'[incident]\nname = "run"\n{incident_extra}\n']
+    for i in range(20):
+        title = LONG_TITLE if i == 0 else f"event {i}"
+        lines.append(
+            f'[[events]]\nid = "e{i}"\ntimestamp = "2026-11-30T10:00:00.{i * 45:03d}"\n'
+            f'title = "{title}"\nseverity = "high"\nlane = "p{i % 3}"\n'
+        )
+    path = tmp_path / "run.toml"
+    path.write_text("\n".join(lines), encoding="utf-8")
+    return str(path)
+
+
+def _texts(root) -> list[str]:
+    return [t.text or "" for t in root.iter(f"{SVG_NS}text")]
+
+
+class TestShortRuns:
+    def test_relative_axis_spreads_events_with_offset_ticks(self, tmp_path):
+        root = ET.fromstring(_render(_run_file(tmp_path, 'axis = "relative"'), tmp_path))
+        xs = {float(c.get("cx")) for g in _events(root) for c in g.iter(f"{SVG_NS}circle")}
+        assert len(xs) == 20
+        texts = _texts(root)
+        assert "+0 ms" in texts and "+400 ms" in texts
+        assert "10:00" not in texts
+
+    def test_relative_axis_scales_to_seconds(self, tmp_path):
+        path = _run_file(tmp_path)
+        tl = IncidentTimeline(path, str(tmp_path / "o"), format="svg", render_engine="svg", axis="relative")
+        tl.load()
+        for ev, offset in zip(tl.events, (0, 5, 10), strict=False):
+            ev.timestamp = tl.events[0].timestamp + timedelta(seconds=offset)
+        tl.events[:] = tl.events[:3]
+        tl.render()
+        tl.draw()
+        texts = _texts(ET.fromstring((tmp_path / "o.svg").read_text(encoding="utf-8")))
+        assert "+0 s" in texts and "+10 s" in texts
+
+    def test_vertical_relative_stamps(self, tmp_path):
+        root = ET.fromstring(_render(_run_file(tmp_path, 'time_format = "relative"'), tmp_path, mode="vertical"))
+        texts = _texts(root)
+        assert "+45 ms" in texts and "+855 ms" in texts
+        assert "10:00" not in texts
+
+    def test_time_format_none_and_strftime(self, tmp_path):
+        root = ET.fromstring(_render(_run_file(tmp_path, 'time_format = "none"'), tmp_path, mode="vertical"))
+        assert not [t for t in _texts(root) if t.startswith(("10:", "+"))]
+        root = ET.fromstring(
+            _render(_run_file(tmp_path, 'time_format = "%H:%M:%S.%f"'), tmp_path, mode="vertical", name="f")
+        )
+        assert "10:00:00.045000" in _texts(root)
+
+    def test_vertical_long_label_inside_viewbox(self, tmp_path):
+        from usecvislib.svgengine import metrics, themes
+
+        family = themes.resolve(None)["font"]["family"]
+        root = ET.fromstring(_render(_run_file(tmp_path), tmp_path, mode="vertical"))
+        min_x, _y, width, _h = (float(v) for v in root.get("viewBox").split())
+        label = next(t for t in root.iter(f"{SVG_NS}text") if (t.text or "").startswith("connect to"))
+        right = float(label.get("x")) + metrics.measure_text(label.text, family, float(label.get("font-size")))
+        assert len(label.text) > 120 and right <= min_x + width
+
+    def test_explicit_defaults_are_byte_identical(self, tmp_path):
+        default = _render(FIXTURE, tmp_path, name="a")
+        tl = IncidentTimeline(
+            FIXTURE, str(tmp_path / "b"), format="svg", render_engine="svg", axis="time", time_format="clock"
+        )
+        tl.build()
+        assert (tmp_path / "b.svg").read_text(encoding="utf-8") == default
+
+    def test_constructor_overrides_file_and_bad_values_warn(self, tmp_path):
+        path = _run_file(tmp_path, 'axis = "relative"\ntime_format = "nonsense"')
+        tl = IncidentTimeline(path, "unused")
+        tl.load()
+        assert tl.axis == "relative" and tl.time_format == "relative"
+        assert any("time_format" in w for w in tl.validate())
+        tl = IncidentTimeline(path, "unused", axis="time")
+        tl.load()
+        assert tl.axis == "time"
+
+    @pytest.mark.parametrize("mode", SUPPORTED_MODES)
+    def test_matplotlib_relative_renders(self, tmp_path, mode):
+        tl = IncidentTimeline(_run_file(tmp_path), str(tmp_path / mode), format="png", mode=mode, axis="relative")
+        tl.build()
+        assert (tmp_path / f"{mode}.png").stat().st_size > 0
+
+
+def test_format_offset_units():
+    from usecvislib.timeline import format_offset, offset_unit
+
+    assert offset_unit(0.5) == "ms" and offset_unit(30) == "s" and offset_unit(600) == "m" and offset_unit(9000) == "h"
+    assert format_offset(0.42, "s", 2) == "+0.42 s"
+    assert format_offset(0.42, "ms") == "+420 ms"
+    assert format_offset(125, "m") == "+2:05"
+    assert format_offset(3725, "h") == "+1:02:05"
+    assert format_offset(-0.01, "ms") == "-10 ms"

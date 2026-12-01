@@ -1519,6 +1519,19 @@ class TimelineBuilder:
         self._data["events"].append(event)
         return self
 
+    def set_time_display(self, axis: Optional[str] = None, time_format: Optional[str] = None) -> TimelineBuilder:
+        """Set the time axis ("time" | "relative") and time labels ("clock" | "relative" |
+        "none" | a strftime pattern) for runs of milliseconds to minutes.
+
+        Returns:
+            Self for method chaining.
+        """
+        if axis is not None:
+            self._data["incident"]["axis"] = axis
+        if time_format is not None:
+            self._data["incident"]["time_format"] = time_format
+        return self
+
     def add_phase(
         self,
         name: str,
