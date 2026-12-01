@@ -1,0 +1,709 @@
+{
+ "model": {
+  "edges": [],
+  "facets": {
+   "column": [
+    "mfa",
+    "edr",
+    "backup",
+    "logging",
+    "patching",
+    "segmentation"
+   ],
+   "group": [
+    "erp",
+    "crm",
+    "hr",
+    "ot"
+   ],
+   "kind": [
+    "cell"
+   ],
+   "state": [
+    "full",
+    "partial",
+    "planned",
+    "missing",
+    "na"
+   ]
+  },
+  "groups": {
+   "crm": {
+    "kind": "row",
+    "label": "CRM (SaaS)",
+    "members": [
+     "crm__mfa",
+     "crm__edr",
+     "crm__backup",
+     "crm__logging",
+     "crm__patching",
+     "crm__segmentation"
+    ]
+   },
+   "erp": {
+    "kind": "row",
+    "label": "ERP",
+    "members": [
+     "erp__mfa",
+     "erp__edr",
+     "erp__backup",
+     "erp__logging",
+     "erp__patching",
+     "erp__segmentation"
+    ]
+   },
+   "hr": {
+    "kind": "row",
+    "label": "HR portal",
+    "members": [
+     "hr__mfa",
+     "hr__edr",
+     "hr__backup",
+     "hr__logging",
+     "hr__patching",
+     "hr__segmentation"
+    ]
+   },
+   "ot": {
+    "kind": "row",
+    "label": "Plant OT network",
+    "members": [
+     "ot__mfa",
+     "ot__edr",
+     "ot__backup",
+     "ot__logging",
+     "ot__patching",
+     "ot__segmentation"
+    ]
+   }
+  },
+  "module": "matrix",
+  "nodes": {
+   "crm__backup": {
+    "description": "No export of the tenant's data",
+    "facets": {
+     "column": "backup",
+     "state": "missing"
+    },
+    "fields": [
+     {
+      "label": "system",
+      "value": "CRM (SaaS)"
+     },
+     {
+      "label": "Column",
+      "value": "Offline backup"
+     },
+     {
+      "label": "State",
+      "value": "missing"
+     }
+    ],
+    "group": "crm",
+    "kind": "cell",
+    "label": "CRM (SaaS) · Offline backup"
+   },
+   "crm__edr": {
+    "facets": {
+     "column": "edr",
+     "state": "na"
+    },
+    "fields": [
+     {
+      "label": "system",
+      "value": "CRM (SaaS)"
+     },
+     {
+      "label": "Column",
+      "value": "EDR"
+     },
+     {
+      "label": "State",
+      "value": "n/a"
+     }
+    ],
+    "group": "crm",
+    "kind": "cell",
+    "label": "CRM (SaaS) · EDR"
+   },
+   "crm__logging": {
+    "facets": {
+     "column": "logging",
+     "state": "partial"
+    },
+    "fields": [
+     {
+      "label": "system",
+      "value": "CRM (SaaS)"
+     },
+     {
+      "label": "Column",
+      "value": "Central logging"
+     },
+     {
+      "label": "State",
+      "value": "partial"
+     }
+    ],
+    "group": "crm",
+    "kind": "cell",
+    "label": "CRM (SaaS) · Central logging"
+   },
+   "crm__mfa": {
+    "facets": {
+     "column": "mfa",
+     "state": "full"
+    },
+    "fields": [
+     {
+      "label": "system",
+      "value": "CRM (SaaS)"
+     },
+     {
+      "label": "Column",
+      "value": "MFA"
+     },
+     {
+      "label": "State",
+      "value": "full"
+     }
+    ],
+    "group": "crm",
+    "kind": "cell",
+    "label": "CRM (SaaS) · MFA"
+   },
+   "crm__patching": {
+    "facets": {
+     "column": "patching",
+     "state": "na"
+    },
+    "fields": [
+     {
+      "label": "system",
+      "value": "CRM (SaaS)"
+     },
+     {
+      "label": "Column",
+      "value": "Patch SLA"
+     },
+     {
+      "label": "State",
+      "value": "n/a"
+     },
+     {
+      "label": "Column detail",
+      "value": "Critical patches within 14 days"
+     }
+    ],
+    "group": "crm",
+    "kind": "cell",
+    "label": "CRM (SaaS) · Patch SLA"
+   },
+   "crm__segmentation": {
+    "facets": {
+     "column": "segmentation",
+     "state": "na"
+    },
+    "fields": [
+     {
+      "label": "system",
+      "value": "CRM (SaaS)"
+     },
+     {
+      "label": "Column",
+      "value": "Segmentation"
+     },
+     {
+      "label": "State",
+      "value": "n/a"
+     }
+    ],
+    "group": "crm",
+    "kind": "cell",
+    "label": "CRM (SaaS) · Segmentation"
+   },
+   "erp__backup": {
+    "facets": {
+     "column": "backup",
+     "state": "partial"
+    },
+    "fields": [
+     {
+      "label": "system",
+      "value": "ERP"
+     },
+     {
+      "label": "Column",
+      "value": "Offline backup"
+     },
+     {
+      "label": "State",
+      "value": "partial"
+     }
+    ],
+    "group": "erp",
+    "kind": "cell",
+    "label": "ERP · Offline backup"
+   },
+   "erp__edr": {
+    "facets": {
+     "column": "edr",
+     "state": "full"
+    },
+    "fields": [
+     {
+      "label": "system",
+      "value": "ERP"
+     },
+     {
+      "label": "Column",
+      "value": "EDR"
+     },
+     {
+      "label": "State",
+      "value": "full"
+     }
+    ],
+    "group": "erp",
+    "kind": "cell",
+    "label": "ERP · EDR"
+   },
+   "erp__logging": {
+    "facets": {
+     "column": "logging",
+     "state": "full"
+    },
+    "fields": [
+     {
+      "label": "system",
+      "value": "ERP"
+     },
+     {
+      "label": "Column",
+      "value": "Central logging"
+     },
+     {
+      "label": "State",
+      "value": "full"
+     }
+    ],
+    "group": "erp",
+    "kind": "cell",
+    "label": "ERP · Central logging"
+   },
+   "erp__mfa": {
+    "facets": {
+     "column": "mfa",
+     "state": "full"
+    },
+    "fields": [
+     {
+      "label": "system",
+      "value": "ERP"
+     },
+     {
+      "label": "Column",
+      "value": "MFA"
+     },
+     {
+      "label": "State",
+      "value": "full"
+     }
+    ],
+    "group": "erp",
+    "kind": "cell",
+    "label": "ERP · MFA"
+   },
+   "erp__patching": {
+    "facets": {
+     "column": "patching",
+     "state": "partial"
+    },
+    "fields": [
+     {
+      "label": "system",
+      "value": "ERP"
+     },
+     {
+      "label": "Column",
+      "value": "Patch SLA"
+     },
+     {
+      "label": "State",
+      "value": "partial"
+     },
+     {
+      "label": "Column detail",
+      "value": "Critical patches within 14 days"
+     }
+    ],
+    "group": "erp",
+    "kind": "cell",
+    "label": "ERP · Patch SLA"
+   },
+   "erp__segmentation": {
+    "facets": {
+     "column": "segmentation",
+     "state": "planned"
+    },
+    "fields": [
+     {
+      "label": "system",
+      "value": "ERP"
+     },
+     {
+      "label": "Column",
+      "value": "Segmentation"
+     },
+     {
+      "label": "State",
+      "value": "planned"
+     }
+    ],
+    "group": "erp",
+    "kind": "cell",
+    "label": "ERP · Segmentation"
+   },
+   "hr__backup": {
+    "facets": {
+     "column": "backup",
+     "state": "full"
+    },
+    "fields": [
+     {
+      "label": "system",
+      "value": "HR portal"
+     },
+     {
+      "label": "Column",
+      "value": "Offline backup"
+     },
+     {
+      "label": "State",
+      "value": "full"
+     }
+    ],
+    "group": "hr",
+    "kind": "cell",
+    "label": "HR portal · Offline backup"
+   },
+   "hr__edr": {
+    "facets": {
+     "column": "edr",
+     "state": "full"
+    },
+    "fields": [
+     {
+      "label": "system",
+      "value": "HR portal"
+     },
+     {
+      "label": "Column",
+      "value": "EDR"
+     },
+     {
+      "label": "State",
+      "value": "full"
+     }
+    ],
+    "group": "hr",
+    "kind": "cell",
+    "label": "HR portal · EDR"
+   },
+   "hr__logging": {
+    "facets": {
+     "column": "logging",
+     "state": "missing"
+    },
+    "fields": [
+     {
+      "label": "system",
+      "value": "HR portal"
+     },
+     {
+      "label": "Column",
+      "value": "Central logging"
+     },
+     {
+      "label": "State",
+      "value": "missing"
+     }
+    ],
+    "group": "hr",
+    "kind": "cell",
+    "label": "HR portal · Central logging"
+   },
+   "hr__mfa": {
+    "facets": {
+     "column": "mfa",
+     "state": "partial"
+    },
+    "fields": [
+     {
+      "label": "system",
+      "value": "HR portal"
+     },
+     {
+      "label": "Column",
+      "value": "MFA"
+     },
+     {
+      "label": "State",
+      "value": "partial"
+     }
+    ],
+    "group": "hr",
+    "kind": "cell",
+    "label": "HR portal · MFA"
+   },
+   "hr__patching": {
+    "facets": {
+     "column": "patching",
+     "state": "missing"
+    },
+    "fields": [
+     {
+      "label": "system",
+      "value": "HR portal"
+     },
+     {
+      "label": "Column",
+      "value": "Patch SLA"
+     },
+     {
+      "label": "State",
+      "value": "missing"
+     },
+     {
+      "label": "Column detail",
+      "value": "Critical patches within 14 days"
+     }
+    ],
+    "group": "hr",
+    "kind": "cell",
+    "label": "HR portal · Patch SLA"
+   },
+   "hr__segmentation": {
+    "facets": {
+     "column": "segmentation",
+     "state": "missing"
+    },
+    "fields": [
+     {
+      "label": "system",
+      "value": "HR portal"
+     },
+     {
+      "label": "Column",
+      "value": "Segmentation"
+     },
+     {
+      "label": "State",
+      "value": "missing"
+     }
+    ],
+    "group": "hr",
+    "kind": "cell",
+    "label": "HR portal · Segmentation"
+   },
+   "ot__backup": {
+    "facets": {
+     "column": "backup",
+     "state": "partial"
+    },
+    "fields": [
+     {
+      "label": "system",
+      "value": "Plant OT network"
+     },
+     {
+      "label": "Column",
+      "value": "Offline backup"
+     },
+     {
+      "label": "State",
+      "value": "partial"
+     }
+    ],
+    "group": "ot",
+    "kind": "cell",
+    "label": "Plant OT network · Offline backup"
+   },
+   "ot__edr": {
+    "facets": {
+     "column": "edr",
+     "state": "planned"
+    },
+    "fields": [
+     {
+      "label": "system",
+      "value": "Plant OT network"
+     },
+     {
+      "label": "Column",
+      "value": "EDR"
+     },
+     {
+      "label": "State",
+      "value": "planned"
+     }
+    ],
+    "group": "ot",
+    "kind": "cell",
+    "label": "Plant OT network · EDR"
+   },
+   "ot__logging": {
+    "facets": {
+     "column": "logging",
+     "state": "partial"
+    },
+    "fields": [
+     {
+      "label": "system",
+      "value": "Plant OT network"
+     },
+     {
+      "label": "Column",
+      "value": "Central logging"
+     },
+     {
+      "label": "State",
+      "value": "partial"
+     }
+    ],
+    "group": "ot",
+    "kind": "cell",
+    "label": "Plant OT network · Central logging"
+   },
+   "ot__mfa": {
+    "facets": {
+     "column": "mfa",
+     "state": "missing"
+    },
+    "fields": [
+     {
+      "label": "system",
+      "value": "Plant OT network"
+     },
+     {
+      "label": "Column",
+      "value": "MFA"
+     },
+     {
+      "label": "State",
+      "value": "missing"
+     }
+    ],
+    "group": "ot",
+    "kind": "cell",
+    "label": "Plant OT network · MFA"
+   },
+   "ot__patching": {
+    "description": "Vendor-managed PLC firmware",
+    "facets": {
+     "column": "patching",
+     "state": "missing"
+    },
+    "fields": [
+     {
+      "label": "system",
+      "value": "Plant OT network"
+     },
+     {
+      "label": "Column",
+      "value": "Patch SLA"
+     },
+     {
+      "label": "State",
+      "value": "missing"
+     },
+     {
+      "label": "Column detail",
+      "value": "Critical patches within 14 days"
+     }
+    ],
+    "group": "ot",
+    "kind": "cell",
+    "label": "Plant OT network · Patch SLA"
+   },
+   "ot__segmentation": {
+    "facets": {
+     "column": "segmentation",
+     "state": "full"
+    },
+    "fields": [
+     {
+      "label": "system",
+      "value": "Plant OT network"
+     },
+     {
+      "label": "Column",
+      "value": "Segmentation"
+     },
+     {
+      "label": "State",
+      "value": "full"
+     }
+    ],
+    "group": "ot",
+    "kind": "cell",
+    "label": "Plant OT network · Segmentation"
+   }
+  },
+  "title": "Control coverage by system",
+  "version": 1,
+  "views": {
+   "facet_labels": {
+    "column": {
+     "backup": "Offline backup",
+     "edr": "EDR",
+     "logging": "Central logging",
+     "mfa": "MFA",
+     "patching": "Patch SLA",
+     "segmentation": "Segmentation"
+    },
+    "state": {
+     "na": "n/a"
+    }
+   },
+   "state": {
+    "full": [
+     "erp__mfa",
+     "erp__edr",
+     "erp__logging",
+     "crm__mfa",
+     "hr__edr",
+     "hr__backup",
+     "ot__segmentation"
+    ],
+    "missing": [
+     "crm__backup",
+     "hr__logging",
+     "hr__patching",
+     "hr__segmentation",
+     "ot__mfa",
+     "ot__patching"
+    ],
+    "na": [
+     "crm__edr",
+     "crm__patching",
+     "crm__segmentation"
+    ],
+    "partial": [
+     "erp__backup",
+     "erp__patching",
+     "crm__logging",
+     "hr__mfa",
+     "ot__backup",
+     "ot__logging"
+    ],
+    "planned": [
+     "erp__segmentation",
+     "ot__edr"
+    ]
+   },
+   "worst_state": "missing"
+  }
+ },
+ "svg": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"782.89\" height=\"349.25\" viewBox=\"-36 -63 782.89 349.25\" preserveAspectRatio=\"xMidYMid meet\" class=\"usv-svg usv-matrix\" data-usv-engine=\"svg\" data-usv-module=\"matrix\" data-usv-theme=\"sv_default\"><style type=\"text/css\">\n.usv-matrix text { font-family: Helvetica Neue, Helvetica, Arial, sans-serif; }\n.usv-matrix .usv-cell:hover rect { stroke: #1e293b; stroke-width: 1.6; }\n</style><rect x=\"-36\" y=\"-63\" width=\"782.89\" height=\"349.25\" rx=\"0\" fill=\"#f8fafc\" stroke=\"none\" stroke-width=\"0\" /><g class=\"usv-group usv-row\" data-group-id=\"erp\" data-kind=\"row\" data-label=\"ERP\"><text x=\"0\" y=\"100.44\" text-anchor=\"start\" font-size=\"11.96\" fill=\"#1e293b\">ERP</text><g class=\"usv-node usv-cell usv-state--full\" data-column=\"mfa\" data-kind=\"cell\" data-label=\"ERP · MFA\" data-node-id=\"erp__mfa\" data-row=\"erp\" data-state=\"full\"><title>ERP · MFA: full</title><rect x=\"117.82\" y=\"80.25\" width=\"92\" height=\"32\" rx=\"4\" fill=\"#166534\" stroke=\"none\" stroke-width=\"0\" /><text x=\"163.82\" y=\"100.44\" text-anchor=\"middle\" font-size=\"11.96\" fill=\"#ffffff\">full</text></g><g class=\"usv-node usv-cell usv-state--full\" data-column=\"edr\" data-kind=\"cell\" data-label=\"ERP · EDR\" data-node-id=\"erp__edr\" data-row=\"erp\" data-state=\"full\"><title>ERP · EDR: full</title><rect x=\"213.82\" y=\"80.25\" width=\"92\" height=\"32\" rx=\"4\" fill=\"#166534\" stroke=\"none\" stroke-width=\"0\" /><text x=\"259.82\" y=\"100.44\" text-anchor=\"middle\" font-size=\"11.96\" fill=\"#ffffff\">full</text></g><g class=\"usv-node usv-cell usv-state--partial\" data-column=\"backup\" data-kind=\"cell\" data-label=\"ERP · Offline backup\" data-node-id=\"erp__backup\" data-row=\"erp\" data-state=\"partial\"><title>ERP · Offline backup: partial</title><rect x=\"309.82\" y=\"80.25\" width=\"92\" height=\"32\" rx=\"4\" fill=\"#ca8a04\" stroke=\"none\" stroke-width=\"0\" /><text x=\"355.82\" y=\"100.44\" text-anchor=\"middle\" font-size=\"11.96\" fill=\"#1f2937\">partial</text></g><g class=\"usv-node usv-cell usv-state--full\" data-column=\"logging\" data-kind=\"cell\" data-label=\"ERP · Central logging\" data-node-id=\"erp__logging\" data-row=\"erp\" data-state=\"full\"><title>ERP · Central logging: full</title><rect x=\"405.82\" y=\"80.25\" width=\"92\" height=\"32\" rx=\"4\" fill=\"#166534\" stroke=\"none\" stroke-width=\"0\" /><text x=\"451.82\" y=\"100.44\" text-anchor=\"middle\" font-size=\"11.96\" fill=\"#ffffff\">full</text></g><g class=\"usv-node usv-cell usv-state--partial\" data-column=\"patching\" data-kind=\"cell\" data-label=\"ERP · Patch SLA\" data-node-id=\"erp__patching\" data-row=\"erp\" data-state=\"partial\"><title>ERP · Patch SLA: partial</title><rect x=\"501.82\" y=\"80.25\" width=\"92\" height=\"32\" rx=\"4\" fill=\"#ca8a04\" stroke=\"none\" stroke-width=\"0\" /><text x=\"547.82\" y=\"100.44\" text-anchor=\"middle\" font-size=\"11.96\" fill=\"#1f2937\">partial</text></g><g class=\"usv-node usv-cell usv-state--planned\" data-column=\"segmentation\" data-kind=\"cell\" data-label=\"ERP · Segmentation\" data-node-id=\"erp__segmentation\" data-row=\"erp\" data-state=\"planned\"><title>ERP · Segmentation: planned</title><rect x=\"597.82\" y=\"80.25\" width=\"92\" height=\"32\" rx=\"4\" fill=\"#2563eb\" stroke=\"none\" stroke-width=\"0\" /><text x=\"643.82\" y=\"100.44\" text-anchor=\"middle\" font-size=\"11.96\" fill=\"#ffffff\">planned</text></g></g><g class=\"usv-group usv-row\" data-group-id=\"crm\" data-kind=\"row\" data-label=\"CRM (SaaS)\"><text x=\"0\" y=\"136.44\" text-anchor=\"start\" font-size=\"11.96\" fill=\"#1e293b\">CRM (SaaS)</text><g class=\"usv-node usv-cell usv-state--full\" data-column=\"mfa\" data-kind=\"cell\" data-label=\"CRM (SaaS) · MFA\" data-node-id=\"crm__mfa\" data-row=\"crm\" data-state=\"full\"><title>CRM (SaaS) · MFA: full</title><rect x=\"117.82\" y=\"116.25\" width=\"92\" height=\"32\" rx=\"4\" fill=\"#166534\" stroke=\"none\" stroke-width=\"0\" /><text x=\"163.82\" y=\"136.44\" text-anchor=\"middle\" font-size=\"11.96\" fill=\"#ffffff\">full</text></g><g class=\"usv-node usv-cell usv-state--na\" data-column=\"edr\" data-kind=\"cell\" data-label=\"CRM (SaaS) · EDR\" data-node-id=\"crm__edr\" data-row=\"crm\" data-state=\"na\"><title>CRM (SaaS) · EDR: n/a</title><rect x=\"213.82\" y=\"116.25\" width=\"92\" height=\"32\" rx=\"4\" fill=\"#e5e7eb\" stroke=\"none\" stroke-width=\"0\" /><text x=\"259.82\" y=\"136.44\" text-anchor=\"middle\" font-size=\"11.96\" fill=\"#1f2937\">n/a</text></g><g class=\"usv-node usv-cell usv-state--missing\" data-column=\"backup\" data-kind=\"cell\" data-label=\"CRM (SaaS) · Offline backup\" data-node-id=\"crm__backup\" data-row=\"crm\" data-state=\"missing\"><title>CRM (SaaS) · Offline backup: missing\nNo export of the tenant's data</title><rect x=\"309.82\" y=\"116.25\" width=\"92\" height=\"32\" rx=\"4\" fill=\"#991b1b\" stroke=\"none\" stroke-width=\"0\" /><text x=\"355.82\" y=\"136.44\" text-anchor=\"middle\" font-size=\"11.96\" fill=\"#ffffff\">missing</text></g><g class=\"usv-node usv-cell usv-state--partial\" data-column=\"logging\" data-kind=\"cell\" data-label=\"CRM (SaaS) · Central logging\" data-node-id=\"crm__logging\" data-row=\"crm\" data-state=\"partial\"><title>CRM (SaaS) · Central logging: partial</title><rect x=\"405.82\" y=\"116.25\" width=\"92\" height=\"32\" rx=\"4\" fill=\"#ca8a04\" stroke=\"none\" stroke-width=\"0\" /><text x=\"451.82\" y=\"136.44\" text-anchor=\"middle\" font-size=\"11.96\" fill=\"#1f2937\">partial</text></g><g class=\"usv-node usv-cell usv-state--na\" data-column=\"patching\" data-kind=\"cell\" data-label=\"CRM (SaaS) · Patch SLA\" data-node-id=\"crm__patching\" data-row=\"crm\" data-state=\"na\"><title>CRM (SaaS) · Patch SLA: n/a</title><rect x=\"501.82\" y=\"116.25\" width=\"92\" height=\"32\" rx=\"4\" fill=\"#e5e7eb\" stroke=\"none\" stroke-width=\"0\" /><text x=\"547.82\" y=\"136.44\" text-anchor=\"middle\" font-size=\"11.96\" fill=\"#1f2937\">n/a</text></g><g class=\"usv-node usv-cell usv-state--na\" data-column=\"segmentation\" data-kind=\"cell\" data-label=\"CRM (SaaS) · Segmentation\" data-node-id=\"crm__segmentation\" data-row=\"crm\" data-state=\"na\"><title>CRM (SaaS) · Segmentation: n/a</title><rect x=\"597.82\" y=\"116.25\" width=\"92\" height=\"32\" rx=\"4\" fill=\"#e5e7eb\" stroke=\"none\" stroke-width=\"0\" /><text x=\"643.82\" y=\"136.44\" text-anchor=\"middle\" font-size=\"11.96\" fill=\"#1f2937\">n/a</text></g></g><g class=\"usv-group usv-row\" data-group-id=\"hr\" data-kind=\"row\" data-label=\"HR portal\"><text x=\"0\" y=\"172.44\" text-anchor=\"start\" font-size=\"11.96\" fill=\"#1e293b\">HR portal</text><g class=\"usv-node usv-cell usv-state--partial\" data-column=\"mfa\" data-kind=\"cell\" data-label=\"HR portal · MFA\" data-node-id=\"hr__mfa\" data-row=\"hr\" data-state=\"partial\"><title>HR portal · MFA: partial</title><rect x=\"117.82\" y=\"152.25\" width=\"92\" height=\"32\" rx=\"4\" fill=\"#ca8a04\" stroke=\"none\" stroke-width=\"0\" /><text x=\"163.82\" y=\"172.44\" text-anchor=\"middle\" font-size=\"11.96\" fill=\"#1f2937\">partial</text></g><g class=\"usv-node usv-cell usv-state--full\" data-column=\"edr\" data-kind=\"cell\" data-label=\"HR portal · EDR\" data-node-id=\"hr__edr\" data-row=\"hr\" data-state=\"full\"><title>HR portal · EDR: full</title><rect x=\"213.82\" y=\"152.25\" width=\"92\" height=\"32\" rx=\"4\" fill=\"#166534\" stroke=\"none\" stroke-width=\"0\" /><text x=\"259.82\" y=\"172.44\" text-anchor=\"middle\" font-size=\"11.96\" fill=\"#ffffff\">full</text></g><g class=\"usv-node usv-cell usv-state--full\" data-column=\"backup\" data-kind=\"cell\" data-label=\"HR portal · Offline backup\" data-node-id=\"hr__backup\" data-row=\"hr\" data-state=\"full\"><title>HR portal · Offline backup: full</title><rect x=\"309.82\" y=\"152.25\" width=\"92\" height=\"32\" rx=\"4\" fill=\"#166534\" stroke=\"none\" stroke-width=\"0\" /><text x=\"355.82\" y=\"172.44\" text-anchor=\"middle\" font-size=\"11.96\" fill=\"#ffffff\">full</text></g><g class=\"usv-node usv-cell usv-state--missing\" data-column=\"logging\" data-kind=\"cell\" data-label=\"HR portal · Central logging\" data-node-id=\"hr__logging\" data-row=\"hr\" data-state=\"missing\"><title>HR portal · Central logging: missing</title><rect x=\"405.82\" y=\"152.25\" width=\"92\" height=\"32\" rx=\"4\" fill=\"#991b1b\" stroke=\"none\" stroke-width=\"0\" /><text x=\"451.82\" y=\"172.44\" text-anchor=\"middle\" font-size=\"11.96\" fill=\"#ffffff\">missing</text></g><g class=\"usv-node usv-cell usv-state--missing\" data-column=\"patching\" data-kind=\"cell\" data-label=\"HR portal · Patch SLA\" data-node-id=\"hr__patching\" data-row=\"hr\" data-state=\"missing\"><title>HR portal · Patch SLA: missing</title><rect x=\"501.82\" y=\"152.25\" width=\"92\" height=\"32\" rx=\"4\" fill=\"#991b1b\" stroke=\"none\" stroke-width=\"0\" /><text x=\"547.82\" y=\"172.44\" text-anchor=\"middle\" font-size=\"11.96\" fill=\"#ffffff\">missing</text></g><g class=\"usv-node usv-cell usv-state--missing\" data-column=\"segmentation\" data-kind=\"cell\" data-label=\"HR portal · Segmentation\" data-node-id=\"hr__segmentation\" data-row=\"hr\" data-state=\"missing\"><title>HR portal · Segmentation: missing</title><rect x=\"597.82\" y=\"152.25\" width=\"92\" height=\"32\" rx=\"4\" fill=\"#991b1b\" stroke=\"none\" stroke-width=\"0\" /><text x=\"643.82\" y=\"172.44\" text-anchor=\"middle\" font-size=\"11.96\" fill=\"#ffffff\">missing</text></g></g><g class=\"usv-group usv-row\" data-group-id=\"ot\" data-kind=\"row\" data-label=\"Plant OT network\"><text x=\"0\" y=\"208.44\" text-anchor=\"start\" font-size=\"11.96\" fill=\"#1e293b\">Plant OT network</text><g class=\"usv-node usv-cell usv-state--missing\" data-column=\"mfa\" data-kind=\"cell\" data-label=\"Plant OT network · MFA\" data-node-id=\"ot__mfa\" data-row=\"ot\" data-state=\"missing\"><title>Plant OT network · MFA: missing</title><rect x=\"117.82\" y=\"188.25\" width=\"92\" height=\"32\" rx=\"4\" fill=\"#991b1b\" stroke=\"none\" stroke-width=\"0\" /><text x=\"163.82\" y=\"208.44\" text-anchor=\"middle\" font-size=\"11.96\" fill=\"#ffffff\">missing</text></g><g class=\"usv-node usv-cell usv-state--planned\" data-column=\"edr\" data-kind=\"cell\" data-label=\"Plant OT network · EDR\" data-node-id=\"ot__edr\" data-row=\"ot\" data-state=\"planned\"><title>Plant OT network · EDR: planned</title><rect x=\"213.82\" y=\"188.25\" width=\"92\" height=\"32\" rx=\"4\" fill=\"#2563eb\" stroke=\"none\" stroke-width=\"0\" /><text x=\"259.82\" y=\"208.44\" text-anchor=\"middle\" font-size=\"11.96\" fill=\"#ffffff\">planned</text></g><g class=\"usv-node usv-cell usv-state--partial\" data-column=\"backup\" data-kind=\"cell\" data-label=\"Plant OT network · Offline backup\" data-node-id=\"ot__backup\" data-row=\"ot\" data-state=\"partial\"><title>Plant OT network · Offline backup: partial</title><rect x=\"309.82\" y=\"188.25\" width=\"92\" height=\"32\" rx=\"4\" fill=\"#ca8a04\" stroke=\"none\" stroke-width=\"0\" /><text x=\"355.82\" y=\"208.44\" text-anchor=\"middle\" font-size=\"11.96\" fill=\"#1f2937\">partial</text></g><g class=\"usv-node usv-cell usv-state--partial\" data-column=\"logging\" data-kind=\"cell\" data-label=\"Plant OT network · Central logging\" data-node-id=\"ot__logging\" data-row=\"ot\" data-state=\"partial\"><title>Plant OT network · Central logging: partial</title><rect x=\"405.82\" y=\"188.25\" width=\"92\" height=\"32\" rx=\"4\" fill=\"#ca8a04\" stroke=\"none\" stroke-width=\"0\" /><text x=\"451.82\" y=\"208.44\" text-anchor=\"middle\" font-size=\"11.96\" fill=\"#1f2937\">partial</text></g><g class=\"usv-node usv-cell usv-state--missing\" data-column=\"patching\" data-kind=\"cell\" data-label=\"Plant OT network · Patch SLA\" data-node-id=\"ot__patching\" data-row=\"ot\" data-state=\"missing\"><title>Plant OT network · Patch SLA: missing\nVendor-managed PLC firmware</title><rect x=\"501.82\" y=\"188.25\" width=\"92\" height=\"32\" rx=\"4\" fill=\"#991b1b\" stroke=\"none\" stroke-width=\"0\" /><text x=\"547.82\" y=\"208.44\" text-anchor=\"middle\" font-size=\"11.96\" fill=\"#ffffff\">missing</text></g><g class=\"usv-node usv-cell usv-state--full\" data-column=\"segmentation\" data-kind=\"cell\" data-label=\"Plant OT network · Segmentation\" data-node-id=\"ot__segmentation\" data-row=\"ot\" data-state=\"full\"><title>Plant OT network · Segmentation: full</title><rect x=\"597.82\" y=\"188.25\" width=\"92\" height=\"32\" rx=\"4\" fill=\"#166534\" stroke=\"none\" stroke-width=\"0\" /><text x=\"643.82\" y=\"208.44\" text-anchor=\"middle\" font-size=\"11.96\" fill=\"#ffffff\">full</text></g></g><text x=\"-18\" y=\"-37.2\" text-anchor=\"start\" font-size=\"15\" font-weight=\"600\" fill=\"#1e293b\" opacity=\"0.65\" letter-spacing=\"0.4\">Control coverage by system</text><text x=\"0\" y=\"72.25\" text-anchor=\"start\" font-size=\"11.44\" fill=\"#475569\" font-weight=\"bold\">system</text><g class=\"usv-label usv-colhead\" data-column=\"mfa\"><text x=\"163.82\" y=\"72.25\" text-anchor=\"start\" font-size=\"11.44\" fill=\"#475569\" transform=\"rotate(-45 163.82 72.25)\">MFA</text></g><g class=\"usv-label usv-colhead\" data-column=\"edr\"><text x=\"259.82\" y=\"72.25\" text-anchor=\"start\" font-size=\"11.44\" fill=\"#475569\" transform=\"rotate(-45 259.82 72.25)\">EDR</text></g><g class=\"usv-label usv-colhead\" data-column=\"backup\"><text x=\"355.82\" y=\"72.25\" text-anchor=\"start\" font-size=\"11.44\" fill=\"#475569\" transform=\"rotate(-45 355.82 72.25)\">Offline backup</text></g><g class=\"usv-label usv-colhead\" data-column=\"logging\"><text x=\"451.82\" y=\"72.25\" text-anchor=\"start\" font-size=\"11.44\" fill=\"#475569\" transform=\"rotate(-45 451.82 72.25)\">Central logging</text></g><g class=\"usv-label usv-colhead\" data-column=\"patching\"><title>Patch SLA\nCritical patches within 14 days</title><text x=\"547.82\" y=\"72.25\" text-anchor=\"start\" font-size=\"11.44\" fill=\"#475569\" transform=\"rotate(-45 547.82 72.25)\">Patch SLA</text></g><g class=\"usv-label usv-colhead\" data-column=\"segmentation\"><text x=\"643.82\" y=\"72.25\" text-anchor=\"start\" font-size=\"11.44\" fill=\"#475569\" transform=\"rotate(-45 643.82 72.25)\">Segmentation</text></g><g class=\"usv-legend\"><rect x=\"0\" y=\"236.09\" width=\"11.96\" height=\"11.96\" rx=\"3\" fill=\"#166534\" stroke=\"none\" stroke-width=\"0\" /><text x=\"17.96\" y=\"246.25\" text-anchor=\"start\" font-size=\"11\" fill=\"#1e293b\">full</text><rect x=\"53.64\" y=\"236.09\" width=\"11.96\" height=\"11.96\" rx=\"3\" fill=\"#ca8a04\" stroke=\"none\" stroke-width=\"0\" /><text x=\"71.6\" y=\"246.25\" text-anchor=\"start\" font-size=\"11\" fill=\"#1e293b\">partial</text><rect x=\"124.99\" y=\"236.09\" width=\"11.96\" height=\"11.96\" rx=\"3\" fill=\"#2563eb\" stroke=\"none\" stroke-width=\"0\" /><text x=\"142.95\" y=\"246.25\" text-anchor=\"start\" font-size=\"11\" fill=\"#1e293b\">planned</text><rect x=\"205.44\" y=\"236.09\" width=\"11.96\" height=\"11.96\" rx=\"3\" fill=\"#991b1b\" stroke=\"none\" stroke-width=\"0\" /><text x=\"223.4\" y=\"246.25\" text-anchor=\"start\" font-size=\"11\" fill=\"#1e293b\">missing</text><rect x=\"283.65\" y=\"236.09\" width=\"11.96\" height=\"11.96\" rx=\"3\" fill=\"#e5e7eb\" stroke=\"none\" stroke-width=\"0\" /><text x=\"301.61\" y=\"246.25\" text-anchor=\"start\" font-size=\"11\" fill=\"#1e293b\">n/a</text></g></svg>"
+}

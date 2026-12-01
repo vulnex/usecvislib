@@ -344,6 +344,7 @@ class MatrixChart(VisualizationBase):
             "worst_state": worst,
             "worst_cells": sum(1 for cell in cells if worst and cell.state == worst),
             "weakest_columns": [{"column": col, "count": n} for col, n in weakest],
+            "warnings": list(self.warnings),
         }
 
     # ------------------------------------------------------------ interactive

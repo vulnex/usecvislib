@@ -420,6 +420,22 @@ def _attack_tree(model: dict) -> list[dict]:
     return [_section("Steps by CVSS", ["Step", "CVSS", "Severity"], rows)] if rows else []
 
 
+def _matrix(model: dict) -> list[dict]:
+    views = model.get("views") or {}
+    worst = views.get("worst_state")
+    label = ((views.get("facet_labels") or {}).get("state") or {}).get(worst, worst)
+    rows = []
+    for node_id in (views.get("state") or {}).get(worst) or []:
+        node = model["nodes"].get(node_id)
+        if node is None:
+            continue
+        fields = node.get("fields") or []
+        row_label = str(fields[0].get("value", "")) if fields else ""  # the row heading's field comes first
+        rows.append((_node(node_id), [_field(node, "Column"), row_label, str(node.get("description") or "")]))
+    rows.sort(key=lambda r: (r[1][0], r[1][1]))
+    return [_section(f"Cells {label}", ["Column", "Row", "Detail"], rows)] if rows else []
+
+
 def _section_map(model: dict) -> list[dict]:
     views = model.get("views") or {}
     top = views.get("top_band")
@@ -453,6 +469,7 @@ _FINDINGS = {
     "maestro": _maestro,
     "attacktrees": _attack_tree,
     "sectionmap": _section_map,
+    "matrix": _matrix,
 }
 
 

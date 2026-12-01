@@ -230,6 +230,8 @@ it in the picture. The findings are plain HTML, so the report prints.
 | Kill Chain | Coverage gaps (techniques neither detected nor mitigated) |
 | Incident Timeline | Response metrics, events |
 | Vuln Dependency Tree | Vulnerabilities and remediation, critical path |
+| Matrix | Cells in the worst state (column, row, detail) |
+| Section Map | Regions in the top entropy band |
 | MAESTRO | Threats by element, cross-layer chains |
 
 **Redaction** leaves out the field and list labels you name (any case;
@@ -276,6 +278,8 @@ out. In the web UI: **Report ▾** next to **Export HTML**.
 | Kill Chain | Coverage | Coverage (detected / mitigated / gap) |
 | Incident Timeline | Lane | Response metrics (time to detect / contain / resolve) |
 | Vuln Dependency Tree | – | Impact (exploited / critical path) |
+| Matrix | State, column | States |
+| Section Map | Band | Entropy bands |
 | MAESTRO | Layer | Cross-layer chains |
 
 ## Keyboard

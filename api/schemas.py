@@ -440,6 +440,7 @@ class VisualizationMode(str, Enum):
     INCIDENT_TIMELINE = "incident_timeline"
     VULN_TREE = "vuln_tree"
     MAESTRO = "maestro"
+    MATRIX = "matrix"
 
 
 class ConfigFormat(str, Enum):
@@ -697,6 +698,42 @@ class VulnTreeStats(BaseModel):
     root_packages: list[str] = Field(default_factory=list)
     impacted_roots: list[str] = Field(default_factory=list, description="Roots exposed to a transitive CVE")
     remediation_available: int = Field(default=0, description="CVEs with a known fixed version")
+    warnings: list[str] = Field(default_factory=list)
+    metadata: Optional[TemplateMetadata] = Field(default=None, description="Template metadata")
+
+
+class MatrixStyle(str, Enum):
+    """Matrix / scorecard styles (SVG engine only)."""
+
+    DEFAULT = "sv_default"
+    DARK = "sv_dark"
+    PRINT = "sv_print"
+    CORPORATE = "sv_corporate"
+    MINIMAL = "sv_minimal"
+
+
+class MatrixColumnCount(BaseModel):
+    """A column and its count of cells in the worst state."""
+
+    column: str
+    count: int
+
+
+class MatrixStats(BaseModel):
+    """Matrix / scorecard statistics response."""
+
+    name: str
+    rows: int
+    columns: int
+    cells: int
+    state_counts: dict[str, int] = Field(default_factory=dict, description="Cells per state (and 'empty')")
+    per_column: dict[str, dict[str, int]] = Field(default_factory=dict)
+    per_row: dict[str, dict[str, int]] = Field(default_factory=dict)
+    worst_state: Optional[str] = Field(default=None, description="The state findings count")
+    worst_cells: int = 0
+    weakest_columns: list[MatrixColumnCount] = Field(
+        default_factory=list, description="Columns by their count of worst-state cells"
+    )
     warnings: list[str] = Field(default_factory=list)
     metadata: Optional[TemplateMetadata] = Field(default=None, description="Template metadata")
 

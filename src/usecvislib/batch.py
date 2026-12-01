@@ -157,7 +157,7 @@ class BatchProcessor:
             module_type: Type of visualization to process.
                 Options: "attack_tree", "attack_graph", "threat_model", "binary",
                 "privilege_gradient", "component_diagram", "dependency_graph",
-                "kill_chain", "incident_timeline", "vuln_tree", "maestro"
+                "kill_chain", "incident_timeline", "vuln_tree", "maestro", "matrix"
             output_dir: Directory for output files.
             format: Output format (png, svg, pdf, dot).
             style: Optional style ID to apply.

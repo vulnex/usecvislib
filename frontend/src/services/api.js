@@ -233,6 +233,43 @@ export async function validateKillChain(file) {
 }
 
 /**
+ * Generate a matrix / scorecard (always drawn by the SVG engine)
+ */
+export async function visualizeMatrix(file, format = 'png', style = 'sv_default') {
+  const formData = new FormData()
+  formData.append('file', file)
+  const response = await api.post(`/visualize/matrix?format=${format}&style=${style}`, formData, {
+    responseType: 'blob',
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
+  return response.data
+}
+
+/**
+ * Analyze a matrix (cells per state, per column and row, weakest columns)
+ */
+export async function analyzeMatrix(file) {
+  const formData = new FormData()
+  formData.append('file', file)
+  const response = await api.post('/analyze/matrix', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
+  return response.data
+}
+
+/**
+ * Validate a matrix definition
+ */
+export async function validateMatrix(file) {
+  const formData = new FormData()
+  formData.append('file', file)
+  const response = await api.post('/validate/matrix', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
+  return response.data
+}
+
+/**
  * Generate incident timeline visualization
  * @param {object} timeOptions - {axis, time_format}: override the file's [incident] values when set
  */
@@ -479,7 +516,7 @@ function createFileFromContent(content, baseName = 'input', configFormat = 'toml
 /**
  * Fetch an SVG-engine picture and its interactive model from text content.
  * @param {string} route - Module route: attack-tree, threat-model, attack-graph, privilege-gradient,
- *   component-diagram, dependency-graph, kill-chain, timeline, vuln-tree, maestro
+ *   component-diagram, dependency-graph, kill-chain, timeline, vuln-tree, maestro, matrix
  * @param {string} content - Configuration content
  * @param {string} configFormat - Configuration format (toml, json, yaml)
  * @param {object} params - Query options: style, details, and the module's own (mode, group_by, ...)
@@ -646,6 +683,27 @@ export async function analyzeTimelineFromContent(content, configFormat = 'toml')
 export async function validateTimelineFromContent(content, configFormat = 'toml') {
   const file = createFileFromContent(content, 'timeline', configFormat)
   return validateTimeline(file)
+}
+
+/**
+ * Generate a matrix from text content
+ */
+export async function visualizeMatrixFromContent(content, outputFormat = 'png', style = 'sv_default', configFormat = 'toml') {
+  return visualizeMatrix(createFileFromContent(content, 'matrix', configFormat), outputFormat, style)
+}
+
+/**
+ * Analyze a matrix from text content
+ */
+export async function analyzeMatrixFromContent(content, configFormat = 'toml') {
+  return analyzeMatrix(createFileFromContent(content, 'matrix', configFormat))
+}
+
+/**
+ * Validate a matrix from text content
+ */
+export async function validateMatrixFromContent(content, configFormat = 'toml') {
+  return validateMatrix(createFileFromContent(content, 'matrix', configFormat))
 }
 
 /**

@@ -121,6 +121,13 @@
   "sv_corporate",
   "sv_minimal"
  ],
+ "matrix": [
+  "sv_default",
+  "sv_dark",
+  "sv_print",
+  "sv_corporate",
+  "sv_minimal"
+ ],
  "privilege_gradient": [
   "pg_default",
   "pg_dark",

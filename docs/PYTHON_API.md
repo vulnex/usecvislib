@@ -23,6 +23,7 @@ Complete Python API reference for the Universal Security Visualization Library.
    - [PrivilegeGradient](#privilegegradient)
    - [KillChain](#killchain)
    - [IncidentTimeline](#incidenttimeline)
+   - [MatrixChart](#matrixchart)
    - [SectionMap](#sectionmap)
    - [CVSS Module](#cvss-module)
    - [Settings Module](#settings-module)
@@ -2257,6 +2258,32 @@ attrs = { "data-record" = "s-run-0001" }
 ```
 
 (`TimelineBuilder.add_event(..., attrs={"data-record": "s-run-0001"})`.) The names must be `data-` followed by lower-case letters, digits and dashes, and the values strings or numbers (at most 1024 characters); ElementTree escapes them. Names the picture uses itself are refused with a `validate()` warning: the interactivity contract's (`data-node-id`, `data-from`, `data-kind`, `data-label`, …, listed in `svgengine.shapes.USER_ATTR_DENY`), anything starting `data-usv-`, and the event's own `data-lane`, `data-timestamp` and `data-technique*`. The attributes do not enter the interactive model.
+
+---
+
+### MatrixChart
+
+Rows by columns, each cell in one of a few named states with its own color: a hardening scorecard, control coverage, compliance or ATT&CK mitigations by asset (mode 13). Drawn by the SVG engine only; `render_engine="graphviz"` (the default of the CLI, API and batch) is accepted and drawn the same way. Input format: Matrix / Scorecard in the [Template Guide](TEMPLATE_GUIDE.md#matrix--scorecard).
+
+```python
+from usecvislib import MatrixChart, MatrixBuilder
+
+m = MatrixChart("control_coverage.toml", "coverage", format="svg", styleid="sv_default")
+m.build()
+m.get_stats()["weakest_columns"]        # [{"column": "patching", "count": 2}, ...]
+
+b = MatrixBuilder("Hardening scorecard", row_header="binary", default_state="na")
+b.add_column("pie", "PIE").add_column("nx", "NX")
+b.add_row("bin-1", "agent-a (x86_64)", cells={"pie": "present", "nx": {"state": "absent", "tooltip": "exec stack"}},
+          attrs={"data-record": "bin-1"})
+b.to_matrix("scorecard").build()
+```
+
+- `add_state(id, label, color, text_color=None)` declares your own states (best to worst); declaring any replaces the defaults.
+- `get_stats()`: `rows`, `columns`, `cells`, `state_counts`, `per_column`, `per_row`, `worst_state`, `worst_cells`, `weakest_columns`, `warnings`.
+- `validate()` reports unknown states and columns, duplicate row ids, colliding cell ids and refused `attrs`.
+- Interactive model: cell details (row, column, state, tooltip), `state` and `column` filters with their labels, a **States** overlay; the HTML report lists the cells in the worst state.
+- `compare_files(old, new, "matrix")` diffs two matrices' data; there is no drift picture for matrices.
 
 ---
 

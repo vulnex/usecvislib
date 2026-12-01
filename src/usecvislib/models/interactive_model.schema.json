@@ -35,7 +35,7 @@
     },
     "views": {
       "type": "object",
-      "description": "Module overlay data. Holds only ids, numbers and short enum strings, so it is kept with details=\"minimal\".",
+      "description": "Module overlay data. Holds only ids, numbers and short enum strings, so it is kept with details=\"minimal\"; facet_labels holds the wording of facet values that the picture draws (legend entries, column headers).",
       "additionalProperties": true
     }
   },

@@ -89,6 +89,7 @@ from ..schemas import (
     InteractiveEngagementResponse,
     KillChainStyle,
     MaestroStyle,
+    MatrixStyle,
     OutputFormat,
     PrivilegeGradientStyle,
     RenderEngine,
@@ -220,6 +221,7 @@ async def get_available_styles(request: Request):
         "timeline": [s.value for s in TimelineStyle],
         "vuln_tree": [s.value for s in VulnTreeStyle],
         "maestro": [s.value for s in MaestroStyle],
+        "matrix": [s.value for s in MatrixStyle],
     }
 
 
@@ -489,7 +491,7 @@ async def batch_visualize(
 
     Supported modes: every config-file module (attack_tree, attack_graph,
     threat_model, privilege_gradient, component_diagram, dependency_graph,
-    kill_chain, incident_timeline, vuln_tree, maestro), custom_diagram, and
+    kill_chain, incident_timeline, vuln_tree, maestro, matrix), custom_diagram, and
     binary (any file type, one `visualization_type` chart per file).
     """
     if len(files) > 20:
@@ -803,6 +805,7 @@ _EXPORT_SECTIONS = {
     VisualizationMode.KILL_CHAIN: ["killchain", "techniques", "incidents"],
     VisualizationMode.INCIDENT_TIMELINE: ["incident", "events", "phases"],
     VisualizationMode.VULN_TREE: ["vulntree", "dependencies"],
+    VisualizationMode.MATRIX: ["matrix", "states", "rows"],
     VisualizationMode.MAESTRO: [
         "meta",
         "architecture",

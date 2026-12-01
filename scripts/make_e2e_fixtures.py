@@ -54,6 +54,7 @@ MODULES = {
     "timeline": "timelines/ransomware_incident.tml",
     "vuln-tree": "vuln-trees/java_log4shell.tml",
     "maestro": "maestro/multi-agent-support.toml",
+    "matrix": "matrices/control_coverage.toml",
 }
 
 

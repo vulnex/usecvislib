@@ -141,6 +141,7 @@ usecvis [options]
 | `10` | Incident Timeline | Incident events, phases and response metrics |
 | `11` | Vulnerability Dependency Tree | Dependencies and the CVEs that reach them |
 | `12` | MAESTRO Agentic Threat Model | Threats to agentic AI systems by layer |
+| `13` | Matrix / Scorecard | Rows by columns, each cell in a named state (always the SVG engine) |
 
 Custom diagrams have no CLI mode: use the Python library, the web UI or the REST API (see [Custom Diagrams](#custom-diagrams-no-cli-mode)).
 
@@ -1248,6 +1249,9 @@ usecvis -m 11 -i templates/vuln-trees/java_log4shell.tml -o vulns -v critical_pa
 
 # MAESTRO agentic threat model (mode 12): -v layered (default), graph or heatmap
 usecvis -m 12 -i templates/maestro/multi-agent-support.toml -o maestro -v graph
+
+# Matrix / scorecard (mode 13): always drawn by the SVG engine (no --render-engine needed; no -f dot)
+usecvis -m 13 -i templates/matrices/hardening_scorecard.toml -o scorecard -f html
 ```
 
 All of them except Binary Visualization, Mermaid and Cloud also draw with `--render-engine svg`, and with it `-f html` writes the interactive page (see [Rendering Engines](#rendering-engines)). See the [Template Guide](TEMPLATE_GUIDE.md) for each mode's configuration, and [MAESTRO Guide](MAESTRO_GUIDE.md) for mode 12.

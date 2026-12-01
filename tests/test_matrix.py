@@ -320,3 +320,59 @@ class TestGolden:
             golden.write_text(actual, encoding="utf-8")
         assert golden.exists(), "run with USECVISLIB_UPDATE_GOLDEN=1 (in the container)"
         assert actual == golden.read_text(encoding="utf-8")
+
+
+class TestIntegration:
+    TEMPLATES = TESTS_DIR.parent / "templates" / "matrices"
+
+    def test_batch(self, tmp_path):
+        from usecvislib.batch import BatchProcessor
+
+        result = BatchProcessor("matrix", str(tmp_path), format="svg").process_directory(str(self.TEMPLATES))
+        assert result.success_count == 3 and result.failure_count == 0
+
+    def test_data_diff(self):
+        from usecvislib.diff import compare_files
+
+        d = compare_files(str(self.TEMPLATES / "control_coverage.toml"), FIXTURE, "matrix")
+        assert d.has_changes
+
+    def test_cli(self, tmp_path, capsys):
+        from usecvislib.usecvis import _main
+
+        out = tmp_path / "cli"
+        assert _main(
+            ["-m", "13", "-i", str(self.TEMPLATES / "control_coverage.toml"), "-o", str(out), "-f", "svg"]
+        ) in (0, None)
+        assert (tmp_path / "cli.svg").exists() and "Most 'missing' cells: patching (2)" in capsys.readouterr().out
+
+    def test_engagement_picture(self, tmp_path):
+        from usecvislib.engagement import Engagement
+
+        (tmp_path / "controls.toml").write_bytes((self.TEMPLATES / "control_coverage.toml").read_bytes())
+        manifest = tmp_path / "engagement.toml"
+        manifest.write_text(
+            '[engagement]\nname = "x"\n\n[[pictures]]\nid = "controls"\nmodule = "matrix"\nconfig = "controls.toml"\n',
+            encoding="utf-8",
+        )
+        built = Engagement(str(manifest)).build()
+        assert built["pictures"][0]["model"]["module"] == "matrix"
+
+    def test_report_findings(self, tmp_path):
+        from usecvislib.svgengine import report
+
+        m = MatrixChart(str(self.TEMPLATES / "control_coverage.toml"), str(tmp_path / "o"), format="svg")
+        m.build()
+        sections = report.findings(m.interactive_model())
+        assert sections[0]["title"] == "Cells missing" and sections[0]["columns"] == ["Column", "Row", "Detail"]
+        assert ["Offline backup", "CRM (SaaS)", "No export of the tenant's data"] in [
+            r["cells"] for r in sections[0]["rows"]
+        ]
+
+    def test_render_drift_is_not_offered(self):
+        from usecvislib.diffrender import render_diff
+
+        with pytest.raises((ValueError, NotImplementedError)):
+            render_diff(
+                FIXTURE, FIXTURE, visualization_type="matrix", output="unused", format="svg", render_engine="svg"
+            )

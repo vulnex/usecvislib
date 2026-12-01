@@ -1,0 +1,90 @@
+#
+# VULNEX -Universal Security Visualization Library-
+#
+# Matrix template: security control coverage, business systems by controls,
+# with your own states (listed best to worst; the last one is what findings
+# count, unless matrix.worst_state says otherwise).
+#
+
+[matrix]
+name = "Control coverage by system"
+row_header = "system"
+columns = ["mfa", "edr", "backup", "logging", "patching", "segmentation"]
+worst_state = "missing"
+
+[matrix.column_labels]
+mfa = "MFA"
+edr = "EDR"
+backup = "Offline backup"
+logging = "Central logging"
+patching = "Patch SLA"
+segmentation = "Segmentation"
+
+[matrix.column_tooltips]
+patching = "Critical patches within 14 days"
+
+[states.full]
+label = "full"
+color = "#166534"
+
+[states.partial]
+label = "partial"
+color = "#ca8a04"
+
+[states.planned]
+label = "planned"
+color = "#2563eb"
+description = "Funded and scheduled"
+
+[states.missing]
+label = "missing"
+color = "#991b1b"
+
+[states.na]
+label = "n/a"
+color = "#e5e7eb"
+
+[[rows]]
+id = "erp"
+label = "ERP"
+owner = "Finance IT"
+[rows.cells]
+mfa = "full"
+edr = "full"
+backup = "partial"
+logging = "full"
+patching = "partial"
+segmentation = "planned"
+
+[[rows]]
+id = "crm"
+label = "CRM (SaaS)"
+[rows.cells]
+mfa = "full"
+edr = "na"
+backup = { state = "missing", tooltip = "No export of the tenant's data" }
+logging = "partial"
+patching = "na"
+segmentation = "na"
+
+[[rows]]
+id = "hr"
+label = "HR portal"
+[rows.cells]
+mfa = "partial"
+edr = "full"
+backup = "full"
+logging = "missing"
+patching = "missing"
+segmentation = "missing"
+
+[[rows]]
+id = "ot"
+label = "Plant OT network"
+[rows.cells]
+mfa = "missing"
+edr = "planned"
+backup = "partial"
+logging = "partial"
+patching = { state = "missing", tooltip = "Vendor-managed PLC firmware" }
+segmentation = "full"
