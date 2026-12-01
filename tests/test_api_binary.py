@@ -15,12 +15,11 @@ import io
 import os
 import sys
 
-import pytest
-
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'api'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "api"))
 os.environ["USECVISLIB_AUTH_ENABLED"] = "false"
 
 from fastapi.testclient import TestClient
+
 from api.main import app
 
 client = TestClient(app)
@@ -39,8 +38,8 @@ def _upload_binary(data=None, filename="sample.bin"):
 # Visualize
 # =============================================================================
 
-class TestVisualizeBinary:
 
+class TestVisualizeBinary:
     def test_visualize_entropy(self):
         response = client.post(
             "/visualize/binary?visualization_type=entropy",
@@ -75,8 +74,8 @@ class TestVisualizeBinary:
 # Analyze
 # =============================================================================
 
-class TestAnalyzeBinary:
 
+class TestAnalyzeBinary:
     def test_analyze_returns_stats(self):
         response = client.post(
             "/analyze/binary",
@@ -109,7 +108,7 @@ class TestAnalyzeBinary:
 
     def test_analyze_null_heavy_binary(self):
         """Binary with mostly nulls should have high null percentage."""
-        null_heavy = b'\x00' * 900 + b'\x01' * 100
+        null_heavy = b"\x00" * 900 + b"\x01" * 100
         response = client.post(
             "/analyze/binary",
             files=[_upload_binary(null_heavy)],

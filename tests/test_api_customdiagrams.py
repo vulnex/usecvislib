@@ -19,19 +19,20 @@ This module tests the REST API endpoints for the Custom Diagrams module:
 - Import from other formats
 """
 
-import pytest
 import os
 import sys
-import tempfile
 from pathlib import Path
 
+import pytest
+
 # Add the api directory to path
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'api'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "api"))
 
 # Disable auth for these tests
 os.environ["USECVISLIB_AUTH_ENABLED"] = "false"
 
 from fastapi.testclient import TestClient
+
 from api.main import app
 
 client = TestClient(app)
@@ -43,6 +44,7 @@ TEMPLATES_DIR = Path(__file__).parent.parent / "templates" / "custom-diagrams"
 # =============================================================================
 # Shape Endpoints Tests
 # =============================================================================
+
 
 class TestShapeEndpoints:
     """Test shape listing and retrieval endpoints."""
@@ -113,6 +115,7 @@ class TestShapeEndpoints:
 # Template Endpoints Tests
 # =============================================================================
 
+
 class TestTemplateEndpoints:
     """Test template listing and retrieval endpoints."""
 
@@ -182,6 +185,7 @@ class TestTemplateEndpoints:
 # Styles and Layouts Endpoints Tests
 # =============================================================================
 
+
 class TestStylesAndLayoutsEndpoints:
     """Test style and layout configuration endpoints."""
 
@@ -228,13 +232,14 @@ class TestStylesAndLayoutsEndpoints:
 # Visualization Endpoint Tests
 # =============================================================================
 
+
 class TestVisualizationEndpoints:
     """Test visualization generation endpoints."""
 
     @pytest.fixture
     def sample_custom_diagram_toml(self, tmp_path):
         """Create a sample custom diagram TOML file."""
-        content = '''
+        content = """
 [diagram]
 title = "Test Diagram"
 layout = "hierarchical"
@@ -269,7 +274,7 @@ from = "p1"
 to = "db1"
 type = "flow"
 label = "stores"
-'''
+"""
         file_path = tmp_path / "test_diagram.toml"
         file_path.write_text(content)
         return file_path
@@ -280,7 +285,7 @@ label = "stores"
             response = client.post(
                 "/custom-diagrams/visualize",
                 files={"file": ("test_diagram.toml", f, "application/toml")},
-                params={"format": "png"}
+                params={"format": "png"},
             )
 
         # 200 means success, 500 might occur if graphviz isn't available
@@ -295,7 +300,7 @@ label = "stores"
             response = client.post(
                 "/custom-diagrams/visualize",
                 files={"file": ("test_diagram.toml", f, "application/toml")},
-                params={"format": "svg"}
+                params={"format": "svg"},
             )
 
         assert response.status_code in [200, 500]
@@ -309,7 +314,7 @@ label = "stores"
             response = client.post(
                 "/custom-diagrams/visualize",
                 files={"file": ("test_diagram.toml", f, "application/toml")},
-                params={"format": "png", "style": "cd_dark"}
+                params={"format": "png", "style": "cd_dark"},
             )
 
         assert response.status_code in [200, 500]
@@ -321,8 +326,7 @@ label = "stores"
 
         with open(invalid_file, "rb") as f:
             response = client.post(
-                "/custom-diagrams/visualize",
-                files={"file": ("invalid.toml", f, "application/toml")}
+                "/custom-diagrams/visualize", files={"file": ("invalid.toml", f, "application/toml")}
             )
 
         assert response.status_code == 400
@@ -332,13 +336,14 @@ label = "stores"
 # Validation Endpoint Tests
 # =============================================================================
 
+
 class TestValidationEndpoints:
     """Test validation endpoints."""
 
     @pytest.fixture
     def valid_diagram_toml(self, tmp_path):
         """Create a valid custom diagram TOML file."""
-        content = '''
+        content = """
 [diagram]
 title = "Valid Diagram"
 layout = "hierarchical"
@@ -361,7 +366,7 @@ label = "Node 2"
 [[edges]]
 from = "n1"
 to = "n2"
-'''
+"""
         file_path = tmp_path / "valid_diagram.toml"
         file_path.write_text(content)
         return file_path
@@ -369,7 +374,7 @@ to = "n2"
     @pytest.fixture
     def invalid_diagram_toml(self, tmp_path):
         """Create an invalid custom diagram TOML file with undefined types."""
-        content = '''
+        content = """
 [diagram]
 title = "Invalid Diagram"
 
@@ -381,7 +386,7 @@ label = "Node 1"
 [[edges]]
 from = "n1"
 to = "nonexistent_node"
-'''
+"""
         file_path = tmp_path / "invalid_diagram.toml"
         file_path.write_text(content)
         return file_path
@@ -390,8 +395,7 @@ to = "nonexistent_node"
         """Test validating a valid diagram."""
         with open(valid_diagram_toml, "rb") as f:
             response = client.post(
-                "/custom-diagrams/validate",
-                files={"file": ("valid_diagram.toml", f, "application/toml")}
+                "/custom-diagrams/validate", files={"file": ("valid_diagram.toml", f, "application/toml")}
             )
 
         assert response.status_code == 200
@@ -406,19 +410,19 @@ to = "nonexistent_node"
         """Test validating an invalid diagram."""
         with open(invalid_diagram_toml, "rb") as f:
             response = client.post(
-                "/custom-diagrams/validate",
-                files={"file": ("invalid_diagram.toml", f, "application/toml")}
+                "/custom-diagrams/validate", files={"file": ("invalid_diagram.toml", f, "application/toml")}
             )
 
         assert response.status_code == 200
         data = response.json()
         # Should have errors due to undefined type and nonexistent edge target
-        assert data["valid"] == False or len(data["errors"]) > 0 or len(data["warnings"]) > 0
+        assert data["valid"] is False or len(data["errors"]) > 0 or len(data["warnings"]) > 0
 
 
 # =============================================================================
 # Statistics Endpoint Tests
 # =============================================================================
+
 
 class TestStatsEndpoints:
     """Test statistics endpoints."""
@@ -426,7 +430,7 @@ class TestStatsEndpoints:
     @pytest.fixture
     def diagram_with_clusters_toml(self, tmp_path):
         """Create a diagram with clusters."""
-        content = '''
+        content = """
 [diagram]
 title = "Clustered Diagram"
 layout = "hierarchical"
@@ -472,7 +476,7 @@ type = "flow"
 id = "backend"
 label = "Backend Services"
 nodes = ["s1", "s2"]
-'''
+"""
         file_path = tmp_path / "clustered_diagram.toml"
         file_path.write_text(content)
         return file_path
@@ -481,8 +485,7 @@ nodes = ["s1", "s2"]
         """Test getting diagram statistics."""
         with open(diagram_with_clusters_toml, "rb") as f:
             response = client.post(
-                "/custom-diagrams/stats",
-                files={"file": ("clustered_diagram.toml", f, "application/toml")}
+                "/custom-diagrams/stats", files={"file": ("clustered_diagram.toml", f, "application/toml")}
             )
 
         assert response.status_code == 200
@@ -501,8 +504,7 @@ nodes = ["s1", "s2"]
         """Test that node type distribution is calculated correctly."""
         with open(diagram_with_clusters_toml, "rb") as f:
             response = client.post(
-                "/custom-diagrams/stats",
-                files={"file": ("clustered_diagram.toml", f, "application/toml")}
+                "/custom-diagrams/stats", files={"file": ("clustered_diagram.toml", f, "application/toml")}
             )
 
         data = response.json()
@@ -516,6 +518,7 @@ nodes = ["s1", "s2"]
 # From Template Endpoint Tests
 # =============================================================================
 
+
 class TestFromTemplateEndpoints:
     """Test template-based generation endpoints."""
 
@@ -528,8 +531,7 @@ class TestFromTemplateEndpoints:
         if data["templates"]:
             template_id = data["templates"][0]["id"]
             response = client.post(
-                "/custom-diagrams/from-template",
-                params={"template_id": template_id, "format": "png"}
+                "/custom-diagrams/from-template", params={"template_id": template_id, "format": "png"}
             )
 
             # 200 means success, 400/500 might occur if graphviz isn't available
@@ -538,16 +540,14 @@ class TestFromTemplateEndpoints:
     def test_from_template_not_found(self):
         """Test generating from a nonexistent template."""
         response = client.post(
-            "/custom-diagrams/from-template",
-            params={"template_id": "nonexistent/template", "format": "png"}
+            "/custom-diagrams/from-template", params={"template_id": "nonexistent/template", "format": "png"}
         )
         assert response.status_code == 404
 
     def test_from_template_invalid_id_format(self):
         """Test generating from a template with invalid ID format."""
         response = client.post(
-            "/custom-diagrams/from-template",
-            params={"template_id": "invalid_format", "format": "png"}
+            "/custom-diagrams/from-template", params={"template_id": "invalid_format", "format": "png"}
         )
         assert response.status_code == 400
 
@@ -556,13 +556,14 @@ class TestFromTemplateEndpoints:
 # Import Endpoint Tests
 # =============================================================================
 
+
 class TestImportEndpoints:
     """Test import from other visualization types."""
 
     @pytest.fixture
     def sample_attack_tree_toml(self, tmp_path):
         """Create a sample attack tree TOML file."""
-        content = '''
+        content = """
 [tree]
 name = "Test Attack Tree"
 root = "goal"
@@ -577,7 +578,7 @@ goal = [
     { to = "attack1" },
     { to = "attack2" }
 ]
-'''
+"""
         file_path = tmp_path / "attack_tree.toml"
         file_path.write_text(content)
         return file_path
@@ -585,7 +586,7 @@ goal = [
     @pytest.fixture
     def sample_threat_model_toml(self, tmp_path):
         """Create a sample threat model TOML file."""
-        content = '''
+        content = """
 [model]
 name = "Test Threat Model"
 
@@ -619,7 +620,7 @@ label = "API Call"
 from = "api_server"
 to = "database"
 label = "Query"
-'''
+"""
         file_path = tmp_path / "threat_model.toml"
         file_path.write_text(content)
         return file_path
@@ -630,7 +631,7 @@ label = "Query"
             response = client.post(
                 "/custom-diagrams/import",
                 files={"file": ("attack_tree.toml", f, "application/toml")},
-                params={"source_type": "attack_tree", "format": "png"}
+                params={"source_type": "attack_tree", "format": "png"},
             )
 
         # 200 means success, 500 might occur if graphviz isn't available
@@ -642,7 +643,7 @@ label = "Query"
             response = client.post(
                 "/custom-diagrams/import",
                 files={"file": ("threat_model.toml", f, "application/toml")},
-                params={"source_type": "threat_model", "format": "png"}
+                params={"source_type": "threat_model", "format": "png"},
             )
 
         # 200 means success, 400/500 might occur for various reasons
@@ -654,7 +655,7 @@ label = "Query"
             response = client.post(
                 "/custom-diagrams/import",
                 files={"file": ("attack_tree.toml", f, "application/toml")},
-                params={"source_type": "binary", "format": "png"}
+                params={"source_type": "binary", "format": "png"},
             )
 
         assert response.status_code == 400
@@ -663,6 +664,7 @@ label = "Query"
 # =============================================================================
 # Error Handling Tests
 # =============================================================================
+
 
 class TestErrorHandling:
     """Test error handling across endpoints."""
@@ -674,8 +676,7 @@ class TestErrorHandling:
 
         with open(test_file, "rb") as f:
             response = client.post(
-                "/custom-diagrams/visualize",
-                files={"file": ("test.xyz", f, "application/octet-stream")}
+                "/custom-diagrams/visualize", files={"file": ("test.xyz", f, "application/octet-stream")}
             )
 
         # File extension validation may return 400 or 500 depending on where check happens
@@ -687,10 +688,7 @@ class TestErrorHandling:
         empty_file.write_text("")
 
         with open(empty_file, "rb") as f:
-            response = client.post(
-                "/custom-diagrams/validate",
-                files={"file": ("empty.toml", f, "application/toml")}
-            )
+            response = client.post("/custom-diagrams/validate", files={"file": ("empty.toml", f, "application/toml")})
 
         # Should return an error or validation failure
         assert response.status_code in [200, 400, 500]
@@ -702,19 +700,19 @@ class TestErrorHandling:
 
         with open(malformed_file, "rb") as f:
             response = client.post(
-                "/custom-diagrams/validate",
-                files={"file": ("malformed.toml", f, "application/toml")}
+                "/custom-diagrams/validate", files={"file": ("malformed.toml", f, "application/toml")}
             )
 
         assert response.status_code in [200, 400]
         if response.status_code == 200:
             data = response.json()
-            assert data["valid"] == False or len(data["errors"]) > 0
+            assert data["valid"] is False or len(data["errors"]) > 0
 
 
 # =============================================================================
 # Integration Tests
 # =============================================================================
+
 
 class TestIntegration:
     """Integration tests for end-to-end workflows."""
@@ -735,15 +733,14 @@ class TestIntegration:
 
             # Generate from template
             response = client.post(
-                "/custom-diagrams/from-template",
-                params={"template_id": template["id"], "format": "png"}
+                "/custom-diagrams/from-template", params={"template_id": template["id"], "format": "png"}
             )
             # Success or Graphviz not available
             assert response.status_code in [200, 400, 500]
 
     def test_validate_then_visualize(self, tmp_path):
         """Test validating a diagram then visualizing it."""
-        content = '''
+        content = """
 [diagram]
 title = "Validate Then Visualize"
 layout = "hierarchical"
@@ -764,15 +761,14 @@ label = "B"
 [[edges]]
 from = "a"
 to = "b"
-'''
+"""
         file_path = tmp_path / "workflow_test.toml"
         file_path.write_text(content)
 
         # First validate
         with open(file_path, "rb") as f:
             response = client.post(
-                "/custom-diagrams/validate",
-                files={"file": ("workflow_test.toml", f, "application/toml")}
+                "/custom-diagrams/validate", files={"file": ("workflow_test.toml", f, "application/toml")}
             )
 
         assert response.status_code == 200
@@ -784,14 +780,14 @@ to = "b"
                 response = client.post(
                     "/custom-diagrams/visualize",
                     files={"file": ("workflow_test.toml", f, "application/toml")},
-                    params={"format": "svg"}
+                    params={"format": "svg"},
                 )
 
             assert response.status_code in [200, 500]
 
     def test_stats_and_styles(self, tmp_path):
         """Test getting stats and applying different styles."""
-        content = '''
+        content = """
 [diagram]
 title = "Stats and Styles Test"
 layout = "hierarchical"
@@ -812,15 +808,14 @@ label = "Node 2"
 [[edges]]
 from = "n1"
 to = "n2"
-'''
+"""
         file_path = tmp_path / "stats_styles_test.toml"
         file_path.write_text(content)
 
         # Get stats
         with open(file_path, "rb") as f:
             response = client.post(
-                "/custom-diagrams/stats",
-                files={"file": ("stats_styles_test.toml", f, "application/toml")}
+                "/custom-diagrams/stats", files={"file": ("stats_styles_test.toml", f, "application/toml")}
             )
 
         assert response.status_code == 200
@@ -839,7 +834,7 @@ to = "n2"
                 response = client.post(
                     "/custom-diagrams/visualize",
                     files={"file": ("stats_styles_test.toml", f, "application/toml")},
-                    params={"format": "svg", "style": style}
+                    params={"format": "svg", "style": style},
                 )
             # May fail if graphviz not available
             assert response.status_code in [200, 500]

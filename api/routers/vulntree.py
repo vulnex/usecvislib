@@ -8,31 +8,33 @@
 #
 
 import logging
-import os
+from typing import Optional
 
-from fastapi import APIRouter, BackgroundTasks, File, Query, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 
+from usecvislib.svgengine.report import ReportOptions
 from usecvislib.utils import ConfigError, FileError
 from usecvislib.vulntree import VulnDependencyTree, VulnTreeError
 
 from ..config import (
     RATE_LIMIT_ANALYZE,
     RATE_LIMIT_VISUALIZE,
-    REQUEST_TIMEOUT_VISUALIZE,
-    TEMP_DIR,
     limiter,
 )
 from ..helpers import (
     TempFiles,
-    file_response,
     handle_errors,
     in_worker,
-    run_sync_with_timeout,
+    interactive_upload,
+    report_params,
     save_upload_file,
     validate_config_file_extension,
+    visualize_response,
 )
 from ..schemas import (
+    DetailLevel,
+    InteractiveResponse,
     OutputFormat,
     RenderEngine,
     TemplateMetadata,
@@ -72,6 +74,11 @@ async def visualize_vuln_tree(
         default=RenderEngine.GRAPHVIZ,
         description="Rendering engine: graphviz (default) or svg (modern tree, sv_* styles)",
     ),
+    report: Optional[ReportOptions] = Depends(report_params),
+    details: DetailLevel = Query(
+        default=DetailLevel.FULL,
+        description="format=html only: full, or minimal (labels, kinds, severity and structure, for sharing)",
+    ),
 ):
     """Generate a vulnerability dependency tree from an uploaded file.
 
@@ -82,28 +89,19 @@ async def visualize_vuln_tree(
     """
     temps = TempFiles()
     with handle_errors(temps, _CLIENT_ERRORS):
-        validate_config_file_extension(file.filename)
-        input_path = temps.add(save_upload_file(file))
-        output_base = temps.add_prefix(os.path.join(TEMP_DIR, f"output_{os.urandom(8).hex()}"))
-
-        styleid = style.value
-        if render_engine == RenderEngine.SVG and style == VulnTreeStyle.DEFAULT:
-            styleid = ""  # let the engine pick sv_default
-
-        vt = VulnDependencyTree(
-            input_path,
-            output_base,
-            format=format.value,
-            styleid=styleid,
+        return await visualize_response(
+            file,
+            temps,
+            background_tasks,
+            VulnDependencyTree,
+            format=format,
+            style=style,
+            render_engine=render_engine,
+            details=details,
+            report=report,
+            operation="vulnerability tree visualization",
+            filename="vuln_tree",
             mode=mode.value,
-            render_engine=render_engine.value,
-        )
-        await run_sync_with_timeout(
-            vt.build, REQUEST_TIMEOUT_VISUALIZE, "vulnerability tree visualization", on_abandon=temps.cleanup
-        )
-
-        return file_response(
-            f"{output_base}.{format.value}", format, f"vuln_tree.{format.value}", temps, background_tasks
         )
 
 
@@ -153,3 +151,40 @@ def validate_vuln_tree(
         vt = VulnDependencyTree(input_path, "unused")
         errors = vt.validate()
         return {"valid": len(errors) == 0, "errors": errors}
+
+
+@router.post(
+    "/interactive/vuln-tree",
+    response_model=InteractiveResponse,
+    response_model_exclude_none=True,
+    summary="Vulnerability dependency tree picture and its interactive model",
+)
+@limiter.limit(RATE_LIMIT_VISUALIZE)
+async def interactive_vuln_tree(
+    request: Request,
+    file: UploadFile = File(..., description="Vulnerability dependency tree definition (TOML, JSON or YAML)"),
+    style: VulnTreeStyle = Query(
+        default=VulnTreeStyle.DEFAULT, description="SVG engine style preset (sv_*); default sv_default"
+    ),
+    mode: VulnTreeMode = Query(default=VulnTreeMode.TREE, description="Render mode"),
+    details: DetailLevel = Query(
+        default=DetailLevel.FULL, description="full, or minimal: labels, kinds, severity and structure only"
+    ),
+):
+    """
+    Render the vulnerability dependency tree with the SVG engine and return the picture
+    with its interactive model: every drawn node, edge and group by the ids the
+    SVG carries, with details, filter facets and overlay views. One render, so
+    the model always matches the picture.
+    """
+    temps = TempFiles()
+    with handle_errors(temps, _CLIENT_ERRORS):
+        return await interactive_upload(
+            file,
+            temps,
+            VulnDependencyTree,
+            style=style,
+            details=details,
+            operation="vulnerability dependency tree interactive view",
+            mode=mode.value,
+        )

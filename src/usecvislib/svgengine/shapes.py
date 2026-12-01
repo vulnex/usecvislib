@@ -21,10 +21,35 @@ carry behavior — no event attributes, no links.
 
 import re
 import xml.etree.ElementTree as ET
-from typing import Optional
+from collections.abc import Iterable
+from typing import Any, Optional
 
+from .. import utils
 from .canvas import fmt
 from .metrics import LINE_HEIGHT
+
+# data-* keys holding element ids of the interactivity contract. group()
+# sanitizes them the way node ids are, so an edge or group always names a
+# node or group by the same id the node carries.
+CONTRACT_ID_KEYS = frozenset({"node-id", "from", "to", "group-id", "parent"})
+
+# User attributes: a host application's own data-* on drawn elements (e.g. a
+# record id to open on click). Names the interactivity contract, the
+# interaction core or the HTML page read are never accepted from users, on any
+# element: a user data-from on a node would match the [data-from] selectors.
+# tests/test_user_attrs.py checks every data-* the JS reads is listed here.
+USER_ATTR_DENY = frozenset(
+    CONTRACT_ID_KEYS
+    | {
+        "kind", "label", "severity", "cvss", "inferred", "confidence", "diff", "edges", "edge-ref", "edge-count",
+        "ref", "ref-id", "ref-type", "picture", "value", "overlay", "cluster-id", "phase", "inversion",
+        "changed", "chain", "flow", "operations", "old-severity", "old-trust-gap", "facet", "key",
+    }
+)  # fmt: skip
+USER_ATTR_PREFIX_DENY = "usv-"  # the root's data-usv-engine / -module / -theme
+_USER_ATTR_NAME = re.compile(r"^data-[a-z0-9][a-z0-9-]*$")
+USER_ATTR_MAX_NAME = 64
+USER_ATTR_MAX_VALUE = 1024
 
 # Arrows, math operators, technical symbols, geometric shapes, misc symbols,
 # dingbats: glyphs many text fonts lack (Carlito has no U+26A0). cairosvg does
@@ -44,11 +69,63 @@ def set_text(element: ET.Element, text: str) -> ET.Element:
 
 
 def group(classes: list[str], data: Optional[dict[str, str]] = None) -> ET.Element:
-    """Build a <g> carrying the interactivity contract (classes + data-*)."""
+    """Build a <g> carrying the interactivity contract (classes + data-*).
+
+    Values of :data:`CONTRACT_ID_KEYS` pass through ``utils.sanitize_node_id``
+    (idempotent), so ids match across nodes, edges and groups.
+    """
     g = ET.Element("g", {"class": " ".join(classes)})
     for key in sorted(data or {}):
-        g.set(f"data-{key}", str((data or {})[key]))
+        value = (data or {})[key]
+        if key in CONTRACT_ID_KEYS:
+            value = utils.sanitize_node_id(value)
+        g.set(f"data-{key}", str(value))
     return g
+
+
+def clean_user_attrs(attrs: Any, reserved: Iterable[str] = ()) -> tuple[dict[str, str], list[str]]:
+    """Check a user ``attrs`` table; return the accepted ``{data-name: value}`` and warnings.
+
+    Accepted: ``data-*`` names (lower case, digits, dashes; at most 64
+    characters) with a scalar value (at most 1024 characters), except the
+    contract names (:data:`USER_ATTR_DENY`), ``data-usv-*`` and the
+    module's own ``reserved`` names (without ``data-``) for that element.
+    """
+    if attrs is None or attrs == {}:
+        return {}, []
+    if not isinstance(attrs, dict):
+        return {}, ["attrs must be a table of data-* attributes; ignored"]
+    clean: dict[str, str] = {}
+    warnings: list[str] = []
+    reserved_set = set(reserved)
+    for key, value in attrs.items():
+        name = str(key)
+        short = name[5:]
+        if len(name) > USER_ATTR_MAX_NAME or not _USER_ATTR_NAME.match(name):
+            warnings.append(f"attrs: '{name}' is not a data-* name (lower case, digits, dashes); ignored")
+        elif short in USER_ATTR_DENY or short in reserved_set or short.startswith(USER_ATTR_PREFIX_DENY):
+            warnings.append(f"attrs: '{name}' is reserved by the picture; ignored")
+        elif isinstance(value, bool):
+            clean[name] = "true" if value else "false"
+        elif not isinstance(value, str | int | float):
+            warnings.append(f"attrs: '{name}' must be a string or number; ignored")
+        elif len(str(value)) > USER_ATTR_MAX_VALUE:
+            warnings.append(f"attrs: '{name}' is longer than {USER_ATTR_MAX_VALUE} characters; ignored")
+        else:
+            clean[name] = str(value)
+    return clean, warnings
+
+
+def apply_user_attrs(element: ET.Element, attrs: Optional[dict[str, str]]) -> ET.Element:
+    """Set checked user attributes (:func:`clean_user_attrs`) on ``element``, in name order.
+
+    The picture's own attributes win: a name already set is left alone.
+    Values are escaped by ElementTree on serialization.
+    """
+    for name in sorted(attrs or {}):
+        if element.get(name) is None:
+            element.set(name, attrs[name])
+    return element
 
 
 def card(
@@ -272,17 +349,22 @@ def badge(
     size: float,
     ring: str = "",
     variant: str = "cvss",
+    ref: Optional[str] = None,
 ) -> ET.Element:
     """Small pill badge (e.g. a CVSS score) centered at (center_x, center_y).
 
     ``ring`` draws a cutout stroke in the page background color, so a badge
     docked on a card corner reads as a floating chip. ``variant`` names the
     badge kind in its CSS class (cvss score chip, AND/OR gate chip, ...).
+    ``ref`` names the node the badge belongs to (``data-ref``), so the
+    interactive layer dims / hides it with its node.
     """
     pad = size * 0.55
     height = size * 1.6
     width = label_width + 2 * pad
     g = ET.Element("g", {"class": f"usv-badge usv-badge--{variant}", "data-value": label})
+    if ref is not None:
+        g.set("data-ref", utils.sanitize_node_id(ref))
     rect_attrs = {
         "x": fmt(center_x - width / 2),
         "y": fmt(center_y - height / 2),
@@ -311,7 +393,16 @@ def badge(
     return g
 
 
-def edge_label(x: float, y: float, text: str, size: float, fill: str, halo: str) -> ET.Element:
+def edge_label(
+    x: float,
+    y: float,
+    text: str,
+    size: float,
+    fill: str,
+    halo: str,
+    src: Optional[str] = None,
+    dst: Optional[str] = None,
+) -> ET.Element:
     """Small edge annotation centered on the line it labels.
 
     ``halo`` (the page background color) is painted as a stroked copy of
@@ -321,6 +412,9 @@ def edge_label(x: float, y: float, text: str, size: float, fill: str, halo: str)
     fill, leaving an invisible page-colored blob that breaks the line.
     """
     g = ET.Element("g", {"class": "usv-edge-label"})
+    if src is not None and dst is not None:  # the edge it labels, for the interactive layer
+        g.set("data-from", utils.sanitize_node_id(src))
+        g.set("data-to", utils.sanitize_node_id(dst))
     base = {
         "x": fmt(x),
         "y": fmt(y + size * 0.36),

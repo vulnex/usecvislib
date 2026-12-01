@@ -1059,13 +1059,14 @@ class CloudDiagrams:
         Returns:
             Dictionary with diagram statistics
         """
-        providers_used = set()
+        # In the order the nodes first use them (a set's order changed from run to run)
+        providers_used: dict[str, None] = {}
         for node in self.nodes:
             normalized = self._normalize_icon_path(node.icon)
             if normalized:
                 parts = normalized.split(".")
                 if parts:
-                    providers_used.add(parts[0])
+                    providers_used.setdefault(parts[0])
 
         return {
             "title": self.config.title,

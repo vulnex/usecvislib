@@ -15,23 +15,24 @@
 
 import os
 import sys
+
 import pytest
 
 # Add src to path for testing
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from usecvislib.results import (
-    Severity,
-    ValidationIssue,
-    ValidationResult,
     AnalysisResult,
-    PathResult,
+    BinaryAnalysisResult,
     CriticalNode,
     CriticalNodeResult,
-    STRIDEThreat,
-    STRIDEResult,
-    BinaryAnalysisResult,
+    PathResult,
     RenderResult,
+    Severity,
+    STRIDEResult,
+    STRIDEThreat,
+    ValidationIssue,
+    ValidationResult,
 )
 
 
@@ -60,10 +61,7 @@ class TestValidationIssue:
     def test_issue_with_all_fields(self):
         """Test creating an issue with all fields."""
         issue = ValidationIssue(
-            "Missing node",
-            Severity.WARNING,
-            location="nodes.target",
-            suggestion="Add the missing node"
+            "Missing node", Severity.WARNING, location="nodes.target", suggestion="Add the missing node"
         )
         assert issue.location == "nodes.target"
         assert issue.suggestion == "Add the missing node"
@@ -93,7 +91,7 @@ class TestValidationResult:
             issues=[
                 ValidationIssue("Error 1", Severity.ERROR),
                 ValidationIssue("Error 2", Severity.ERROR),
-            ]
+            ],
         )
         assert result.is_valid is False
         assert len(result.errors) == 2
@@ -107,7 +105,7 @@ class TestValidationResult:
                 ValidationIssue("Error", Severity.ERROR),
                 ValidationIssue("Warning", Severity.WARNING),
                 ValidationIssue("Info", Severity.INFO),
-            ]
+            ],
         )
         assert len(result.critical) == 1
         assert len(result.errors) == 2  # Critical + Error
@@ -116,14 +114,8 @@ class TestValidationResult:
 
     def test_merge_results(self):
         """Test merging validation results."""
-        result1 = ValidationResult(
-            is_valid=True,
-            issues=[ValidationIssue("Warning", Severity.WARNING)]
-        )
-        result2 = ValidationResult(
-            is_valid=False,
-            issues=[ValidationIssue("Error", Severity.ERROR)]
-        )
+        result1 = ValidationResult(is_valid=True, issues=[ValidationIssue("Warning", Severity.WARNING)])
+        result2 = ValidationResult(is_valid=False, issues=[ValidationIssue("Error", Severity.ERROR)])
         merged = result1.merge(result2)
         assert merged.is_valid is False
         assert len(merged.issues) == 2
@@ -141,10 +133,7 @@ class TestValidationResult:
 
     def test_to_dict(self):
         """Test dictionary conversion."""
-        result = ValidationResult(
-            is_valid=True,
-            issues=[ValidationIssue("Test", Severity.WARNING)]
-        )
+        result = ValidationResult(is_valid=True, issues=[ValidationIssue("Test", Severity.WARNING)])
         d = result.to_dict()
         assert d["is_valid"] is True
         assert d["warning_count"] == 1
@@ -178,11 +167,7 @@ class TestAnalysisResult:
 
     def test_to_dict(self):
         """Test dictionary conversion."""
-        result = AnalysisResult(
-            stats={"count": 5},
-            risk_score=8.0,
-            recommendations=["Fix it"]
-        )
+        result = AnalysisResult(stats={"count": 5}, risk_score=8.0, recommendations=["Fix it"])
         d = result.to_dict()
         assert d["risk_level"] == "high"
         assert len(d["recommendations"]) == 1
@@ -200,11 +185,7 @@ class TestPathResult:
 
     def test_with_paths(self):
         """Test result with paths found."""
-        result = PathResult(
-            source="a",
-            target="c",
-            paths=[["a", "b", "c"], ["a", "c"]]
-        )
+        result = PathResult(source="a", target="c", paths=[["a", "b", "c"], ["a", "c"]])
         assert result.found is True
         assert result.total_paths == 2
         assert result.shortest_path == ["a", "c"]
@@ -213,11 +194,7 @@ class TestPathResult:
 
     def test_paths_by_length(self):
         """Test filtering paths by length."""
-        result = PathResult(
-            source="a",
-            target="d",
-            paths=[["a", "b", "c", "d"], ["a", "c", "d"], ["a", "d"]]
-        )
+        result = PathResult(source="a", target="d", paths=[["a", "b", "c", "d"], ["a", "c", "d"], ["a", "d"]])
         assert len(result.paths_by_length(2)) == 1
         assert len(result.paths_by_length(3)) == 1
         assert len(result.paths_by_length(4)) == 1
@@ -231,11 +208,7 @@ class TestPathResult:
 
     def test_to_dict(self):
         """Test dictionary conversion."""
-        result = PathResult(
-            source="a",
-            target="b",
-            paths=[["a", "b"]]
-        )
+        result = PathResult(source="a", target="b", paths=[["a", "b"]])
         d = result.to_dict()
         assert d["source"] == "a"
         assert d["found"] is True
@@ -246,25 +219,14 @@ class TestCriticalNode:
 
     def test_basic_node(self):
         """Test creating a basic critical node."""
-        node = CriticalNode(
-            node_id="web",
-            label="Web Server",
-            node_type="host",
-            in_degree=3,
-            out_degree=2
-        )
+        node = CriticalNode(node_id="web", label="Web Server", node_type="host", in_degree=3, out_degree=2)
         assert node.total_degree == 5
         assert node.node_id == "web"
 
     def test_to_dict(self):
         """Test dictionary conversion."""
         node = CriticalNode(
-            node_id="db",
-            label="Database",
-            node_type="host",
-            in_degree=5,
-            out_degree=1,
-            criticality_score=0.8
+            node_id="db", label="Database", node_type="host", in_degree=5, out_degree=1, criticality_score=0.8
         )
         d = node.to_dict()
         assert d["id"] == "db"
@@ -320,10 +282,7 @@ class TestSTRIDEThreat:
     def test_basic_threat(self):
         """Test creating a basic STRIDE threat."""
         threat = STRIDEThreat(
-            category="Spoofing",
-            element="User Login",
-            threat="Attacker impersonates user",
-            mitigation="Use MFA"
+            category="Spoofing", element="User Login", threat="Attacker impersonates user", mitigation="Use MFA"
         )
         assert threat.category == "Spoofing"
         assert threat.severity == "medium"
@@ -336,7 +295,7 @@ class TestSTRIDEThreat:
             element="Data",
             threat="Data modification",
             mitigation="Use signatures",
-            severity="high"
+            severity="high",
         )
         d = threat.to_dict()
         assert d["severity"] == "high"
@@ -364,35 +323,41 @@ class TestSTRIDEResult:
 
     def test_filter_by_severity(self):
         """Test filtering by severity."""
-        result = STRIDEResult(threats={
-            "Spoofing": [
-                STRIDEThreat("Spoofing", "A", "T1", "M1", severity="high"),
-                STRIDEThreat("Spoofing", "B", "T2", "M2", severity="low"),
-            ]
-        })
+        result = STRIDEResult(
+            threats={
+                "Spoofing": [
+                    STRIDEThreat("Spoofing", "A", "T1", "M1", severity="high"),
+                    STRIDEThreat("Spoofing", "B", "T2", "M2", severity="low"),
+                ]
+            }
+        )
         high = result.by_severity("high")
         assert len(high) == 1
 
     def test_filter_by_element(self):
         """Test filtering by element."""
-        result = STRIDEResult(threats={
-            "Spoofing": [
-                STRIDEThreat("Spoofing", "Login", "T1", "M1"),
-                STRIDEThreat("Spoofing", "API", "T2", "M2"),
-            ],
-            "Tampering": [
-                STRIDEThreat("Tampering", "Login", "T3", "M3"),
-            ]
-        })
+        result = STRIDEResult(
+            threats={
+                "Spoofing": [
+                    STRIDEThreat("Spoofing", "Login", "T1", "M1"),
+                    STRIDEThreat("Spoofing", "API", "T2", "M2"),
+                ],
+                "Tampering": [
+                    STRIDEThreat("Tampering", "Login", "T3", "M3"),
+                ],
+            }
+        )
         login_threats = result.for_element("Login")
         assert len(login_threats) == 2
 
     def test_summary(self):
         """Test summary generation."""
-        result = STRIDEResult(threats={
-            "Spoofing": [STRIDEThreat("Spoofing", "A", "T", "M")],
-            "Tampering": [STRIDEThreat("Tampering", "B", "T", "M")],
-        })
+        result = STRIDEResult(
+            threats={
+                "Spoofing": [STRIDEThreat("Spoofing", "A", "T", "M")],
+                "Tampering": [STRIDEThreat("Tampering", "B", "T", "M")],
+            }
+        )
         summary = result.summary()
         assert summary["Spoofing"] == 1
         assert summary["Tampering"] == 1
@@ -403,11 +368,7 @@ class TestBinaryAnalysisResult:
 
     def test_basic_result(self):
         """Test basic binary analysis result."""
-        result = BinaryAnalysisResult(
-            file_path="/path/to/file",
-            file_size=1024,
-            entropy=7.2
-        )
+        result = BinaryAnalysisResult(file_path="/path/to/file", file_size=1024, entropy=7.2)
         assert result.is_likely_compressed is True
         assert result.is_likely_encrypted is False
         assert result.entropy_classification == "high"
@@ -422,11 +383,7 @@ class TestBinaryAnalysisResult:
 
     def test_to_dict(self):
         """Test dictionary conversion."""
-        result = BinaryAnalysisResult(
-            file_path="/file.bin",
-            file_size=2048,
-            entropy=7.9
-        )
+        result = BinaryAnalysisResult(file_path="/file.bin", file_size=2048, entropy=7.9)
         d = result.to_dict()
         assert d["is_likely_encrypted"] is True
         assert d["entropy_classification"] == "very_high"
@@ -437,21 +394,13 @@ class TestRenderResult:
 
     def test_successful_render(self):
         """Test successful render result."""
-        result = RenderResult(
-            success=True,
-            output_path="/output/file.png",
-            format="png",
-            duration_ms=150.5
-        )
+        result = RenderResult(success=True, output_path="/output/file.png", format="png", duration_ms=150.5)
         assert result.success is True
         assert result.output_path == "/output/file.png"
 
     def test_failed_render(self):
         """Test failed render result."""
-        result = RenderResult(
-            success=False,
-            warnings=["Missing graphviz"]
-        )
+        result = RenderResult(success=False, warnings=["Missing graphviz"])
         assert result.success is False
         assert len(result.warnings) == 1
 

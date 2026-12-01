@@ -16,10 +16,11 @@ import io
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'api'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "api"))
 os.environ["USECVISLIB_AUTH_ENABLED"] = "false"
 
 from fastapi.testclient import TestClient
+
 from api.main import app
 
 client = TestClient(app)
@@ -75,8 +76,8 @@ def _upload(content, filename="m.toml"):
 # Visualize
 # =============================================================================
 
-class TestVisualizeMaestro:
 
+class TestVisualizeMaestro:
     def test_visualize_png(self):
         response = client.post(
             "/visualize/maestro?format=png",
@@ -118,8 +119,8 @@ class TestVisualizeMaestro:
 # Analyze
 # =============================================================================
 
-class TestAnalyzeMaestro:
 
+class TestAnalyzeMaestro:
     def test_analyze_returns_stats(self):
         response = client.post(
             "/analyze/maestro",
@@ -128,10 +129,16 @@ class TestAnalyzeMaestro:
         assert response.status_code == 200
         data = response.json()
         for key in (
-            "total_agents", "total_assets", "total_threats",
-            "total_cross_layer_threats", "total_mitigations",
-            "unmitigated_threats", "patterns",
-            "threats_by_layer", "threats_by_severity", "threats_by_status",
+            "total_agents",
+            "total_assets",
+            "total_threats",
+            "total_cross_layer_threats",
+            "total_mitigations",
+            "unmitigated_threats",
+            "patterns",
+            "threats_by_layer",
+            "threats_by_severity",
+            "threats_by_status",
             "warnings",
         ):
             assert key in data
@@ -160,8 +167,8 @@ class TestAnalyzeMaestro:
 # Validate
 # =============================================================================
 
-class TestValidateMaestro:
 
+class TestValidateMaestro:
     def test_validate_valid(self):
         response = client.post(
             "/validate/maestro",
@@ -198,8 +205,8 @@ class TestValidateMaestro:
 # Catalog
 # =============================================================================
 
-class TestMaestroCatalog:
 
+class TestMaestroCatalog:
     def test_catalog_full(self):
         response = client.get("/maestro/catalog")
         assert response.status_code == 200
@@ -221,8 +228,13 @@ class TestMaestroCatalog:
 
     def test_catalog_for_each_known_layer(self):
         layers = [
-            "foundation-models", "data-operations", "agent-frameworks",
-            "infrastructure", "observability", "security", "agent-ecosystem",
+            "foundation-models",
+            "data-operations",
+            "agent-frameworks",
+            "infrastructure",
+            "observability",
+            "security",
+            "agent-ecosystem",
         ]
         for layer in layers:
             response = client.get(f"/maestro/catalog/{layer}")
@@ -265,7 +277,6 @@ attack_chain = ["T-L7-005", "T-L2-002"]
 
 
 class TestMaestroExport:
-
     def test_export_stride(self):
         response = client.post(
             "/maestro/export/stride",
@@ -324,8 +335,8 @@ class TestMaestroExport:
 # Threat List (filterable detail) - Phase 4
 # =============================================================================
 
-class TestMaestroThreatsList:
 
+class TestMaestroThreatsList:
     def test_threats_returns_filter_metadata(self):
         response = client.post(
             "/analyze/maestro/threats",
@@ -397,8 +408,8 @@ class TestMaestroThreatsList:
 # Heatmap view via API (Phase 4)
 # =============================================================================
 
-class TestMaestroHeatmapView:
 
+class TestMaestroHeatmapView:
     def test_visualize_view_heatmap(self):
         response = client.post(
             "/visualize/maestro?view=heatmap&format=png",

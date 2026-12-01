@@ -1,0 +1,132 @@
+"""Write the browser end-to-end fixtures [IV7.14].
+
+``frontend/e2e/fixtures/`` holds what the Playwright tests drive:
+
+- ``pages/``: interactive HTML exports made by the library (opened from
+  ``file://``, no server): an attack-graph report, a threat model, an
+  attack tree and an engagement (a tab per picture).
+- ``api/``: the API responses the web app needs for its tests (styles,
+  formats, engines, every SVG-engine module's interactive picture and
+  validation, an engagement), served by ``page.route`` instead of an API.
+
+Everything comes from the API in-process (FastAPI TestClient), so the tests
+run against what the library really produces. ``tests/test_e2e_fixtures.py``
+fails while the fixtures are out of date (an interaction-core change, for
+one, changes every page).
+
+    python scripts/make_e2e_fixtures.py           # write
+    python scripts/make_e2e_fixtures.py --check   # exit 1 if out of date
+"""
+
+import json
+import os
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
+os.environ["USECVISLIB_AUTH_ENABLED"] = "false"
+
+FIXTURES = ROOT / "frontend" / "e2e" / "fixtures"
+TEMPLATES = ROOT / "templates"
+ENGAGEMENT = TEMPLATES / "engagements" / "log4shell_response"
+
+# name -> (route, template, extra query)
+PAGES = {
+    "attack_graph_report.html": (
+        "attack-graph",
+        "attack-graphs/simple_network.tml",
+        {"report": "true", "report_title": "Simple network review", "classification": "Confidential"},
+    ),
+    "threat_model.html": ("threat-model", "threat-models/web_app.toml", {}),
+    "attack_tree.html": ("attack-tree", "attack-trees/insider_threat.tml", {}),
+}
+
+# Each module panel's template for the web app's smoke tests: /interactive and /validate responses
+MODULES = {
+    "attack-tree": "attack-trees/insider_threat.tml",
+    "attack-graph": "attack-graphs/simple_network.tml",
+    "threat-model": "threat-models/web_app.toml",
+    "privilege-gradient": "privilege-gradient/corporate_network.tml",
+    "component-diagram": "architecture/component-diagram-example.json",
+    "dependency-graph": "architecture/dependency-graph-example.json",
+    "kill-chain": "kill-chains/apt_intrusion.tml",
+    "timeline": "timelines/ransomware_incident.tml",
+    "vuln-tree": "vuln-trees/java_log4shell.tml",
+    "maestro": "maestro/multi-agent-support.toml",
+    "matrix": "matrices/control_coverage.toml",
+}
+
+
+def _upload(path: Path) -> dict:
+    return {"file": (path.name, path.read_bytes(), "application/octet-stream")}
+
+
+def build() -> dict[str, str]:
+    """Fixture path (relative to FIXTURES) -> content."""
+    from fastapi.testclient import TestClient
+
+    from api.main import app
+
+    client = TestClient(app)
+
+    def ok(response):
+        if response.status_code != 200:
+            raise RuntimeError(f"{response.request.url}: {response.status_code} {response.text[:200]}")
+        return response
+
+    out: dict[str, str] = {}
+    for name, (route, template, extra) in PAGES.items():
+        params = {"format": "html", "render_engine": "svg", **extra}
+        out[f"pages/{name}"] = ok(
+            client.post(f"/visualize/{route}", files=_upload(TEMPLATES / template), params=params)
+        ).text
+
+    def as_json(data) -> str:
+        return json.dumps(data, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
+
+    for name in ("styles", "formats", "engines"):
+        out[f"api/{name}.json"] = as_json(ok(client.get(f"/{name}")).json())
+    for route, template in MODULES.items():
+        name = route.replace("-", "_")
+        picture = client.post(f"/interactive/{route}", files=_upload(TEMPLATES / template))
+        out[f"api/interactive_{name}.json"] = as_json(ok(picture).json())
+        if route != "threat-model":  # threat models have no /validate route
+            validation = client.post(f"/validate/{route}", files=_upload(TEMPLATES / template))
+            out[f"api/validate_{name}.json"] = as_json(ok(validation).json())
+    files = [
+        ("manifest", ("engagement.toml", (ENGAGEMENT / "engagement.toml").read_bytes(), "application/octet-stream"))
+    ]
+    files += [
+        ("files", (p.name, p.read_bytes(), "application/octet-stream"))
+        for p in sorted(ENGAGEMENT.iterdir())
+        if p.name != "engagement.toml"
+    ]
+    out["api/engagement.json"] = as_json(ok(client.post("/interactive/engagement", files=files)).json())
+    page = client.post("/interactive/engagement", files=files, params={"format": "html"})
+    out["pages/engagement.html"] = ok(page).text
+    return out
+
+
+def main(argv: list[str]) -> int:
+    fixtures = build()
+    if "--check" in argv:
+        stale = [
+            name
+            for name, text in fixtures.items()
+            if not (FIXTURES / name).exists() or (FIXTURES / name).read_text(encoding="utf-8") != text
+        ]
+        if stale:
+            print(f"Out of date: {', '.join(stale)}. Run python scripts/make_e2e_fixtures.py")
+            return 1
+        return 0
+    for name, text in fixtures.items():
+        path = FIXTURES / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    print(f"wrote {len(fixtures)} fixtures to {FIXTURES.relative_to(ROOT)}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

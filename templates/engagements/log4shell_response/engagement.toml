@@ -1,0 +1,35 @@
+#
+# VULNEX -Universal Security Visualization Library-
+#
+# Engagement template: a Log4Shell incident on payments-svc, seen three ways.
+# The dependency tree shows how the vulnerable log4j-core gets in, the
+# attack graph how an attacker turns it into database access, and the kill
+# chain what the intrusion looked like and what was detected. The pictures
+# share CVE-2021-44228, CWE-502, ATT&CK T1190 and payments-svc, so each one
+# links to the others ("Also in").
+#
+
+[engagement]
+name = "Log4Shell response: payments-svc"
+description = "Exposure, attack paths and intrusion timeline for CVE-2021-44228"
+# Same-named elements link too (payments-svc here). For a name reused for
+# different things: ignore_labels = ["Internet"]; link_labels = false for none.
+
+[[pictures]]
+id = "dependencies"
+module = "vuln_tree"
+config = "dependencies.tml"
+title = "How log4j-core gets in"
+options = { mode = "critical_path" }
+
+[[pictures]]
+id = "attack_paths"
+module = "attack_graph"
+config = "attack_graph.tml"
+title = "From the internet to the payments database"
+
+[[pictures]]
+id = "intrusion"
+module = "kill_chain"
+config = "kill_chain.tml"
+title = "The intrusion, phase by phase"

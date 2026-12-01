@@ -247,7 +247,7 @@ class TestSizeLimit:
         }
 
     def test_too_many_components_fail_fast(self, tmp_path):
-        with pytest.raises(PrivilegeGradientError, match="10001 nodes.*group_by"):
+        with pytest.raises(PrivilegeGradientError, match=r"10001 nodes.*group_by"):
             _pg(tmp_path, self._big(10001)).render_view()
 
     def test_collapsed_they_render(self, tmp_path):

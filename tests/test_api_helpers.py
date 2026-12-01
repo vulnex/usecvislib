@@ -32,22 +32,23 @@ from unittest.mock import MagicMock
 import pytest
 
 # Add the api directory to path
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'api'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "api"))
 
 os.environ["USECVISLIB_AUTH_ENABLED"] = "false"
 
 from fastapi import HTTPException
 
+from api.config import _parse_allowed_origins, _validate_cors_origin
 from api.helpers import (
     TempFiles,
     _cleanup_old_progress_entries,
     _progress_store,
-    clear_progress,
     cleanup_files,
+    clear_progress,
+    engine_styleid,
     file_response,
     get_content_type,
     get_file_extension,
-    get_image_content_type,
     get_progress,
     get_template_format,
     get_user_image_dir,
@@ -55,11 +56,11 @@ from api.helpers import (
     handle_errors,
     is_safe_symlink,
     is_valid_image,
-    run_with_timeout,
     resolve_images_to_temp,
-    save_upload_file,
     run_sync_with_timeout,
+    run_with_timeout,
     sanitize_filename_for_log,
+    save_upload_file,
     update_progress,
     validate_config_file_extension,
     validate_path_component,
@@ -68,13 +69,26 @@ from api.helpers import (
     with_timeout,
     write_config_file,
 )
-from api.config import _validate_cors_origin, _parse_allowed_origins
-from api.schemas import OutputFormat
-
+from api.schemas import AttackTreeStyle, KillChainStyle, OutputFormat, RenderEngine
 
 # =============================================================================
 # validate_path_component
 # =============================================================================
+
+
+class TestEngineStyleid:
+    """Visualize and interactive routes pick the style id here."""
+
+    def test_svg_engine_default_style_is_left_to_the_engine(self):
+        # The enums default to a Graphviz preset the SVG engine does not have (it uses sv_default)
+        assert engine_styleid(AttackTreeStyle.DEFAULT, RenderEngine.SVG) == ""
+        assert engine_styleid(KillChainStyle.DEFAULT, "svg") == ""
+
+    def test_explicit_or_graphviz_styles_pass_through(self):
+        assert engine_styleid(AttackTreeStyle.DEFAULT, RenderEngine.GRAPHVIZ) == AttackTreeStyle.DEFAULT.value
+        sv = next(s for s in KillChainStyle if s.value.startswith("sv_") and s != KillChainStyle.DEFAULT)
+        assert engine_styleid(sv, RenderEngine.SVG) == sv.value
+
 
 class TestValidatePathComponent:
     """Test path component validation for traversal prevention."""
@@ -117,6 +131,7 @@ class TestValidatePathComponent:
 # validate_path_within_directory
 # =============================================================================
 
+
 class TestValidatePathWithinDirectory:
     """Test path containment checks (CWE-22)."""
 
@@ -144,6 +159,7 @@ class TestValidatePathWithinDirectory:
 # is_safe_symlink
 # =============================================================================
 
+
 class TestIsSafeSymlink:
     """Test symlink rejection (CWE-59)."""
 
@@ -167,6 +183,7 @@ class TestIsSafeSymlink:
 # =============================================================================
 # validate_uuid_format
 # =============================================================================
+
 
 class TestValidateUUIDFormat:
     """Test UUID format validation."""
@@ -196,6 +213,7 @@ class TestValidateUUIDFormat:
 # =============================================================================
 # sanitize_filename_for_log
 # =============================================================================
+
 
 class TestSanitizeFilenameForLog:
     """Test filename sanitization for log injection prevention."""
@@ -243,6 +261,7 @@ class TestSanitizeFilenameForLog:
 # Timeout Helpers
 # =============================================================================
 
+
 class TestRunWithTimeout:
     """Test async timeout enforcement."""
 
@@ -250,6 +269,7 @@ class TestRunWithTimeout:
     async def test_completes_within_timeout(self):
         async def quick():
             return 42
+
         result = await run_with_timeout(quick(), timeout_seconds=5, operation_name="test")
         assert result == 42
 
@@ -257,6 +277,7 @@ class TestRunWithTimeout:
     async def test_raises_504_on_timeout(self):
         async def slow():
             await asyncio.sleep(10)
+
         with pytest.raises(HTTPException) as exc_info:
             await run_with_timeout(slow(), timeout_seconds=0.1, operation_name="slow op")
         assert exc_info.value.status_code == 504
@@ -270,26 +291,31 @@ class TestRunSyncWithTimeout:
     async def test_completes_within_timeout(self):
         def quick():
             return 99
+
         result = await run_sync_with_timeout(quick, timeout_seconds=5, operation_name="test")
         assert result == 99
 
     @pytest.mark.asyncio
     async def test_raises_504_on_timeout(self):
         import time
+
         def slow():
             time.sleep(10)
+
         with pytest.raises(HTTPException) as exc_info:
             await run_sync_with_timeout(slow, timeout_seconds=0.1, operation_name="slow sync")
         assert exc_info.value.status_code == 504
 
-
     @pytest.mark.asyncio
     async def test_on_abandon_runs_after_timed_out_function_finishes(self):
         import time
+
         finished = []
+
         def slow():
             time.sleep(0.3)
             finished.append("done")
+
         with pytest.raises(HTTPException):
             await run_sync_with_timeout(slow, 0.05, "slow sync", on_abandon=lambda: finished.append("hook"))
         await asyncio.sleep(0.6)
@@ -311,6 +337,7 @@ class TestWithTimeoutDecorator:
         @with_timeout(5, "decorated")
         async def task():
             return "ok"
+
         assert await task() == "ok"
 
     @pytest.mark.asyncio
@@ -318,6 +345,7 @@ class TestWithTimeoutDecorator:
         @with_timeout(0.1, "slow decorated")
         async def task():
             await asyncio.sleep(10)
+
         with pytest.raises(HTTPException) as exc_info:
             await task()
         assert exc_info.value.status_code == 504
@@ -378,6 +406,7 @@ class TestInWorker:
 # File Helpers
 # =============================================================================
 
+
 class TestGetFileExtension:
     """Test file extension extraction."""
 
@@ -437,6 +466,7 @@ class TestWriteConfigFile:
         try:
             write_config_file(path, {"key": "value"}, ".json")
             import json
+
             with open(path) as fh:
                 data = json.load(fh)
             assert data["key"] == "value"
@@ -449,6 +479,7 @@ class TestWriteConfigFile:
         try:
             write_config_file(path, {"key": "value"}, ".yaml")
             import yaml
+
             with open(path) as fh:
                 data = yaml.safe_load(fh)
             assert data["key"] == "value"
@@ -461,6 +492,7 @@ class TestWriteConfigFile:
         try:
             write_config_file(path, {"key": "value"}, ".toml")
             import toml
+
             with open(path) as fh:
                 data = toml.load(fh)
             assert data["key"] == "value"
@@ -500,6 +532,7 @@ class TestCleanupFiles:
 # =============================================================================
 # Progress Tracking
 # =============================================================================
+
 
 class TestProgressTracking:
     """Test in-memory progress tracking."""
@@ -543,6 +576,7 @@ class TestProgressTracking:
     def test_cleanup_old_entries(self):
         """Expired entries are removed during cleanup."""
         import time
+
         _progress_store["old-job"] = {
             "job_id": "old-job",
             "step": "old",
@@ -550,7 +584,7 @@ class TestProgressTracking:
             "total": 100,
             "percentage": 0,
             "status": "running",
-            "timestamp": time.time() - 99999  # Very old
+            "timestamp": time.time() - 99999,  # Very old
         }
         removed = _cleanup_old_progress_entries()
         assert removed == 1
@@ -560,6 +594,7 @@ class TestProgressTracking:
 # =============================================================================
 # User Namespace / Image Isolation
 # =============================================================================
+
 
 class TestUserNamespace:
     """Test per-user image directory isolation."""
@@ -603,31 +638,32 @@ class TestGetUserImageDir:
 # Image Validation
 # =============================================================================
 
+
 class TestIsValidImage:
     """Test image content validation via magic bytes."""
 
     def test_valid_png(self):
-        png_header = b'\x89PNG\r\n\x1a\n' + b'\x00' * 100
+        png_header = b"\x89PNG\r\n\x1a\n" + b"\x00" * 100
         assert is_valid_image(png_header, "image/png") is True
 
     def test_valid_jpeg(self):
-        jpeg_header = b'\xff\xd8\xff' + b'\x00' * 100
+        jpeg_header = b"\xff\xd8\xff" + b"\x00" * 100
         assert is_valid_image(jpeg_header, "image/jpeg") is True
 
     def test_valid_gif87(self):
-        gif_header = b'GIF87a' + b'\x00' * 100
+        gif_header = b"GIF87a" + b"\x00" * 100
         assert is_valid_image(gif_header, "image/gif") is True
 
     def test_valid_gif89(self):
-        gif_header = b'GIF89a' + b'\x00' * 100
+        gif_header = b"GIF89a" + b"\x00" * 100
         assert is_valid_image(gif_header, "image/gif") is True
 
     def test_valid_bmp(self):
-        bmp_header = b'BM' + b'\x00' * 100
+        bmp_header = b"BM" + b"\x00" * 100
         assert is_valid_image(bmp_header, "image/bmp") is True
 
     def test_invalid_random_bytes(self):
-        assert is_valid_image(b'\x00\x01\x02\x03', "image/png") is False
+        assert is_valid_image(b"\x00\x01\x02\x03", "image/png") is False
 
     def test_svg_valid(self):
         svg = b'<svg xmlns="http://www.w3.org/2000/svg"><rect/></svg>'
@@ -651,6 +687,7 @@ class TestIsValidImage:
 # =============================================================================
 # Template Format Detection
 # =============================================================================
+
 
 class TestGetTemplateFormat:
     """Test template format detection from filename."""
@@ -677,6 +714,7 @@ class TestGetTemplateFormat:
 # =============================================================================
 # CORS Validation (api/config.py)
 # =============================================================================
+
 
 class TestValidateCorsOrigin:
     """Test CORS origin validation."""
@@ -721,6 +759,7 @@ class TestParseAllowedOrigins:
     def test_default_origins(self):
         """Without env var, defaults include localhost origins."""
         from unittest.mock import patch
+
         with patch.dict(os.environ, {}, clear=False):
             # Remove ALLOWED_ORIGINS if set
             os.environ.pop("ALLOWED_ORIGINS", None)
@@ -729,6 +768,7 @@ class TestParseAllowedOrigins:
 
     def test_custom_origins(self):
         from unittest.mock import patch
+
         with patch.dict(os.environ, {"ALLOWED_ORIGINS": "https://app.example.com,https://admin.example.com"}):
             origins = _parse_allowed_origins()
             assert "https://app.example.com" in origins
@@ -737,6 +777,7 @@ class TestParseAllowedOrigins:
     def test_invalid_origins_skipped(self):
         """Invalid origins are silently skipped."""
         from unittest.mock import patch
+
         with patch.dict(os.environ, {"ALLOWED_ORIGINS": "https://valid.com,not-a-url,https://also-valid.com"}):
             origins = _parse_allowed_origins()
             assert "https://valid.com" in origins
@@ -746,6 +787,7 @@ class TestParseAllowedOrigins:
     def test_all_invalid_falls_back(self):
         """If all origins are invalid, falls back to safe defaults."""
         from unittest.mock import patch
+
         with patch.dict(os.environ, {"ALLOWED_ORIGINS": "ftp://bad,*,no-scheme"}):
             origins = _parse_allowed_origins()
             assert len(origins) > 0
@@ -771,6 +813,7 @@ def workdir(tmp_path):
         path = tmp_path / name
         path.write_bytes(b"x")
         return str(path)
+
     make.dir = tmp_path
     return make
 

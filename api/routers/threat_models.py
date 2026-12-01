@@ -8,33 +8,34 @@
 #
 
 import logging
-import os
+from typing import Optional
 
-from fastapi import APIRouter, BackgroundTasks, File, Query, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 
 from usecvislib import ThreatModeling
+from usecvislib.svgengine.report import ReportOptions
 from usecvislib.utils import ConfigError, FileError, ValidationError
 
 from ..auth import request_api_key
 from ..config import (
     RATE_LIMIT_ANALYZE,
     RATE_LIMIT_VISUALIZE,
-    REQUEST_TIMEOUT_VISUALIZE,
-    TEMP_DIR,
     limiter,
 )
 from ..helpers import (
     TempFiles,
-    file_response,
     handle_errors,
     in_worker,
-    resolve_images_to_temp,
-    run_sync_with_timeout,
+    interactive_upload,
+    report_params,
     save_upload_file,
     validate_config_file_extension,
+    visualize_response,
 )
 from ..schemas import (
+    DetailLevel,
+    InteractiveResponse,
     ModelStats,
     OutputFormat,
     RenderEngine,
@@ -82,6 +83,11 @@ async def visualize_threat_model(
         default=RenderEngine.GRAPHVIZ,
         description="Rendering engine: graphviz (default) or svg (modern cards over a Graphviz-computed layout, sv_* styles)",
     ),
+    report: Optional[ReportOptions] = Depends(report_params),
+    details: DetailLevel = Query(
+        default=DetailLevel.FULL,
+        description="format=html only: full, or minimal (labels, kinds, severity and structure, for sharing)",
+    ),
 ):
     """
     Generate a Data Flow Diagram from an uploaded threat model TOML file.
@@ -100,32 +106,22 @@ async def visualize_threat_model(
     """
     temps = TempFiles()
     with handle_errors(temps, _CLIENT_ERRORS):
-        validate_config_file_extension(file.filename)
-        input_path = temps.add(save_upload_file(file))
-        output_base = temps.add_prefix(os.path.join(TEMP_DIR, f"output_{os.urandom(8).hex()}"))
-
-        # Read and parse config to resolve image_id references
-        input_for_viz = resolve_images_to_temp(input_path, temps, request_api_key(request))
-
-        styleid = style.value
-        if render_engine == RenderEngine.SVG and style == ThreatModelStyle.DEFAULT:
-            styleid = ""  # let the engine pick sv_default
-
-        tm = ThreatModeling(
-            input_for_viz,
-            output_base,
-            format=format.value,
-            styleid=styleid,
+        return await visualize_response(
+            file,
+            temps,
+            background_tasks,
+            ThreatModeling,
+            format=format,
+            style=style,
+            render_engine=render_engine,
+            details=details,
+            report=report,
+            operation="threat model visualization",
+            filename="threat_model",
             engine=engine.value,
-            render_engine=render_engine.value,
-        )
-        # SECURITY: Timeout protection for complex threat models
-        await run_sync_with_timeout(
-            tm.BuildThreatModel, REQUEST_TIMEOUT_VISUALIZE, "threat model visualization", on_abandon=temps.cleanup
-        )
-
-        return file_response(
-            f"{output_base}.{format.value}", format, f"threat_model.{format.value}", temps, background_tasks
+            api_key=request_api_key(request),
+            images=True,
+            build="BuildThreatModel",
         )
 
 
@@ -224,4 +220,41 @@ def analyze_stride(
             information_disclosure=[convert_threat(t) for t in threats.get("Information Disclosure", [])],
             denial_of_service=[convert_threat(t) for t in threats.get("Denial of Service", [])],
             elevation_of_privilege=[convert_threat(t) for t in threats.get("Elevation of Privilege", [])],
+        )
+
+
+@router.post(
+    "/interactive/threat-model",
+    response_model=InteractiveResponse,
+    response_model_exclude_none=True,
+    summary="Threat model picture and its interactive model",
+)
+@limiter.limit(RATE_LIMIT_VISUALIZE)
+async def interactive_threat_model(
+    request: Request,
+    file: UploadFile = File(..., description="Threat model definition (TOML, JSON or YAML)"),
+    style: ThreatModelStyle = Query(
+        default=ThreatModelStyle.DEFAULT, description="SVG engine style preset (sv_*); default sv_default"
+    ),
+    details: DetailLevel = Query(
+        default=DetailLevel.FULL, description="full, or minimal: labels, kinds, severity and structure only"
+    ),
+):
+    """
+    Render the threat model with the SVG engine and return the picture
+    with its interactive model: every drawn node, edge and group by the ids the
+    SVG carries, with details, filter facets and overlay views. One render, so
+    the model always matches the picture.
+    """
+    temps = TempFiles()
+    with handle_errors(temps, _CLIENT_ERRORS):
+        return await interactive_upload(
+            file,
+            temps,
+            ThreatModeling,
+            style=style,
+            details=details,
+            operation="threat model interactive view",
+            api_key=request_api_key(request),
+            images=True,
         )

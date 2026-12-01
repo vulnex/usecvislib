@@ -75,6 +75,9 @@ yarn-error.log*
 
 # Build outputs
 frontend/dist/
+# Playwright end-to-end output
+frontend/test-results/
+frontend/playwright-report/
 *.log
 
 # OS files

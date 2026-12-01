@@ -233,14 +233,56 @@ export async function validateKillChain(file) {
 }
 
 /**
- * Generate incident timeline visualization
+ * Generate a matrix / scorecard (always drawn by the SVG engine)
  */
-export async function visualizeTimeline(file, format = 'png', style = 'tl_default', mode = 'swimlane', renderEngine = 'graphviz') {
+export async function visualizeMatrix(file, format = 'png', style = 'sv_default') {
   const formData = new FormData()
   formData.append('file', file)
+  const response = await api.post(`/visualize/matrix?format=${format}&style=${style}`, formData, {
+    responseType: 'blob',
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
+  return response.data
+}
+
+/**
+ * Analyze a matrix (cells per state, per column and row, weakest columns)
+ */
+export async function analyzeMatrix(file) {
+  const formData = new FormData()
+  formData.append('file', file)
+  const response = await api.post('/analyze/matrix', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
+  return response.data
+}
+
+/**
+ * Validate a matrix definition
+ */
+export async function validateMatrix(file) {
+  const formData = new FormData()
+  formData.append('file', file)
+  const response = await api.post('/validate/matrix', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
+  return response.data
+}
+
+/**
+ * Generate incident timeline visualization
+ * @param {object} timeOptions - {axis, time_format}: override the file's [incident] values when set
+ */
+export async function visualizeTimeline(file, format = 'png', style = 'tl_default', mode = 'swimlane', renderEngine = 'graphviz', timeOptions = {}) {
+  const formData = new FormData()
+  formData.append('file', file)
+  const extra = Object.entries(timeOptions)
+    .filter(([, v]) => v)
+    .map(([k, v]) => `&${k}=${encodeURIComponent(v)}`)
+    .join('')
 
   const response = await api.post(
-    `/visualize/timeline?format=${format}&style=${style}&mode=${mode}&render_engine=${renderEngine}`,
+    `/visualize/timeline?format=${format}&style=${style}&mode=${mode}&render_engine=${renderEngine}${extra}`,
     formData,
     {
       responseType: 'blob',
@@ -472,6 +514,93 @@ function createFileFromContent(content, baseName = 'input', configFormat = 'toml
 }
 
 /**
+ * Fetch an SVG-engine picture and its interactive model from text content.
+ * @param {string} route - Module route: attack-tree, threat-model, attack-graph, privilege-gradient,
+ *   component-diagram, dependency-graph, kill-chain, timeline, vuln-tree, maestro, matrix
+ * @param {string} content - Configuration content
+ * @param {string} configFormat - Configuration format (toml, json, yaml)
+ * @param {object} params - Query options: style, details, and the module's own (mode, group_by, ...)
+ * @returns {Promise<{svg: string, model: object}>}
+ */
+export async function interactiveFromContent(route, content, configFormat = 'toml', params = {}) {
+  const file = createFileFromContent(content, route.replace(/-/g, '_'), configFormat)
+  const formData = new FormData()
+  formData.append('file', file)
+  const query = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== null && v !== undefined && v !== ''))
+  const response = await api.post(`/interactive/${route}`, formData, {
+    params: query,
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
+  return response.data
+}
+
+/**
+ * Download the interactive HTML page of an SVG-engine picture (/visualize/<route>?format=html).
+ * @param {string} route - Module route (see interactiveFromContent; same names as /visualize)
+ * @param {string} content - Configuration content
+ * @param {string} configFormat - Configuration format
+ * @param {object} params - style and the module's options
+ * @param {string} details - 'full' or 'minimal' (labels, kinds, severity and structure, for sharing)
+ * @param {object|null} report - {title, classification, footer, redact, findings, logo: File}: a report
+ * @returns {Promise<Blob>}
+ */
+export async function exportHtmlFromContent(route, content, configFormat = 'toml', params = {}, details = 'full', report = null) {
+  const file = createFileFromContent(content, route.replace(/-/g, '_'), configFormat)
+  const formData = new FormData()
+  formData.append('file', file)
+  const query = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== null && v !== undefined && v !== ''))
+  // MAESTRO: the SVG engine paints the agent graph view
+  if (route === 'maestro') query.view = 'graph'
+  // A report [IV7.13]: findings, title, classification banner, footer, redacted fields, logo
+  if (report) {
+    query.report = true
+    if (report.title) query.report_title = report.title
+    if (report.classification) query.classification = report.classification
+    if (report.footer) query.report_footer = report.footer
+    if (report.redact) query.redact = report.redact
+    if (report.findings === false) query.findings = false
+    if (report.logo) formData.append('logo', report.logo)
+  }
+  const response = await api.post(`/visualize/${route}`, formData, {
+    params: { ...query, format: 'html', render_engine: 'svg', details },
+    responseType: 'blob',
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
+  return response.data
+}
+
+/**
+ * Preview an SVG-engine picture interactively: one /interactive call whose SVG is also the download.
+ * Falls back to the plain picture (no model) when the API has no interactive route (404) or the
+ * interactive render fails on the server (5xx); client errors (4xx) propagate as usual.
+ * @param {string} route - Module route (see interactiveFromContent)
+ * @param {string} content - Configuration content
+ * @param {string} configFormat - Configuration format
+ * @param {object} params - Query options (see interactiveFromContent)
+ * @param {() => Promise<Blob>} fallback - The module's visualize call in the chosen output format (render_engine=svg)
+ * @param {string} downloadFormat - The chosen output format: the preview is interactive whatever it is;
+ *   for png / pdf the download file is fetched alongside (svg: the interactive SVG is the download)
+ * @returns {Promise<{blob: Blob, svg: string|null, model: object|null, exportHtml: Function|null}>}
+ *   exportHtml(details) downloads the interactive page of the same input and options.
+ */
+export async function loadInteractive(route, content, configFormat, params, fallback, downloadFormat = 'svg') {
+  try {
+    const [{ svg, model }, download] = await Promise.all([
+      interactiveFromContent(route, content, configFormat, params),
+      downloadFormat === 'svg' ? null : fallback()
+    ])
+    const exportHtml = (details = 'full', report = null) => exportHtmlFromContent(route, content, configFormat, params, details, report)
+    return { blob: download || new Blob([svg], { type: 'image/svg+xml' }), svg, model, exportHtml }
+  } catch (err) {
+    const status = err.response?.status
+    if (status !== undefined && status !== 404 && status < 500) throw err
+    const blob = await fallback()
+    // Older API: a plain picture (inlined when it is SVG)
+    return { blob, svg: downloadFormat === 'svg' ? await blob.text() : null, model: null, exportHtml: null }
+  }
+}
+
+/**
  * Generate attack tree visualization from text content
  * @param {string} content - Configuration content
  * @param {string} outputFormat - Output format (png, svg, pdf)
@@ -535,9 +664,9 @@ export async function validateKillChainFromContent(content, configFormat = 'toml
 /**
  * Generate incident timeline from text content
  */
-export async function visualizeTimelineFromContent(content, outputFormat = 'png', style = 'tl_default', configFormat = 'toml', mode = 'swimlane', renderEngine = 'graphviz') {
+export async function visualizeTimelineFromContent(content, outputFormat = 'png', style = 'tl_default', configFormat = 'toml', mode = 'swimlane', renderEngine = 'graphviz', timeOptions = {}) {
   const file = createFileFromContent(content, 'timeline', configFormat)
-  return visualizeTimeline(file, outputFormat, style, mode, renderEngine)
+  return visualizeTimeline(file, outputFormat, style, mode, renderEngine, timeOptions)
 }
 
 /**
@@ -554,6 +683,27 @@ export async function analyzeTimelineFromContent(content, configFormat = 'toml')
 export async function validateTimelineFromContent(content, configFormat = 'toml') {
   const file = createFileFromContent(content, 'timeline', configFormat)
   return validateTimeline(file)
+}
+
+/**
+ * Generate a matrix from text content
+ */
+export async function visualizeMatrixFromContent(content, outputFormat = 'png', style = 'sv_default', configFormat = 'toml') {
+  return visualizeMatrix(createFileFromContent(content, 'matrix', configFormat), outputFormat, style)
+}
+
+/**
+ * Analyze a matrix from text content
+ */
+export async function analyzeMatrixFromContent(content, configFormat = 'toml') {
+  return analyzeMatrix(createFileFromContent(content, 'matrix', configFormat))
+}
+
+/**
+ * Validate a matrix from text content
+ */
+export async function validateMatrixFromContent(content, configFormat = 'toml') {
+  return validateMatrix(createFileFromContent(content, 'matrix', configFormat))
 }
 
 /**
@@ -1997,6 +2147,80 @@ export async function compareFiles(oldFile, newFile, ignorePaths = [], generateR
  * @param {boolean} generateReport - Generate markdown report
  * @returns {Promise<{has_changes: boolean, summary: object, changes: Array, report?: string}>}
  */
+/**
+ * Drift picture (SVG engine) of two versions with its interactive model [IV7.2].
+ * @param {string} oldContent - Earlier version
+ * @param {string} newContent - Later version
+ * @param {string} configFormat - Configuration format of both
+ * @param {object} params - mode (attack_graph / privilege_gradient), show_unchanged, style, details, ...
+ * @returns {Promise<{svg: string, model: object, summary: object, inversions: object|null}>}
+ */
+export async function interactiveDriftFromContent(oldContent, newContent, configFormat = 'toml', params = {}) {
+  const formData = new FormData()
+  formData.append('old_file', createFileFromContent(oldContent, 'old_config', configFormat))
+  formData.append('new_file', createFileFromContent(newContent, 'new_config', configFormat))
+  const query = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== null && v !== undefined && v !== ''))
+  const response = await api.post('/interactive/drift', formData, {
+    params: query,
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
+  return response.data
+}
+
+/**
+ * An engagement's pictures, interactive models and shared links [IV7.11]:
+ * POST /interactive/engagement with the manifest and the config files it names.
+ * @param {File} manifest
+ * @param {File[]} files
+ * @param {string} details - full or minimal
+ * @returns {Promise<{name, description, pictures: {id, module, title, svg, model}[], links: object[]}>}
+ */
+export async function interactiveEngagement(manifest, files, details = 'full') {
+  const formData = new FormData()
+  formData.append('manifest', manifest)
+  for (const file of files) formData.append('files', file)
+  const response = await api.post('/interactive/engagement', formData, {
+    params: { details },
+    timeout: 310000, // the API allows an engagement its batch limit (300 s)
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
+  return response.data
+}
+
+/**
+ * An engagement as one offline interactive page (a tab per picture, Also-in links).
+ * @returns {Promise<Blob>}
+ */
+export async function exportEngagementHtml(manifest, files, details = 'full') {
+  const formData = new FormData()
+  formData.append('manifest', manifest)
+  for (const file of files) formData.append('files', file)
+  const response = await api.post('/interactive/engagement', formData, {
+    params: { details, format: 'html' },
+    timeout: 310000,
+    responseType: 'blob',
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
+  return response.data
+}
+
+/**
+ * The drift picture's interactive HTML page (/diff/render?format=html, SVG engine).
+ * @returns {Promise<Blob>}
+ */
+export async function exportDriftHtmlFromContent(oldContent, newContent, configFormat = 'toml', params = {}, details = 'full') {
+  const formData = new FormData()
+  formData.append('old_file', createFileFromContent(oldContent, 'old_config', configFormat))
+  formData.append('new_file', createFileFromContent(newContent, 'new_config', configFormat))
+  const query = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== null && v !== undefined && v !== ''))
+  const response = await api.post('/diff/render', formData, {
+    params: { ...query, format: 'html', render_engine: 'svg', details },
+    responseType: 'blob',
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
+  return response.data
+}
+
 export async function compareContents(oldContent, newContent, configFormat = 'toml', ignorePaths = [], generateReport = false) {
   const oldFile = createFileFromContent(oldContent, 'old_config', configFormat)
   const newFile = createFileFromContent(newContent, 'new_config', configFormat)

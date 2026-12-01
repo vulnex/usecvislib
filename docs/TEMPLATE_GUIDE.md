@@ -13,11 +13,15 @@ A comprehensive guide for creating configuration templates for USecVisLib visual
 7. [Component Diagrams](#component-diagrams)
 8. [Dependency Graphs](#dependency-graphs)
 9. [Privilege Gradients](#privilege-gradients)
-10. [Common Elements](#common-elements)
-11. [CVSS Integration](#cvss-integration)
-12. [Icons and Images](#icons-and-images)
-13. [Available Styles](#available-styles)
-14. [Best Practices](#best-practices)
+10. [Kill Chains](#kill-chains)
+11. [Incident Timelines](#incident-timelines)
+12. [Matrix / Scorecard](#matrix--scorecard)
+13. [Section Map](#section-map)
+14. [Common Elements](#common-elements)
+15. [CVSS Integration](#cvss-integration)
+16. [Icons and Images](#icons-and-images)
+17. [Available Styles](#available-styles)
+18. [Best Practices](#best-practices)
 
 ---
 
@@ -36,6 +40,10 @@ USecVisLib supports multiple configuration formats for defining security visuali
 | Custom Diagrams | N/A | `diagram` | Schema-driven custom diagrams |
 | Component Diagrams | `-m 7` | `title` + `layers` | Layered architecture visualization |
 | Dependency Graphs | `-m 8` | `title` + `modules` | Module dependency analysis |
+| Kill Chains | `-m 9` | `killchain` + `techniques` | Techniques on a kill chain / ATT&CK / ATLAS axis |
+| Incident Timelines | `-m 10` | `incident` + `events` | Incident chronology and response phases |
+| Matrix / Scorecard | `-m 13` | `matrix` + `rows` | Rows by columns of named states |
+| Section Map | N/A (library, API) | `sections` + `regions` | A binary's sections with their entropy |
 
 Every template in `templates/` is rendered with each engine and style preset in the [render gallery](https://vulnex.github.io/usecvislib-gallery/), so you can see what a config produces before you edit it.
 
@@ -2489,6 +2497,124 @@ keep_ids = ["ws_0103", "srv_jump1"]  # plus these components
 Example: `templates/privilege-gradient/ad_tiers_grouped.tml` (WS-0103 kept with `keep_ids`).
 
 ---
+
+## Kill Chains
+
+Techniques placed on an attack-progression axis (mode 9), colored by detection and mitigation coverage, with incidents as ordered technique paths. Templates: `templates/kill-chains/`.
+
+```toml
+[killchain]
+name = "APT intrusion"
+framework = "attack"               # kill_chain | attack (MITRE ATT&CK) | atlas (MITRE ATLAS) | custom
+phases = ["Recon", "Access"]       # custom framework only
+
+[killchain.legend]                 # optional: rename the coverage wording (defaults shown)
+full = "Detected + Mitigated"
+partial = "Partial coverage"
+none = "No coverage"
+detected = "detected"              # chip key and the Detected / Mitigated details fields
+mitigated = "mitigated"
+chip_detected = "D"                # chip letters
+chip_mitigated = "M"
+
+[techniques."T1566"]
+name = "Phishing"
+phase = "initial-access"           # a kill chain phase, ATT&CK or ATLAS tactic
+severity = "high"
+detected = true
+mitigated = false
+inferred = false                   # true (or confidence = "hypothesis"): drawn dashed, "(inferred)"
+
+[[incidents]]
+id = "INC-1"
+name = "Spearphishing campaign"
+techniques = ["T1566", "T1204", "T1059"]   # an ordered path
+```
+
+**Legend wording.** When `detected` means something other than a defender's coverage, for example the techniques a run of a sample was *observed* using, `[killchain.legend]` renames the legend row, the chip key and letters, the Graphviz coverage line, the details fields, the coverage filter and the report's gap section. Colors and layout do not change.
+
+## Incident Timelines
+
+Events of an incident on a time axis (mode 10), by lane (asset or actor), with response phase bands and MTTD / MTTC / MTTR. Four modes (`-v`): swimlane, gantt, vertical, compact. Templates: `templates/timelines/`.
+
+```toml
+[incident]
+name = "Ransomware incident"
+id = "INC-2026-0042"
+axis = "time"                      # optional: time (clock), relative or ordinal, see below
+time_format = "clock"              # optional: clock, relative, none, or a strftime pattern
+
+[[phases]]
+name = "Detection"
+start = "2026-01-15T08:00:00Z"
+end = "2026-01-15T10:00:00Z"
+color = "#e74c3c"
+
+[[events]]
+id = "EVT-001"
+timestamp = "2026-01-15T08:32:00Z"
+title = "Phishing email opened"
+severity = "high"                  # critical | high | medium | low | info
+lane = "User workstation"
+technique = "T1566.001"
+duration = "2m"                    # optional: 45s, 2m, 1h30m, 2d
+attrs = { "data-record" = "evt-001" }   # optional: your own data-* on the drawn event
+```
+
+**Runs of milliseconds to minutes.** On the clock axis, events less than a minute apart all read `10:00`:
+
+| `axis` | Ticks and positions |
+|---|---|
+| `time` (default) | Clock time, ticks on round minutes and hours |
+| `relative` | Offsets from the first event, ticks from 1 ms up: `+0 ms`, `+200 ms`, `+5 s`, `+2:05` |
+| `ordinal` | One slot per event in time order (ties side by side), for bursts milliseconds apart in a run of minutes; labels carry just enough decimals to tell neighbours apart. SVG engine only (Matplotlib draws a relative axis and `validate()` says so) |
+
+`time_format` sets the tick labels and the vertical mode's per-event stamps: `clock` (default), `relative` (`+0.42 s`), `none`, or a strftime pattern such as `"%H:%M:%S.%f"`. A relative or ordinal axis defaults to `relative`. With relative time, each event's details gain an **Offset** field and the HTML report lists events by offset. The constructor (`IncidentTimeline(axis=, time_format=)`), the API (`axis=`, `time_format=` query parameters) and the web UI's **Time axis** / **Time labels** selects override the file.
+
+**Your own attributes.** `attrs` names must be `data-` plus lower-case letters, digits and dashes; the picture's own names (`data-node-id`, `data-lane`, `data-timestamp`, …) are refused with a `validate()` warning. They do not enter the interactive model. Matrix cells and rows and section-map regions take `attrs` the same way.
+
+## Matrix / Scorecard
+
+Rows by columns, each cell in one of a few named states (mode 13, SVG engine only). Templates: `templates/matrices/`.
+
+```toml
+[matrix]
+name = "Control coverage by system"
+row_header = "system"                  # heading over the row labels
+columns = ["mfa", "edr", "backup"]     # optional order; default: the rows' cells, first seen first
+default_state = "na"                   # optional: a cell a row leaves out (default: empty)
+worst_state = "missing"                # optional: what findings count (default: the last state not unknown / n/a)
+cell_text = "label"                    # label | letter (compact cells) | none
+
+[matrix.column_labels]
+mfa = "MFA"
+[matrix.column_tooltips]
+backup = "Offline, tested quarterly"
+
+[states.full]                          # optional; listed best to worst
+label = "full"
+color = "#166534"
+text_color = "#ffffff"                 # optional: default, the more readable of white / dark
+
+[states.missing]
+label = "missing"
+color = "#991b1b"
+
+[[rows]]
+id = "erp"
+label = "ERP"
+tooltip = "Finance IT"
+attrs = { "data-record" = "sys-001" }  # optional: your own data-* on the row
+[rows.cells]
+mfa = "full"                           # a state, or a table:
+backup = { state = "missing", tooltip = "No offline copy", attrs = { "data-record" = "f-12" } }
+```
+
+Without `[states]` the hardening-scorecard states apply: present, partial, absent, unknown, n/a (id `na`; `"n/a"` is accepted in cells). Column headers wider than a cell turn -45 degrees; long row labels are cut, the full text in the row's tooltip.
+
+## Section Map
+
+A binary's sections and segments with the entropy you measured (library and API only; no CLI mode). Templates: `templates/section-maps/`; the schema is under SectionMap in the [Python API](PYTHON_API.md#sectionmap).
 
 ## Common Elements
 

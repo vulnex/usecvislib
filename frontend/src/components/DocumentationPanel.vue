@@ -190,30 +190,34 @@ label = "Internet Access"</code></pre>
         <h4>Advanced Graph Analysis (NetworkX)</h4>
         <p>Powered by NetworkX, these advanced analysis features provide deep insights into attack graph structure:</p>
         <table class="info-table">
-          <tr>
-            <th>Feature</th>
-            <th>Description</th>
-          </tr>
-          <tr>
-            <td><strong>Graph Metrics</strong></td>
-            <td>Comprehensive metrics including density, diameter, cycle count, strongly connected components, DAG status, and clustering coefficient</td>
-          </tr>
-          <tr>
-            <td><strong>Centrality Analysis</strong></td>
-            <td>Calculate betweenness, closeness, and PageRank centrality to identify critical nodes</td>
-          </tr>
-          <tr>
-            <td><strong>Chokepoints</strong></td>
-            <td>Find network bottlenecks - critical nodes where many attack paths converge</td>
-          </tr>
-          <tr>
-            <td><strong>Attack Surface</strong></td>
-            <td>Identify entry points and measure their reachability (how many nodes can be accessed from each)</td>
-          </tr>
-          <tr>
-            <td><strong>Vulnerability Impact</strong></td>
-            <td>Calculate the impact score of a specific vulnerability based on reachability and affected assets</td>
-          </tr>
+          <thead>
+            <tr>
+              <th>Feature</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Graph Metrics</strong></td>
+              <td>Comprehensive metrics including density, diameter, cycle count, strongly connected components, DAG status, and clustering coefficient</td>
+            </tr>
+            <tr>
+              <td><strong>Centrality Analysis</strong></td>
+              <td>Calculate betweenness, closeness, and PageRank centrality to identify critical nodes</td>
+            </tr>
+            <tr>
+              <td><strong>Chokepoints</strong></td>
+              <td>Find network bottlenecks - critical nodes where many attack paths converge</td>
+            </tr>
+            <tr>
+              <td><strong>Attack Surface</strong></td>
+              <td>Identify entry points and measure their reachability (how many nodes can be accessed from each)</td>
+            </tr>
+            <tr>
+              <td><strong>Vulnerability Impact</strong></td>
+              <td>Calculate the impact score of a specific vulnerability based on reachability and affected assets</td>
+            </tr>
+          </tbody>
         </table>
 
         <h4>Using Advanced Analysis</h4>
@@ -233,21 +237,25 @@ label = "Internet Access"</code></pre>
 
         <h4>Available Engines</h4>
         <table class="info-table">
-          <tr>
-            <th>Engine</th>
-            <th>Description</th>
-            <th>Features</th>
-          </tr>
-          <tr>
-            <td><strong>USecVisLib</strong></td>
-            <td>Native visualization engine</td>
-            <td>Custom styling support, fast rendering, lightweight</td>
-          </tr>
-          <tr>
-            <td><strong>OWASP PyTM</strong></td>
-            <td>OWASP threat modeling framework</td>
-            <td>Industry-standard DFD generation, comprehensive threat library</td>
-          </tr>
+          <thead>
+            <tr>
+              <th>Engine</th>
+              <th>Description</th>
+              <th>Features</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>USecVisLib</strong></td>
+              <td>Native visualization engine</td>
+              <td>Custom styling support, fast rendering, lightweight</td>
+            </tr>
+            <tr>
+              <td><strong>OWASP PyTM</strong></td>
+              <td>OWASP threat modeling framework</td>
+              <td>Industry-standard DFD generation, comprehensive threat library</td>
+            </tr>
+          </tbody>
         </table>
 
         <h4>TOML Format</h4>
@@ -304,51 +312,55 @@ elements = ["api_server", "user_db"]</code></pre>
         <h4>PyTM-Compatible Attributes</h4>
         <p>When using the PyTM engine, these additional attributes enhance threat detection:</p>
         <table class="info-table">
-          <tr>
-            <th>Element</th>
-            <th>Attribute</th>
-            <th>Description</th>
-          </tr>
-          <tr>
-            <td>Process</td>
-            <td><code>is_server</code></td>
-            <td>Marks element as a server (vs. client process)</td>
-          </tr>
-          <tr>
-            <td>Process</td>
-            <td><code>authenticatesSource</code></td>
-            <td>Process authenticates incoming requests</td>
-          </tr>
-          <tr>
-            <td>Process</td>
-            <td><code>sanitizesInput</code></td>
-            <td>Process sanitizes input data</td>
-          </tr>
-          <tr>
-            <td>Process</td>
-            <td><code>encodesOutput</code></td>
-            <td>Process encodes output data</td>
-          </tr>
-          <tr>
-            <td>Datastore</td>
-            <td><code>isEncrypted</code></td>
-            <td>Data at rest is encrypted</td>
-          </tr>
-          <tr>
-            <td>Datastore</td>
-            <td><code>isSQL</code></td>
-            <td>SQL database (enables SQL injection checks)</td>
-          </tr>
-          <tr>
-            <td>Dataflow</td>
-            <td><code>isEncrypted</code></td>
-            <td>Data in transit is encrypted</td>
-          </tr>
-          <tr>
-            <td>Dataflow</td>
-            <td><code>protocol</code></td>
-            <td>Protocol used (HTTP, HTTPS, TCP, etc.)</td>
-          </tr>
+          <thead>
+            <tr>
+              <th>Element</th>
+              <th>Attribute</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Process</td>
+              <td><code>is_server</code></td>
+              <td>Marks element as a server (vs. client process)</td>
+            </tr>
+            <tr>
+              <td>Process</td>
+              <td><code>authenticatesSource</code></td>
+              <td>Process authenticates incoming requests</td>
+            </tr>
+            <tr>
+              <td>Process</td>
+              <td><code>sanitizesInput</code></td>
+              <td>Process sanitizes input data</td>
+            </tr>
+            <tr>
+              <td>Process</td>
+              <td><code>encodesOutput</code></td>
+              <td>Process encodes output data</td>
+            </tr>
+            <tr>
+              <td>Datastore</td>
+              <td><code>isEncrypted</code></td>
+              <td>Data at rest is encrypted</td>
+            </tr>
+            <tr>
+              <td>Datastore</td>
+              <td><code>isSQL</code></td>
+              <td>SQL database (enables SQL injection checks)</td>
+            </tr>
+            <tr>
+              <td>Dataflow</td>
+              <td><code>isEncrypted</code></td>
+              <td>Data in transit is encrypted</td>
+            </tr>
+            <tr>
+              <td>Dataflow</td>
+              <td><code>protocol</code></td>
+              <td>Protocol used (HTTP, HTTPS, TCP, etc.)</td>
+            </tr>
+          </tbody>
         </table>
 
         <h4>STRIDE Categories</h4>
@@ -376,22 +388,26 @@ elements = ["api_server", "user_db"]</code></pre>
 
         <h4>Interpreting Results</h4>
         <table class="info-table">
-          <tr>
-            <th>Entropy Range</th>
-            <th>Interpretation</th>
-          </tr>
-          <tr>
-            <td>0 - 3</td>
-            <td>Low entropy: Text files, sparse data, lots of nulls</td>
-          </tr>
-          <tr>
-            <td>3 - 6</td>
-            <td>Medium entropy: Executable code, structured data</td>
-          </tr>
-          <tr>
-            <td>6 - 8</td>
-            <td>High entropy: Compressed, encrypted, or random data</td>
-          </tr>
+          <thead>
+            <tr>
+              <th>Entropy Range</th>
+              <th>Interpretation</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>0 - 3</td>
+              <td>Low entropy: Text files, sparse data, lots of nulls</td>
+            </tr>
+            <tr>
+              <td>3 - 6</td>
+              <td>Medium entropy: Executable code, structured data</td>
+            </tr>
+            <tr>
+              <td>6 - 8</td>
+              <td>High entropy: Compressed, encrypted, or random data</td>
+            </tr>
+          </tbody>
         </table>
       </div>
 
@@ -442,30 +458,34 @@ type = "flow"</code></pre>
 
         <h4>Available Layouts</h4>
         <table class="info-table">
-          <tr>
-            <th>Layout</th>
-            <th>Description</th>
-          </tr>
-          <tr>
-            <td><code>hierarchical</code></td>
-            <td>Tree-like layout with direction (TB, BT, LR, RL)</td>
-          </tr>
-          <tr>
-            <td><code>circular</code></td>
-            <td>Nodes arranged in a circle</td>
-          </tr>
-          <tr>
-            <td><code>radial</code></td>
-            <td>Nodes radiate from center</td>
-          </tr>
-          <tr>
-            <td><code>force</code></td>
-            <td>Force-directed layout (fdp, neato, sfdp)</td>
-          </tr>
-          <tr>
-            <td><code>swimlane</code></td>
-            <td>Clusters stacked as lanes, process flow along the direction</td>
-          </tr>
+          <thead>
+            <tr>
+              <th>Layout</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>hierarchical</code></td>
+              <td>Tree-like layout with direction (TB, BT, LR, RL)</td>
+            </tr>
+            <tr>
+              <td><code>circular</code></td>
+              <td>Nodes arranged in a circle</td>
+            </tr>
+            <tr>
+              <td><code>radial</code></td>
+              <td>Nodes radiate from center</td>
+            </tr>
+            <tr>
+              <td><code>force</code></td>
+              <td>Force-directed layout (fdp, neato, sfdp)</td>
+            </tr>
+            <tr>
+              <td><code>swimlane</code></td>
+              <td>Clusters stacked as lanes, process flow along the direction</td>
+            </tr>
+          </tbody>
         </table>
 
         <h4>Style Presets</h4>
@@ -567,30 +587,34 @@ label = "SQL"</code></pre>
 
         <h4>Supported Providers</h4>
         <table class="info-table">
-          <tr>
-            <th>Provider</th>
-            <th>Description</th>
-          </tr>
-          <tr>
-            <td><strong>AWS</strong></td>
-            <td>Amazon Web Services (EC2, S3, RDS, Lambda, ELB, etc.)</td>
-          </tr>
-          <tr>
-            <td><strong>Azure</strong></td>
-            <td>Microsoft Azure (VMs, App Service, SQL Database, etc.)</td>
-          </tr>
-          <tr>
-            <td><strong>GCP</strong></td>
-            <td>Google Cloud Platform (Compute Engine, GKE, Cloud SQL, etc.)</td>
-          </tr>
-          <tr>
-            <td><strong>Kubernetes</strong></td>
-            <td>K8s resources (Pods, Services, Deployments, Ingress, etc.)</td>
-          </tr>
-          <tr>
-            <td><strong>Generic</strong></td>
-            <td>Provider-agnostic icons (compute, storage, network, etc.)</td>
-          </tr>
+          <thead>
+            <tr>
+              <th>Provider</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>AWS</strong></td>
+              <td>Amazon Web Services (EC2, S3, RDS, Lambda, ELB, etc.)</td>
+            </tr>
+            <tr>
+              <td><strong>Azure</strong></td>
+              <td>Microsoft Azure (VMs, App Service, SQL Database, etc.)</td>
+            </tr>
+            <tr>
+              <td><strong>GCP</strong></td>
+              <td>Google Cloud Platform (Compute Engine, GKE, Cloud SQL, etc.)</td>
+            </tr>
+            <tr>
+              <td><strong>Kubernetes</strong></td>
+              <td>K8s resources (Pods, Services, Deployments, Ingress, etc.)</td>
+            </tr>
+            <tr>
+              <td><strong>Generic</strong></td>
+              <td>Provider-agnostic icons (compute, storage, network, etc.)</td>
+            </tr>
+          </tbody>
         </table>
       </div>
 
@@ -632,80 +656,88 @@ style = "sync"</code></pre>
 
         <h4>Component Types</h4>
         <table class="info-table">
-          <tr>
-            <th>Type</th>
-            <th>Shape</th>
-            <th>Description</th>
-          </tr>
-          <tr>
-            <td><code>frontend</code></td>
-            <td>Rounded box</td>
-            <td>Client-side applications (web, mobile)</td>
-          </tr>
-          <tr>
-            <td><code>service</code></td>
-            <td>Rounded box</td>
-            <td>Backend services and APIs</td>
-          </tr>
-          <tr>
-            <td><code>database</code></td>
-            <td>Cylinder</td>
-            <td>Databases (PostgreSQL, MongoDB, etc.)</td>
-          </tr>
-          <tr>
-            <td><code>cache</code></td>
-            <td>Rounded box</td>
-            <td>Caching layers (Redis, Memcached)</td>
-          </tr>
-          <tr>
-            <td><code>storage</code></td>
-            <td>Folder</td>
-            <td>File/object storage (S3, MinIO)</td>
-          </tr>
-          <tr>
-            <td><code>queue</code></td>
-            <td>Rounded box</td>
-            <td>Message queues (Kafka, RabbitMQ)</td>
-          </tr>
-          <tr>
-            <td><code>external_service</code></td>
-            <td>Dashed ellipse</td>
-            <td>Third-party services (Stripe, SendGrid)</td>
-          </tr>
-          <tr>
-            <td><code>cli</code></td>
-            <td>Rounded box</td>
-            <td>Command-line tools</td>
-          </tr>
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>Shape</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>frontend</code></td>
+              <td>Rounded box</td>
+              <td>Client-side applications (web, mobile)</td>
+            </tr>
+            <tr>
+              <td><code>service</code></td>
+              <td>Rounded box</td>
+              <td>Backend services and APIs</td>
+            </tr>
+            <tr>
+              <td><code>database</code></td>
+              <td>Cylinder</td>
+              <td>Databases (PostgreSQL, MongoDB, etc.)</td>
+            </tr>
+            <tr>
+              <td><code>cache</code></td>
+              <td>Rounded box</td>
+              <td>Caching layers (Redis, Memcached)</td>
+            </tr>
+            <tr>
+              <td><code>storage</code></td>
+              <td>Folder</td>
+              <td>File/object storage (S3, MinIO)</td>
+            </tr>
+            <tr>
+              <td><code>queue</code></td>
+              <td>Rounded box</td>
+              <td>Message queues (Kafka, RabbitMQ)</td>
+            </tr>
+            <tr>
+              <td><code>external_service</code></td>
+              <td>Dashed ellipse</td>
+              <td>Third-party services (Stripe, SendGrid)</td>
+            </tr>
+            <tr>
+              <td><code>cli</code></td>
+              <td>Rounded box</td>
+              <td>Command-line tools</td>
+            </tr>
+          </tbody>
         </table>
 
         <h4>Connection Styles</h4>
         <table class="info-table">
-          <tr>
-            <th>Style</th>
-            <th>Appearance</th>
-            <th>Description</th>
-          </tr>
-          <tr>
-            <td><code>sync</code></td>
-            <td>Solid arrow</td>
-            <td>Synchronous request/response</td>
-          </tr>
-          <tr>
-            <td><code>async</code></td>
-            <td>Dashed arrow (open head)</td>
-            <td>Asynchronous messaging</td>
-          </tr>
-          <tr>
-            <td><code>bidirectional</code></td>
-            <td>Solid, both arrows</td>
-            <td>Two-way communication</td>
-          </tr>
-          <tr>
-            <td><code>event</code></td>
-            <td>Dotted arrow</td>
-            <td>Event-driven messaging</td>
-          </tr>
+          <thead>
+            <tr>
+              <th>Style</th>
+              <th>Appearance</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>sync</code></td>
+              <td>Solid arrow</td>
+              <td>Synchronous request/response</td>
+            </tr>
+            <tr>
+              <td><code>async</code></td>
+              <td>Dashed arrow (open head)</td>
+              <td>Asynchronous messaging</td>
+            </tr>
+            <tr>
+              <td><code>bidirectional</code></td>
+              <td>Solid, both arrows</td>
+              <td>Two-way communication</td>
+            </tr>
+            <tr>
+              <td><code>event</code></td>
+              <td>Dotted arrow</td>
+              <td>Event-driven messaging</td>
+            </tr>
+          </tbody>
         </table>
 
         <h4>Dependency Graph</h4>
@@ -784,26 +816,30 @@ severity = "low"</code></pre>
 
         <h4>Style Presets</h4>
         <table class="info-table">
-          <tr>
-            <th>Component Diagram</th>
-            <th>Dependency Graph</th>
-          </tr>
-          <tr>
-            <td><strong>cd_default</strong> - Clean professional look</td>
-            <td><strong>dg_default</strong> - Clean professional look</td>
-          </tr>
-          <tr>
-            <td><strong>cd_blueprint</strong> - Technical blueprint style</td>
-            <td><strong>dg_dark</strong> - Dark theme</td>
-          </tr>
-          <tr>
-            <td><strong>cd_minimal</strong> - Minimalist grayscale</td>
-            <td><strong>dg_minimal</strong> - Minimalist grayscale</td>
-          </tr>
-          <tr>
-            <td><strong>cd_dark</strong> - Dark theme</td>
-            <td><strong>dg_coupling</strong> - Coupling-focused visualization</td>
-          </tr>
+          <thead>
+            <tr>
+              <th>Component Diagram</th>
+              <th>Dependency Graph</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>cd_default</strong> - Clean professional look</td>
+              <td><strong>dg_default</strong> - Clean professional look</td>
+            </tr>
+            <tr>
+              <td><strong>cd_blueprint</strong> - Technical blueprint style</td>
+              <td><strong>dg_dark</strong> - Dark theme</td>
+            </tr>
+            <tr>
+              <td><strong>cd_minimal</strong> - Minimalist grayscale</td>
+              <td><strong>dg_minimal</strong> - Minimalist grayscale</td>
+            </tr>
+            <tr>
+              <td><strong>cd_dark</strong> - Dark theme</td>
+              <td><strong>dg_coupling</strong> - Coupling-focused visualization</td>
+            </tr>
+          </tbody>
         </table>
       </div>
 
@@ -868,26 +904,30 @@ label = "Auth Decisions"</code></pre>
 
         <h4>Key Concepts</h4>
         <table class="info-table">
-          <tr>
-            <th>Concept</th>
-            <th>Description</th>
-          </tr>
-          <tr>
-            <td><strong>Trust Zones</strong></td>
-            <td>Vertical columns from low trust (left) to high trust (right), each with a trust level (0-4+)</td>
-          </tr>
-          <tr>
-            <td><strong>Components</strong></td>
-            <td>System elements placed within trust zones (services, databases, clients, etc.)</td>
-          </tr>
-          <tr>
-            <td><strong>Influences</strong></td>
-            <td>Directed edges showing how components affect each other</td>
-          </tr>
-          <tr>
-            <td><strong>Inversions</strong></td>
-            <td>Detected when a lower-trust component influences a higher-trust component</td>
-          </tr>
+          <thead>
+            <tr>
+              <th>Concept</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Trust Zones</strong></td>
+              <td>Vertical columns from low trust (left) to high trust (right), each with a trust level (0-4+)</td>
+            </tr>
+            <tr>
+              <td><strong>Components</strong></td>
+              <td>System elements placed within trust zones (services, databases, clients, etc.)</td>
+            </tr>
+            <tr>
+              <td><strong>Influences</strong></td>
+              <td>Directed edges showing how components affect each other</td>
+            </tr>
+            <tr>
+              <td><strong>Inversions</strong></td>
+              <td>Detected when a lower-trust component influences a higher-trust component</td>
+            </tr>
+          </tbody>
         </table>
 
         <h4>Influence Types</h4>
@@ -900,26 +940,30 @@ label = "Auth Decisions"</code></pre>
 
         <h4>Inversion Severity</h4>
         <table class="info-table">
-          <tr>
-            <th>Severity</th>
-            <th>Trust Gap</th>
-            <th>Description</th>
-          </tr>
-          <tr>
-            <td style="color: #e74c3c;"><strong>Critical</strong></td>
-            <td>>= 3</td>
-            <td>Untrusted component influences root of trust</td>
-          </tr>
-          <tr>
-            <td style="color: #f39c12;"><strong>High</strong></td>
-            <td>>= 2</td>
-            <td>Significant trust boundary violation</td>
-          </tr>
-          <tr>
-            <td style="color: #3498db;"><strong>Medium</strong></td>
-            <td>1</td>
-            <td>Adjacent zone influence crossing</td>
-          </tr>
+          <thead>
+            <tr>
+              <th>Severity</th>
+              <th>Trust Gap</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="color: #e74c3c;"><strong>Critical</strong></td>
+              <td>>= 3</td>
+              <td>Untrusted component influences root of trust</td>
+            </tr>
+            <tr>
+              <td style="color: #f39c12;"><strong>High</strong></td>
+              <td>>= 2</td>
+              <td>Significant trust boundary violation</td>
+            </tr>
+            <tr>
+              <td style="color: #3498db;"><strong>Medium</strong></td>
+              <td>1</td>
+              <td>Adjacent zone influence crossing</td>
+            </tr>
+          </tbody>
         </table>
 
         <h4>Panel Actions</h4>
@@ -941,34 +985,38 @@ label = "Auth Decisions"</code></pre>
 
         <h4>Built-in Templates</h4>
         <table class="info-table">
-          <tr>
-            <th>Template</th>
-            <th>Description</th>
-          </tr>
-          <tr>
-            <td><strong>microservices_auth</strong></td>
-            <td>Microservices authentication architecture (5 zones, 10 components)</td>
-          </tr>
-          <tr>
-            <td><strong>corporate_network</strong></td>
-            <td>Enterprise network segmentation with DMZ misconfiguration</td>
-          </tr>
-          <tr>
-            <td><strong>iot_scada</strong></td>
-            <td>ICS/SCADA based on IEC 62443 Purdue Model (5 levels)</td>
-          </tr>
-          <tr>
-            <td><strong>cloud_zero_trust</strong></td>
-            <td>NIST 800-207 zero trust cloud-native architecture</td>
-          </tr>
-          <tr>
-            <td><strong>ci_cd_pipeline</strong></td>
-            <td>Software supply chain security with CI/CD stages</td>
-          </tr>
-          <tr>
-            <td><strong>healthcare_ehr</strong></td>
-            <td>HIPAA-compliant EHR system with PHI protection boundaries</td>
-          </tr>
+          <thead>
+            <tr>
+              <th>Template</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>microservices_auth</strong></td>
+              <td>Microservices authentication architecture (5 zones, 10 components)</td>
+            </tr>
+            <tr>
+              <td><strong>corporate_network</strong></td>
+              <td>Enterprise network segmentation with DMZ misconfiguration</td>
+            </tr>
+            <tr>
+              <td><strong>iot_scada</strong></td>
+              <td>ICS/SCADA based on IEC 62443 Purdue Model (5 levels)</td>
+            </tr>
+            <tr>
+              <td><strong>cloud_zero_trust</strong></td>
+              <td>NIST 800-207 zero trust cloud-native architecture</td>
+            </tr>
+            <tr>
+              <td><strong>ci_cd_pipeline</strong></td>
+              <td>Software supply chain security with CI/CD stages</td>
+            </tr>
+            <tr>
+              <td><strong>healthcare_ehr</strong></td>
+              <td>HIPAA-compliant EHR system with PHI protection boundaries</td>
+            </tr>
+          </tbody>
         </table>
       </div>
 
@@ -989,85 +1037,93 @@ label = "Auth Decisions"</code></pre>
 
         <h4>Base Metrics</h4>
         <table class="info-table">
-          <tr>
-            <th>Metric</th>
-            <th>Code</th>
-            <th>Values</th>
-          </tr>
-          <tr>
-            <td>Attack Vector</td>
-            <td>AV</td>
-            <td>N (Network), A (Adjacent), L (Local), P (Physical)</td>
-          </tr>
-          <tr>
-            <td>Attack Complexity</td>
-            <td>AC</td>
-            <td>L (Low), H (High)</td>
-          </tr>
-          <tr>
-            <td>Privileges Required</td>
-            <td>PR</td>
-            <td>N (None), L (Low), H (High)</td>
-          </tr>
-          <tr>
-            <td>User Interaction</td>
-            <td>UI</td>
-            <td>N (None), R (Required)</td>
-          </tr>
-          <tr>
-            <td>Scope</td>
-            <td>S</td>
-            <td>U (Unchanged), C (Changed)</td>
-          </tr>
-          <tr>
-            <td>Confidentiality Impact</td>
-            <td>C</td>
-            <td>N (None), L (Low), H (High)</td>
-          </tr>
-          <tr>
-            <td>Integrity Impact</td>
-            <td>I</td>
-            <td>N (None), L (Low), H (High)</td>
-          </tr>
-          <tr>
-            <td>Availability Impact</td>
-            <td>A</td>
-            <td>N (None), L (Low), H (High)</td>
-          </tr>
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th>Code</th>
+              <th>Values</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Attack Vector</td>
+              <td>AV</td>
+              <td>N (Network), A (Adjacent), L (Local), P (Physical)</td>
+            </tr>
+            <tr>
+              <td>Attack Complexity</td>
+              <td>AC</td>
+              <td>L (Low), H (High)</td>
+            </tr>
+            <tr>
+              <td>Privileges Required</td>
+              <td>PR</td>
+              <td>N (None), L (Low), H (High)</td>
+            </tr>
+            <tr>
+              <td>User Interaction</td>
+              <td>UI</td>
+              <td>N (None), R (Required)</td>
+            </tr>
+            <tr>
+              <td>Scope</td>
+              <td>S</td>
+              <td>U (Unchanged), C (Changed)</td>
+            </tr>
+            <tr>
+              <td>Confidentiality Impact</td>
+              <td>C</td>
+              <td>N (None), L (Low), H (High)</td>
+            </tr>
+            <tr>
+              <td>Integrity Impact</td>
+              <td>I</td>
+              <td>N (None), L (Low), H (High)</td>
+            </tr>
+            <tr>
+              <td>Availability Impact</td>
+              <td>A</td>
+              <td>N (None), L (Low), H (High)</td>
+            </tr>
+          </tbody>
         </table>
 
         <h4>Severity Ratings</h4>
         <table class="info-table">
-          <tr>
-            <th>Score Range</th>
-            <th>Severity</th>
-            <th>Color</th>
-          </tr>
-          <tr>
-            <td>9.0 - 10.0</td>
-            <td>Critical</td>
-            <td style="color: #8b0000;">Dark Red</td>
-          </tr>
-          <tr>
-            <td>7.0 - 8.9</td>
-            <td>High</td>
-            <td style="color: #e74c3c;">Red</td>
-          </tr>
-          <tr>
-            <td>4.0 - 6.9</td>
-            <td>Medium</td>
-            <td style="color: #f39c12;">Orange</td>
-          </tr>
-          <tr>
-            <td>0.1 - 3.9</td>
-            <td>Low</td>
-            <td style="color: #27ae60;">Green</td>
-          </tr>
-          <tr>
-            <td>0.0</td>
-            <td>None</td>
-            <td style="color: #3498db;">Blue</td>
-          </tr>
+          <thead>
+            <tr>
+              <th>Score Range</th>
+              <th>Severity</th>
+              <th>Color</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>9.0 - 10.0</td>
+              <td>Critical</td>
+              <td style="color: #8b0000;">Dark Red</td>
+            </tr>
+            <tr>
+              <td>7.0 - 8.9</td>
+              <td>High</td>
+              <td style="color: #e74c3c;">Red</td>
+            </tr>
+            <tr>
+              <td>4.0 - 6.9</td>
+              <td>Medium</td>
+              <td style="color: #f39c12;">Orange</td>
+            </tr>
+            <tr>
+              <td>0.1 - 3.9</td>
+              <td>Low</td>
+              <td style="color: #27ae60;">Green</td>
+            </tr>
+            <tr>
+              <td>0.0</td>
+              <td>None</td>
+              <td style="color: #3498db;">Blue</td>
+            </tr>
+          </tbody>
         </table>
 
         <h4>Example Vectors</h4>
@@ -1125,31 +1181,35 @@ label = "Auth Decisions"</code></pre>
 
         <h4>Supported Modes</h4>
         <table class="info-table">
-          <tr>
-            <th>Mode</th>
-            <th>File Types</th>
-            <th>Description</th>
-          </tr>
-          <tr>
-            <td>Attack Tree</td>
-            <td>.toml, .json, .yaml</td>
-            <td>Generate attack tree visualizations</td>
-          </tr>
-          <tr>
-            <td>Attack Graph</td>
-            <td>.toml, .json, .yaml</td>
-            <td>Generate attack graph visualizations</td>
-          </tr>
-          <tr>
-            <td>Threat Model</td>
-            <td>.toml, .json, .yaml</td>
-            <td>Generate DFD visualizations</td>
-          </tr>
-          <tr>
-            <td>Binary</td>
-            <td>Any binary file</td>
-            <td>Generate entropy/distribution visualizations</td>
-          </tr>
+          <thead>
+            <tr>
+              <th>Mode</th>
+              <th>File Types</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Attack Tree</td>
+              <td>.toml, .json, .yaml</td>
+              <td>Generate attack tree visualizations</td>
+            </tr>
+            <tr>
+              <td>Attack Graph</td>
+              <td>.toml, .json, .yaml</td>
+              <td>Generate attack graph visualizations</td>
+            </tr>
+            <tr>
+              <td>Threat Model</td>
+              <td>.toml, .json, .yaml</td>
+              <td>Generate DFD visualizations</td>
+            </tr>
+            <tr>
+              <td>Binary</td>
+              <td>Any binary file</td>
+              <td>Generate entropy/distribution visualizations</td>
+            </tr>
+          </tbody>
         </table>
       </div>
 
@@ -1170,31 +1230,35 @@ label = "Auth Decisions"</code></pre>
 
         <h4>Export Formats</h4>
         <table class="info-table">
-          <tr>
-            <th>Format</th>
-            <th>Best For</th>
-            <th>Description</th>
-          </tr>
-          <tr>
-            <td><strong>JSON</strong></td>
-            <td>Programmatic use</td>
-            <td>Full data export with structure preserved</td>
-          </tr>
-          <tr>
-            <td><strong>CSV</strong></td>
-            <td>Spreadsheets</td>
-            <td>Tabular data, one section at a time</td>
-          </tr>
-          <tr>
-            <td><strong>YAML</strong></td>
-            <td>Human readability</td>
-            <td>Clean, readable export format</td>
-          </tr>
-          <tr>
-            <td><strong>Markdown</strong></td>
-            <td>Documentation</td>
-            <td>Tables formatted for Markdown rendering</td>
-          </tr>
+          <thead>
+            <tr>
+              <th>Format</th>
+              <th>Best For</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>JSON</strong></td>
+              <td>Programmatic use</td>
+              <td>Full data export with structure preserved</td>
+            </tr>
+            <tr>
+              <td><strong>CSV</strong></td>
+              <td>Spreadsheets</td>
+              <td>Tabular data, one section at a time</td>
+            </tr>
+            <tr>
+              <td><strong>YAML</strong></td>
+              <td>Human readability</td>
+              <td>Clean, readable export format</td>
+            </tr>
+            <tr>
+              <td><strong>Markdown</strong></td>
+              <td>Documentation</td>
+              <td>Tables formatted for Markdown rendering</td>
+            </tr>
+          </tbody>
         </table>
 
         <h4>Use Cases</h4>
@@ -1222,26 +1286,30 @@ label = "Auth Decisions"</code></pre>
 
         <h4>Change Types</h4>
         <table class="info-table">
-          <tr>
-            <th>Type</th>
-            <th>Color</th>
-            <th>Description</th>
-          </tr>
-          <tr>
-            <td><strong>Added</strong></td>
-            <td style="color: #4ade80;">Green (+)</td>
-            <td>New elements added in the modified file</td>
-          </tr>
-          <tr>
-            <td><strong>Removed</strong></td>
-            <td style="color: #f87171;">Red (-)</td>
-            <td>Elements deleted from the original file</td>
-          </tr>
-          <tr>
-            <td><strong>Modified</strong></td>
-            <td style="color: #fbbf24;">Yellow (~)</td>
-            <td>Elements with changed values</td>
-          </tr>
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>Color</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Added</strong></td>
+              <td style="color: #4ade80;">Green (+)</td>
+              <td>New elements added in the modified file</td>
+            </tr>
+            <tr>
+              <td><strong>Removed</strong></td>
+              <td style="color: #f87171;">Red (-)</td>
+              <td>Elements deleted from the original file</td>
+            </tr>
+            <tr>
+              <td><strong>Modified</strong></td>
+              <td style="color: #fbbf24;">Yellow (~)</td>
+              <td>Elements with changed values</td>
+            </tr>
+          </tbody>
         </table>
 
         <h4>Features</h4>
@@ -1269,574 +1337,646 @@ label = "Auth Decisions"</code></pre>
 
         <h4>Visualization Endpoints</h4>
         <table class="info-table">
-          <tr>
-            <th>Endpoint</th>
-            <th>Method</th>
-            <th>Description</th>
-          </tr>
-          <tr>
-            <td><code>/visualize/attack-tree</code></td>
-            <td>POST</td>
-            <td>Generate attack tree visualization</td>
-          </tr>
-          <tr>
-            <td><code>/visualize/attack-graph</code></td>
-            <td>POST</td>
-            <td>Generate attack graph visualization</td>
-          </tr>
-          <tr>
-            <td><code>/visualize/threat-model</code></td>
-            <td>POST</td>
-            <td>Generate DFD visualization</td>
-          </tr>
-          <tr>
-            <td><code>/visualize/binary</code></td>
-            <td>POST</td>
-            <td>Generate binary visualization</td>
-          </tr>
-          <tr>
-            <td><code>/visualize/mermaid</code></td>
-            <td>POST</td>
-            <td>Render Mermaid syntax diagram</td>
-          </tr>
-          <tr>
-            <td><code>/visualize/cloud</code></td>
-            <td>POST</td>
-            <td>Generate cloud architecture diagram</td>
-          </tr>
-          <tr>
-            <td><code>/visualize/privilege-gradient</code></td>
-            <td>POST</td>
-            <td>Generate privilege gradient visualization</td>
-          </tr>
-          <tr>
-            <td><code>/visualize/component-diagram</code></td>
-            <td>POST</td>
-            <td>Generate component diagram visualization</td>
-          </tr>
-          <tr>
-            <td><code>/visualize/dependency-graph</code></td>
-            <td>POST</td>
-            <td>Generate dependency graph visualization</td>
-          </tr>
+          <thead>
+            <tr>
+              <th>Endpoint</th>
+              <th>Method</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>/visualize/attack-tree</code></td>
+              <td>POST</td>
+              <td>Generate attack tree visualization</td>
+            </tr>
+            <tr>
+              <td><code>/visualize/attack-graph</code></td>
+              <td>POST</td>
+              <td>Generate attack graph visualization</td>
+            </tr>
+            <tr>
+              <td><code>/visualize/threat-model</code></td>
+              <td>POST</td>
+              <td>Generate DFD visualization</td>
+            </tr>
+            <tr>
+              <td><code>/visualize/binary</code></td>
+              <td>POST</td>
+              <td>Generate binary visualization</td>
+            </tr>
+            <tr>
+              <td><code>/visualize/mermaid</code></td>
+              <td>POST</td>
+              <td>Render Mermaid syntax diagram</td>
+            </tr>
+            <tr>
+              <td><code>/visualize/cloud</code></td>
+              <td>POST</td>
+              <td>Generate cloud architecture diagram</td>
+            </tr>
+            <tr>
+              <td><code>/visualize/privilege-gradient</code></td>
+              <td>POST</td>
+              <td>Generate privilege gradient visualization</td>
+            </tr>
+            <tr>
+              <td><code>/visualize/component-diagram</code></td>
+              <td>POST</td>
+              <td>Generate component diagram visualization</td>
+            </tr>
+            <tr>
+              <td><code>/visualize/dependency-graph</code></td>
+              <td>POST</td>
+              <td>Generate dependency graph visualization</td>
+            </tr>
+          </tbody>
         </table>
 
         <h4>Analysis Endpoints</h4>
         <table class="info-table">
-          <tr>
-            <th>Endpoint</th>
-            <th>Method</th>
-            <th>Description</th>
-          </tr>
-          <tr>
-            <td><code>/analyze/attack-tree</code></td>
-            <td>POST</td>
-            <td>Get attack tree statistics</td>
-          </tr>
-          <tr>
-            <td><code>/analyze/attack-graph</code></td>
-            <td>POST</td>
-            <td>Get attack graph statistics</td>
-          </tr>
-          <tr>
-            <td><code>/analyze/threat-model</code></td>
-            <td>POST</td>
-            <td>Get threat model statistics</td>
-          </tr>
-          <tr>
-            <td><code>/analyze/binary</code></td>
-            <td>POST</td>
-            <td>Get binary file analysis statistics</td>
-          </tr>
-          <tr>
-            <td><code>/analyze/mermaid</code></td>
-            <td>POST</td>
-            <td>Analyze Mermaid diagram structure</td>
-          </tr>
-          <tr>
-            <td><code>/analyze/cloud</code></td>
-            <td>POST</td>
-            <td>Analyze cloud diagram structure</td>
-          </tr>
-          <tr>
-            <td><code>/analyze/privilege-gradient</code></td>
-            <td>POST</td>
-            <td>Get privilege gradient structure statistics</td>
-          </tr>
-          <tr>
-            <td><code>/analyze/component-diagram</code></td>
-            <td>POST</td>
-            <td>Get component diagram statistics</td>
-          </tr>
-          <tr>
-            <td><code>/analyze/dependency-graph</code></td>
-            <td>POST</td>
-            <td>Get dependency graph statistics</td>
-          </tr>
-          <tr>
-            <td><code>/analyze/inversions</code></td>
-            <td>POST</td>
-            <td>Detect privilege gradient inversions with severity</td>
-          </tr>
-          <tr>
-            <td><code>/analyze/attack-paths</code></td>
-            <td>POST</td>
-            <td>Find attack paths between nodes</td>
-          </tr>
-          <tr>
-            <td><code>/analyze/critical-nodes</code></td>
-            <td>POST</td>
-            <td>Analyze critical nodes by centrality</td>
-          </tr>
-          <tr>
-            <td><code>/analyze/stride</code></td>
-            <td>POST</td>
-            <td>Run STRIDE threat analysis</td>
-          </tr>
+          <thead>
+            <tr>
+              <th>Endpoint</th>
+              <th>Method</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>/analyze/attack-tree</code></td>
+              <td>POST</td>
+              <td>Get attack tree statistics</td>
+            </tr>
+            <tr>
+              <td><code>/analyze/attack-graph</code></td>
+              <td>POST</td>
+              <td>Get attack graph statistics</td>
+            </tr>
+            <tr>
+              <td><code>/analyze/threat-model</code></td>
+              <td>POST</td>
+              <td>Get threat model statistics</td>
+            </tr>
+            <tr>
+              <td><code>/analyze/binary</code></td>
+              <td>POST</td>
+              <td>Get binary file analysis statistics</td>
+            </tr>
+            <tr>
+              <td><code>/analyze/mermaid</code></td>
+              <td>POST</td>
+              <td>Analyze Mermaid diagram structure</td>
+            </tr>
+            <tr>
+              <td><code>/analyze/cloud</code></td>
+              <td>POST</td>
+              <td>Analyze cloud diagram structure</td>
+            </tr>
+            <tr>
+              <td><code>/analyze/privilege-gradient</code></td>
+              <td>POST</td>
+              <td>Get privilege gradient structure statistics</td>
+            </tr>
+            <tr>
+              <td><code>/analyze/component-diagram</code></td>
+              <td>POST</td>
+              <td>Get component diagram statistics</td>
+            </tr>
+            <tr>
+              <td><code>/analyze/dependency-graph</code></td>
+              <td>POST</td>
+              <td>Get dependency graph statistics</td>
+            </tr>
+            <tr>
+              <td><code>/analyze/inversions</code></td>
+              <td>POST</td>
+              <td>Detect privilege gradient inversions with severity</td>
+            </tr>
+            <tr>
+              <td><code>/analyze/attack-paths</code></td>
+              <td>POST</td>
+              <td>Find attack paths between nodes</td>
+            </tr>
+            <tr>
+              <td><code>/analyze/critical-nodes</code></td>
+              <td>POST</td>
+              <td>Analyze critical nodes by centrality</td>
+            </tr>
+            <tr>
+              <td><code>/analyze/stride</code></td>
+              <td>POST</td>
+              <td>Run STRIDE threat analysis</td>
+            </tr>
+          </tbody>
         </table>
 
         <h4>Advanced Graph Analysis Endpoints (NetworkX)</h4>
         <table class="info-table">
-          <tr>
-            <th>Endpoint</th>
-            <th>Method</th>
-            <th>Description</th>
-          </tr>
-          <tr>
-            <td><code>/analyze/centrality</code></td>
-            <td>POST</td>
-            <td>Calculate betweenness, closeness, and PageRank centrality</td>
-          </tr>
-          <tr>
-            <td><code>/analyze/graph-metrics</code></td>
-            <td>POST</td>
-            <td>Get graph metrics (density, diameter, cycles, SCCs)</td>
-          </tr>
-          <tr>
-            <td><code>/analyze/chokepoints</code></td>
-            <td>POST</td>
-            <td>Identify critical network bottlenecks</td>
-          </tr>
-          <tr>
-            <td><code>/analyze/attack-surface</code></td>
-            <td>POST</td>
-            <td>Find attack entry points and reachability</td>
-          </tr>
-          <tr>
-            <td><code>/analyze/vulnerability-impact</code></td>
-            <td>POST</td>
-            <td>Calculate impact score for a specific vulnerability</td>
-          </tr>
+          <thead>
+            <tr>
+              <th>Endpoint</th>
+              <th>Method</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>/analyze/centrality</code></td>
+              <td>POST</td>
+              <td>Calculate betweenness, closeness, and PageRank centrality</td>
+            </tr>
+            <tr>
+              <td><code>/analyze/graph-metrics</code></td>
+              <td>POST</td>
+              <td>Get graph metrics (density, diameter, cycles, SCCs)</td>
+            </tr>
+            <tr>
+              <td><code>/analyze/chokepoints</code></td>
+              <td>POST</td>
+              <td>Identify critical network bottlenecks</td>
+            </tr>
+            <tr>
+              <td><code>/analyze/attack-surface</code></td>
+              <td>POST</td>
+              <td>Find attack entry points and reachability</td>
+            </tr>
+            <tr>
+              <td><code>/analyze/vulnerability-impact</code></td>
+              <td>POST</td>
+              <td>Calculate impact score for a specific vulnerability</td>
+            </tr>
+          </tbody>
         </table>
 
         <h4>Custom Diagrams Endpoints</h4>
         <table class="info-table">
-          <tr>
-            <th>Endpoint</th>
-            <th>Method</th>
-            <th>Description</th>
-          </tr>
-          <tr>
-            <td><code>/custom-diagrams/visualize</code></td>
-            <td>POST</td>
-            <td>Generate custom diagram visualization</td>
-          </tr>
-          <tr>
-            <td><code>/custom-diagrams/validate</code></td>
-            <td>POST</td>
-            <td>Validate custom diagram config</td>
-          </tr>
-          <tr>
-            <td><code>/custom-diagrams/stats</code></td>
-            <td>POST</td>
-            <td>Get custom diagram statistics</td>
-          </tr>
-          <tr>
-            <td><code>/custom-diagrams/import</code></td>
-            <td>POST</td>
-            <td>Import diagram from external format</td>
-          </tr>
-          <tr>
-            <td><code>/custom-diagrams/from-template</code></td>
-            <td>POST</td>
-            <td>Generate diagram from template</td>
-          </tr>
-          <tr>
-            <td><code>/custom-diagrams/shapes</code></td>
-            <td>GET</td>
-            <td>List all available shapes</td>
-          </tr>
-          <tr>
-            <td><code>/custom-diagrams/shapes/{shape_id}</code></td>
-            <td>GET</td>
-            <td>Get shape details by ID</td>
-          </tr>
-          <tr>
-            <td><code>/custom-diagrams/layouts</code></td>
-            <td>GET</td>
-            <td>List available layout engines</td>
-          </tr>
-          <tr>
-            <td><code>/custom-diagrams/styles</code></td>
-            <td>GET</td>
-            <td>List custom diagram style presets</td>
-          </tr>
-          <tr>
-            <td><code>/custom-diagrams/templates</code></td>
-            <td>GET</td>
-            <td>List custom diagram templates</td>
-          </tr>
-          <tr>
-            <td><code>/custom-diagrams/templates/{id}</code></td>
-            <td>GET</td>
-            <td>Get custom diagram template by ID</td>
-          </tr>
+          <thead>
+            <tr>
+              <th>Endpoint</th>
+              <th>Method</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>/custom-diagrams/visualize</code></td>
+              <td>POST</td>
+              <td>Generate custom diagram visualization</td>
+            </tr>
+            <tr>
+              <td><code>/custom-diagrams/validate</code></td>
+              <td>POST</td>
+              <td>Validate custom diagram config</td>
+            </tr>
+            <tr>
+              <td><code>/custom-diagrams/stats</code></td>
+              <td>POST</td>
+              <td>Get custom diagram statistics</td>
+            </tr>
+            <tr>
+              <td><code>/custom-diagrams/import</code></td>
+              <td>POST</td>
+              <td>Import diagram from external format</td>
+            </tr>
+            <tr>
+              <td><code>/custom-diagrams/from-template</code></td>
+              <td>POST</td>
+              <td>Generate diagram from template</td>
+            </tr>
+            <tr>
+              <td><code>/custom-diagrams/shapes</code></td>
+              <td>GET</td>
+              <td>List all available shapes</td>
+            </tr>
+            <tr>
+              <td><code>/custom-diagrams/shapes/{shape_id}</code></td>
+              <td>GET</td>
+              <td>Get shape details by ID</td>
+            </tr>
+            <tr>
+              <td><code>/custom-diagrams/layouts</code></td>
+              <td>GET</td>
+              <td>List available layout engines</td>
+            </tr>
+            <tr>
+              <td><code>/custom-diagrams/styles</code></td>
+              <td>GET</td>
+              <td>List custom diagram style presets</td>
+            </tr>
+            <tr>
+              <td><code>/custom-diagrams/templates</code></td>
+              <td>GET</td>
+              <td>List custom diagram templates</td>
+            </tr>
+            <tr>
+              <td><code>/custom-diagrams/templates/{id}</code></td>
+              <td>GET</td>
+              <td>Get custom diagram template by ID</td>
+            </tr>
+          </tbody>
         </table>
 
         <h4>Mermaid Endpoints</h4>
         <table class="info-table">
-          <tr>
-            <th>Endpoint</th>
-            <th>Method</th>
-            <th>Description</th>
-          </tr>
-          <tr>
-            <td><code>/mermaid/templates</code></td>
-            <td>GET</td>
-            <td>List Mermaid diagram templates</td>
-          </tr>
-          <tr>
-            <td><code>/mermaid/template/{category}/{name}</code></td>
-            <td>GET</td>
-            <td>Get Mermaid template by category and name</td>
-          </tr>
-          <tr>
-            <td><code>/mermaid/themes</code></td>
-            <td>GET</td>
-            <td>List available Mermaid themes</td>
-          </tr>
-          <tr>
-            <td><code>/mermaid/types</code></td>
-            <td>GET</td>
-            <td>List supported Mermaid diagram types</td>
-          </tr>
+          <thead>
+            <tr>
+              <th>Endpoint</th>
+              <th>Method</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>/mermaid/templates</code></td>
+              <td>GET</td>
+              <td>List Mermaid diagram templates</td>
+            </tr>
+            <tr>
+              <td><code>/mermaid/template/{category}/{name}</code></td>
+              <td>GET</td>
+              <td>Get Mermaid template by category and name</td>
+            </tr>
+            <tr>
+              <td><code>/mermaid/themes</code></td>
+              <td>GET</td>
+              <td>List available Mermaid themes</td>
+            </tr>
+            <tr>
+              <td><code>/mermaid/types</code></td>
+              <td>GET</td>
+              <td>List supported Mermaid diagram types</td>
+            </tr>
+          </tbody>
         </table>
 
         <h4>Cloud Diagram Endpoints</h4>
         <table class="info-table">
-          <tr>
-            <th>Endpoint</th>
-            <th>Method</th>
-            <th>Description</th>
-          </tr>
-          <tr>
-            <td><code>/cloud/templates</code></td>
-            <td>GET</td>
-            <td>List cloud diagram templates</td>
-          </tr>
-          <tr>
-            <td><code>/cloud/template/{category}/{name}</code></td>
-            <td>GET</td>
-            <td>Get cloud template by category and name</td>
-          </tr>
-          <tr>
-            <td><code>/cloud/providers</code></td>
-            <td>GET</td>
-            <td>List supported cloud providers</td>
-          </tr>
-          <tr>
-            <td><code>/cloud/icons</code></td>
-            <td>GET</td>
-            <td>List available cloud provider icons</td>
-          </tr>
-          <tr>
-            <td><code>/cloud/generate-code</code></td>
-            <td>POST</td>
-            <td>Generate Python code from cloud diagram config</td>
-          </tr>
+          <thead>
+            <tr>
+              <th>Endpoint</th>
+              <th>Method</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>/cloud/templates</code></td>
+              <td>GET</td>
+              <td>List cloud diagram templates</td>
+            </tr>
+            <tr>
+              <td><code>/cloud/template/{category}/{name}</code></td>
+              <td>GET</td>
+              <td>Get cloud template by category and name</td>
+            </tr>
+            <tr>
+              <td><code>/cloud/providers</code></td>
+              <td>GET</td>
+              <td>List supported cloud providers</td>
+            </tr>
+            <tr>
+              <td><code>/cloud/icons</code></td>
+              <td>GET</td>
+              <td>List available cloud provider icons</td>
+            </tr>
+            <tr>
+              <td><code>/cloud/generate-code</code></td>
+              <td>POST</td>
+              <td>Generate Python code from cloud diagram config</td>
+            </tr>
+          </tbody>
         </table>
 
         <h4>Image Management Endpoints</h4>
         <table class="info-table">
-          <tr>
-            <th>Endpoint</th>
-            <th>Method</th>
-            <th>Description</th>
-          </tr>
-          <tr>
-            <td><code>/images</code></td>
-            <td>GET</td>
-            <td>List uploaded images</td>
-          </tr>
-          <tr>
-            <td><code>/images/upload</code></td>
-            <td>POST</td>
-            <td>Upload a custom image</td>
-          </tr>
-          <tr>
-            <td><code>/images/{image_id}</code></td>
-            <td>GET</td>
-            <td>Get image metadata</td>
-          </tr>
-          <tr>
-            <td><code>/images/{image_id}</code></td>
-            <td>DELETE</td>
-            <td>Delete an uploaded image</td>
-          </tr>
-          <tr>
-            <td><code>/images/{image_id}/download</code></td>
-            <td>GET</td>
-            <td>Download an uploaded image</td>
-          </tr>
+          <thead>
+            <tr>
+              <th>Endpoint</th>
+              <th>Method</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>/images</code></td>
+              <td>GET</td>
+              <td>List uploaded images</td>
+            </tr>
+            <tr>
+              <td><code>/images/upload</code></td>
+              <td>POST</td>
+              <td>Upload a custom image</td>
+            </tr>
+            <tr>
+              <td><code>/images/{image_id}</code></td>
+              <td>GET</td>
+              <td>Get image metadata</td>
+            </tr>
+            <tr>
+              <td><code>/images/{image_id}</code></td>
+              <td>DELETE</td>
+              <td>Delete an uploaded image</td>
+            </tr>
+            <tr>
+              <td><code>/images/{image_id}/download</code></td>
+              <td>GET</td>
+              <td>Download an uploaded image</td>
+            </tr>
+          </tbody>
         </table>
 
         <h4>Icon Endpoints</h4>
         <table class="info-table">
-          <tr>
-            <th>Endpoint</th>
-            <th>Method</th>
-            <th>Description</th>
-          </tr>
-          <tr>
-            <td><code>/icons</code></td>
-            <td>GET</td>
-            <td>List available built-in icons</td>
-          </tr>
-          <tr>
-            <td><code>/icons/categories</code></td>
-            <td>GET</td>
-            <td>List icon categories</td>
-          </tr>
-          <tr>
-            <td><code>/icons/{icon_path}</code></td>
-            <td>GET</td>
-            <td>Get icon file by path</td>
-          </tr>
+          <thead>
+            <tr>
+              <th>Endpoint</th>
+              <th>Method</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>/icons</code></td>
+              <td>GET</td>
+              <td>List available built-in icons</td>
+            </tr>
+            <tr>
+              <td><code>/icons/categories</code></td>
+              <td>GET</td>
+              <td>List icon categories</td>
+            </tr>
+            <tr>
+              <td><code>/icons/{icon_path}</code></td>
+              <td>GET</td>
+              <td>Get icon file by path</td>
+            </tr>
+          </tbody>
         </table>
 
         <h4>Batch Processing Endpoints</h4>
         <table class="info-table">
-          <tr>
-            <th>Endpoint</th>
-            <th>Method</th>
-            <th>Description</th>
-          </tr>
-          <tr>
-            <td><code>/batch/visualize</code></td>
-            <td>POST</td>
-            <td>Process multiple files in batch (up to 20)</td>
-          </tr>
+          <thead>
+            <tr>
+              <th>Endpoint</th>
+              <th>Method</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>/batch/visualize</code></td>
+              <td>POST</td>
+              <td>Process multiple files in batch (up to 20)</td>
+            </tr>
+          </tbody>
         </table>
 
         <h4>Export Endpoints</h4>
         <table class="info-table">
-          <tr>
-            <th>Endpoint</th>
-            <th>Method</th>
-            <th>Description</th>
-          </tr>
-          <tr>
-            <td><code>/export/data</code></td>
-            <td>POST</td>
-            <td>Export data to JSON/CSV/YAML/Markdown</td>
-          </tr>
-          <tr>
-            <td><code>/export/sections</code></td>
-            <td>POST</td>
-            <td>Get available sections for export</td>
-          </tr>
+          <thead>
+            <tr>
+              <th>Endpoint</th>
+              <th>Method</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>/export/data</code></td>
+              <td>POST</td>
+              <td>Export data to JSON/CSV/YAML/Markdown</td>
+            </tr>
+            <tr>
+              <td><code>/export/sections</code></td>
+              <td>POST</td>
+              <td>Get available sections for export</td>
+            </tr>
+          </tbody>
         </table>
 
         <h4>Diff/Comparison Endpoints</h4>
         <table class="info-table">
-          <tr>
-            <th>Endpoint</th>
-            <th>Method</th>
-            <th>Description</th>
-          </tr>
-          <tr>
-            <td><code>/diff/compare</code></td>
-            <td>POST</td>
-            <td>Compare two configuration files</td>
-          </tr>
+          <thead>
+            <tr>
+              <th>Endpoint</th>
+              <th>Method</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>/diff/compare</code></td>
+              <td>POST</td>
+              <td>Compare two configuration files</td>
+            </tr>
+          </tbody>
         </table>
 
         <h4>Settings Endpoints</h4>
         <table class="info-table">
-          <tr>
-            <th>Endpoint</th>
-            <th>Method</th>
-            <th>Description</th>
-          </tr>
-          <tr>
-            <td><code>/settings</code></td>
-            <td>GET</td>
-            <td>Get current display settings</td>
-          </tr>
-          <tr>
-            <td><code>/settings</code></td>
-            <td>PUT</td>
-            <td>Update display settings (CVSS toggles)</td>
-          </tr>
-          <tr>
-            <td><code>/settings/cvss/enable-all</code></td>
-            <td>POST</td>
-            <td>Enable CVSS for all visualization types</td>
-          </tr>
-          <tr>
-            <td><code>/settings/cvss/disable-all</code></td>
-            <td>POST</td>
-            <td>Disable CVSS for all visualization types</td>
-          </tr>
-          <tr>
-            <td><code>/settings/reset</code></td>
-            <td>POST</td>
-            <td>Reset settings to defaults</td>
-          </tr>
+          <thead>
+            <tr>
+              <th>Endpoint</th>
+              <th>Method</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>/settings</code></td>
+              <td>GET</td>
+              <td>Get current display settings</td>
+            </tr>
+            <tr>
+              <td><code>/settings</code></td>
+              <td>PUT</td>
+              <td>Update display settings (CVSS toggles)</td>
+            </tr>
+            <tr>
+              <td><code>/settings/cvss/enable-all</code></td>
+              <td>POST</td>
+              <td>Enable CVSS for all visualization types</td>
+            </tr>
+            <tr>
+              <td><code>/settings/cvss/disable-all</code></td>
+              <td>POST</td>
+              <td>Disable CVSS for all visualization types</td>
+            </tr>
+            <tr>
+              <td><code>/settings/reset</code></td>
+              <td>POST</td>
+              <td>Reset settings to defaults</td>
+            </tr>
+          </tbody>
         </table>
 
         <h4>Template Endpoints</h4>
         <table class="info-table">
-          <tr>
-            <th>Endpoint</th>
-            <th>Method</th>
-            <th>Description</th>
-          </tr>
-          <tr>
-            <td><code>/templates</code></td>
-            <td>GET</td>
-            <td>List all available templates</td>
-          </tr>
-          <tr>
-            <td><code>/templates/attack-tree/{id}</code></td>
-            <td>GET</td>
-            <td>Get attack tree template by ID</td>
-          </tr>
-          <tr>
-            <td><code>/templates/threat-model/{id}</code></td>
-            <td>GET</td>
-            <td>Get threat model template by ID</td>
-          </tr>
+          <thead>
+            <tr>
+              <th>Endpoint</th>
+              <th>Method</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>/templates</code></td>
+              <td>GET</td>
+              <td>List all available templates</td>
+            </tr>
+            <tr>
+              <td><code>/templates/attack-tree/{id}</code></td>
+              <td>GET</td>
+              <td>Get attack tree template by ID</td>
+            </tr>
+            <tr>
+              <td><code>/templates/threat-model/{id}</code></td>
+              <td>GET</td>
+              <td>Get threat model template by ID</td>
+            </tr>
+          </tbody>
         </table>
 
         <h4>Threat Library Endpoints</h4>
         <table class="info-table">
-          <tr>
-            <th>Endpoint</th>
-            <th>Method</th>
-            <th>Description</th>
-          </tr>
-          <tr>
-            <td><code>/threats/library</code></td>
-            <td>GET</td>
-            <td>Get paginated threat library (PyTM)</td>
-          </tr>
-          <tr>
-            <td><code>/threats/element-types</code></td>
-            <td>GET</td>
-            <td>List available element types for filtering</td>
-          </tr>
+          <thead>
+            <tr>
+              <th>Endpoint</th>
+              <th>Method</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>/threats/library</code></td>
+              <td>GET</td>
+              <td>Get paginated threat library (PyTM)</td>
+            </tr>
+            <tr>
+              <td><code>/threats/element-types</code></td>
+              <td>GET</td>
+              <td>List available element types for filtering</td>
+            </tr>
+          </tbody>
         </table>
 
         <h4>Report Endpoints</h4>
         <table class="info-table">
-          <tr>
-            <th>Endpoint</th>
-            <th>Method</th>
-            <th>Description</th>
-          </tr>
-          <tr>
-            <td><code>/report/threat-model</code></td>
-            <td>POST</td>
-            <td>Generate threat model report (Markdown/HTML)</td>
-          </tr>
+          <thead>
+            <tr>
+              <th>Endpoint</th>
+              <th>Method</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>/report/threat-model</code></td>
+              <td>POST</td>
+              <td>Generate threat model report (Markdown/HTML)</td>
+            </tr>
+          </tbody>
         </table>
 
         <h4>Validation Endpoints</h4>
         <table class="info-table">
-          <tr>
-            <th>Endpoint</th>
-            <th>Method</th>
-            <th>Description</th>
-          </tr>
-          <tr>
-            <td><code>/validate/attack-tree</code></td>
-            <td>POST</td>
-            <td>Validate attack tree structure</td>
-          </tr>
-          <tr>
-            <td><code>/validate/attack-graph</code></td>
-            <td>POST</td>
-            <td>Validate attack graph structure</td>
-          </tr>
-          <tr>
-            <td><code>/validate/privilege-gradient</code></td>
-            <td>POST</td>
-            <td>Validate privilege gradient config structure</td>
-          </tr>
-          <tr>
-            <td><code>/validate/component-diagram</code></td>
-            <td>POST</td>
-            <td>Validate component diagram config structure</td>
-          </tr>
-          <tr>
-            <td><code>/validate/dependency-graph</code></td>
-            <td>POST</td>
-            <td>Validate dependency graph config structure</td>
-          </tr>
+          <thead>
+            <tr>
+              <th>Endpoint</th>
+              <th>Method</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>/validate/attack-tree</code></td>
+              <td>POST</td>
+              <td>Validate attack tree structure</td>
+            </tr>
+            <tr>
+              <td><code>/validate/attack-graph</code></td>
+              <td>POST</td>
+              <td>Validate attack graph structure</td>
+            </tr>
+            <tr>
+              <td><code>/validate/privilege-gradient</code></td>
+              <td>POST</td>
+              <td>Validate privilege gradient config structure</td>
+            </tr>
+            <tr>
+              <td><code>/validate/component-diagram</code></td>
+              <td>POST</td>
+              <td>Validate component diagram config structure</td>
+            </tr>
+            <tr>
+              <td><code>/validate/dependency-graph</code></td>
+              <td>POST</td>
+              <td>Validate dependency graph config structure</td>
+            </tr>
+          </tbody>
         </table>
 
         <h4>Job/Progress Endpoints</h4>
         <table class="info-table">
-          <tr>
-            <th>Endpoint</th>
-            <th>Method</th>
-            <th>Description</th>
-          </tr>
-          <tr>
-            <td><code>/jobs/start-demo</code></td>
-            <td>POST</td>
-            <td>Start a demo background job</td>
-          </tr>
-          <tr>
-            <td><code>/progress/{job_id}</code></td>
-            <td>GET</td>
-            <td>Get progress status for a background job</td>
-          </tr>
+          <thead>
+            <tr>
+              <th>Endpoint</th>
+              <th>Method</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>/jobs/start-demo</code></td>
+              <td>POST</td>
+              <td>Start a demo background job</td>
+            </tr>
+            <tr>
+              <td><code>/progress/{job_id}</code></td>
+              <td>GET</td>
+              <td>Get progress status for a background job</td>
+            </tr>
+          </tbody>
         </table>
 
         <h4>Utility Endpoints</h4>
         <table class="info-table">
-          <tr>
-            <th>Endpoint</th>
-            <th>Method</th>
-            <th>Description</th>
-          </tr>
-          <tr>
-            <td><code>/health</code></td>
-            <td>GET</td>
-            <td>Health check and version info</td>
-          </tr>
-          <tr>
-            <td><code>/styles</code></td>
-            <td>GET</td>
-            <td>Get available style presets</td>
-          </tr>
-          <tr>
-            <td><code>/formats</code></td>
-            <td>GET</td>
-            <td>Get supported output formats</td>
-          </tr>
-          <tr>
-            <td><code>/engines</code></td>
-            <td>GET</td>
-            <td>Get available threat modeling engines</td>
-          </tr>
-          <tr>
-            <td><code>/convert</code></td>
-            <td>POST</td>
-            <td>Convert between TOML/JSON/YAML</td>
-          </tr>
+          <thead>
+            <tr>
+              <th>Endpoint</th>
+              <th>Method</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>/health</code></td>
+              <td>GET</td>
+              <td>Health check and version info</td>
+            </tr>
+            <tr>
+              <td><code>/styles</code></td>
+              <td>GET</td>
+              <td>Get available style presets</td>
+            </tr>
+            <tr>
+              <td><code>/formats</code></td>
+              <td>GET</td>
+              <td>Get supported output formats</td>
+            </tr>
+            <tr>
+              <td><code>/engines</code></td>
+              <td>GET</td>
+              <td>Get available threat modeling engines</td>
+            </tr>
+            <tr>
+              <td><code>/convert</code></td>
+              <td>POST</td>
+              <td>Convert between TOML/JSON/YAML</td>
+            </tr>
+          </tbody>
         </table>
 
         <p>
@@ -1881,26 +2021,30 @@ label = "Auth Decisions"</code></pre>
         <h4>CVSS Display Settings</h4>
         <p>Control how CVSS scores appear in visualizations:</p>
         <table class="info-table">
-          <tr>
-            <th>Toggle</th>
-            <th>Description</th>
-          </tr>
-          <tr>
-            <td><strong>Global Toggle</strong></td>
-            <td>Master on/off switch for all CVSS display. When disabled, CVSS is hidden everywhere.</td>
-          </tr>
-          <tr>
-            <td><strong>Attack Trees</strong></td>
-            <td>Show CVSS scores and severity-based coloring on attack tree nodes</td>
-          </tr>
-          <tr>
-            <td><strong>Attack Graphs</strong></td>
-            <td>Show CVSS scores and coloring on vulnerability nodes in attack graphs</td>
-          </tr>
-          <tr>
-            <td><strong>Threat Models</strong></td>
-            <td>Include CVSS scores and statistics in STRIDE analysis reports</td>
-          </tr>
+          <thead>
+            <tr>
+              <th>Toggle</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Global Toggle</strong></td>
+              <td>Master on/off switch for all CVSS display. When disabled, CVSS is hidden everywhere.</td>
+            </tr>
+            <tr>
+              <td><strong>Attack Trees</strong></td>
+              <td>Show CVSS scores and severity-based coloring on attack tree nodes</td>
+            </tr>
+            <tr>
+              <td><strong>Attack Graphs</strong></td>
+              <td>Show CVSS scores and coloring on vulnerability nodes in attack graphs</td>
+            </tr>
+            <tr>
+              <td><strong>Threat Models</strong></td>
+              <td>Include CVSS scores and statistics in STRIDE analysis reports</td>
+            </tr>
+          </tbody>
         </table>
 
         <h4>Quick Actions</h4>

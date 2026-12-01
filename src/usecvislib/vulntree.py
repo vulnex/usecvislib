@@ -391,6 +391,48 @@ class VulnDependencyTree(VisualizationBase):
         utils.ortho_edge_xlabels(self.dot)
         utils.render_graph(self.dot, outputfile)
 
+    def _model_extras(self) -> list[tuple[Any, dict, frozenset]]:
+        known = frozenset({"version", "direct", "license"})
+        return [(i, e, known) for i, e in utils.section_items(self.inputdata.get("dependencies", {}))]
+
+    def _node_ids(self) -> list[tuple[Any, str]]:
+        return [(dep_id, "package") for dep_id in self.dependencies]
+
+    def _enrich_model(self, model: Any) -> None:
+        fixes: dict[str, list[str]] = {}
+        for fix in self.remediation():
+            fixes.setdefault(fix["dependency"], []).append(f"{fix['cve']}: upgrade to {fix['fixed_version']}")
+        subtree = self._subtree_min_rank()
+        impact: dict[str, list[str]] = {"exploited": [], "critical_path": []}
+        for dep_id, dep in self.dependencies.items():
+            node = model.node(dep_id)
+            if node is None:
+                continue
+            node.add_field("Package", dep.name)
+            node.add_field("Version", dep.version)
+            node.add_field("Direct", dep.direct)
+            node.add_field("License", dep.license)
+            node.add_list(
+                "Vulnerabilities",
+                [
+                    ", ".join(
+                        [f"{v.id} (CVSS {v.cvss:.1f}", v.severity.value]
+                        + (["exploited"] if v.exploited else [])
+                        + ([f"fixed in {v.fixed_version}"] if v.fixed_version else [])
+                        + ([v.cwe] if v.cwe else [])
+                    )
+                    + ")"
+                    for v in dep.vulnerabilities
+                ],
+            )
+            node.add_list("Remediation", fixes.get(dep_id))
+            if any(v.exploited for v in dep.vulnerabilities):
+                impact["exploited"].append(node.id)
+            # Same rule as the critical_path mode: a high+ vulnerability in its subtree
+            if subtree.get(dep_id, 99) <= _SEVERITY_RANK[VulnSeverity.HIGH]:
+                impact["critical_path"].append(node.id)
+        model.views["impact"] = impact
+
     def _validate_impl(self) -> list[str]:
         errors = list(self.warnings)
         if not self.dependencies:

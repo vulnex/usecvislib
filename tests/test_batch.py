@@ -18,16 +18,16 @@ import sys
 import tempfile
 from pathlib import Path
 from unittest.mock import patch
+
 import pytest
 
 # Add src to path for testing
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from usecvislib.batch import BatchProcessor, BatchResult, process_batch
 
-
 # Sample valid attack graph TOML content
-VALID_ATTACK_GRAPH = '''
+VALID_ATTACK_GRAPH = """
 [graph]
 name = "Test Attack Graph"
 
@@ -44,7 +44,7 @@ zone = "internal"
 [[network_edges]]
 from = "attacker"
 to = "target"
-'''
+"""
 
 
 class TestBatchResult:
@@ -86,7 +86,7 @@ class TestBatchResult:
         assert result.total == 3
         assert result.success_count == 2
         assert result.failure_count == 1
-        assert result.success_rate == pytest.approx(2/3)
+        assert result.success_rate == pytest.approx(2 / 3)
 
     def test_summary(self):
         """Test summary generation."""
@@ -141,9 +141,8 @@ class TestBatchProcessor:
 
     def test_init_invalid_module(self):
         """Test initialization with invalid module type."""
-        with tempfile.TemporaryDirectory() as tmpdir:
-            with pytest.raises(ValueError, match="Unknown module type"):
-                BatchProcessor("invalid_type", tmpdir)
+        with tempfile.TemporaryDirectory() as tmpdir, pytest.raises(ValueError, match="Unknown module type"):
+            BatchProcessor("invalid_type", tmpdir)
 
     def test_init_creates_output_dir(self):
         """Test that init creates output directory."""
@@ -165,7 +164,7 @@ class TestBatchProcessor:
             processor = BatchProcessor("attack_graph", tmpdir)
             result = processor.process_files(["/nonexistent/file.toml"])
             assert result.failure_count == 1
-            assert "file.toml" in list(result.failures.keys())[0]
+            assert "file.toml" in next(iter(result.failures.keys()))
 
     def test_process_directory_nonexistent(self):
         """Test processing nonexistent directory."""
@@ -183,10 +182,7 @@ class TestBatchProcessor:
 
         with tempfile.TemporaryDirectory() as tmpdir:
             processor = BatchProcessor("attack_graph", tmpdir)
-            processor.process_files(
-                ["/nonexistent/file.toml"],
-                on_progress=on_progress
-            )
+            processor.process_files(["/nonexistent/file.toml"], on_progress=on_progress)
 
             assert len(progress_calls) == 1
             assert progress_calls[0][1] is False  # Failed
@@ -204,12 +200,8 @@ class TestBatchProcessor:
         with tempfile.TemporaryDirectory() as tmpdir:
             processor = BatchProcessor("attack_graph", tmpdir)
             result = BatchResult()
-            result.successes["file1.toml"] = {
-                "stats": {"total_hosts": 5, "network_edges": 3}
-            }
-            result.successes["file2.toml"] = {
-                "stats": {"total_hosts": 3, "network_edges": 2}
-            }
+            result.successes["file1.toml"] = {"stats": {"total_hosts": 5, "network_edges": 3}}
+            result.successes["file2.toml"] = {"stats": {"total_hosts": 3, "network_edges": 2}}
 
             stats = processor.aggregate_stats(result)
             assert stats["file_count"] == 2
@@ -221,14 +213,26 @@ class TestBatchProcessor:
         with tempfile.TemporaryDirectory() as tmpdir:
             processor = BatchProcessor("attack_graph", tmpdir)
             result = BatchResult()
-            result.successes["a.toml"] = {"stats": {
-                "total_hosts": 2, "network_edges": 1, "total_nodes": 6, "total_edges": 4,
-                "total_vulnerabilities": 3, "average_cvss": 8.0,
-            }}
-            result.successes["b.toml"] = {"stats": {
-                "total_hosts": 1, "network_edges": 0, "total_nodes": 1, "total_edges": 0,
-                "total_vulnerabilities": 0, "average_cvss": 0,
-            }}
+            result.successes["a.toml"] = {
+                "stats": {
+                    "total_hosts": 2,
+                    "network_edges": 1,
+                    "total_nodes": 6,
+                    "total_edges": 4,
+                    "total_vulnerabilities": 3,
+                    "average_cvss": 8.0,
+                }
+            }
+            result.successes["b.toml"] = {
+                "stats": {
+                    "total_hosts": 1,
+                    "network_edges": 0,
+                    "total_nodes": 1,
+                    "total_edges": 0,
+                    "total_vulnerabilities": 0,
+                    "average_cvss": 0,
+                }
+            }
 
             stats = processor.aggregate_stats(result)
             assert stats["total_nodes"] == 7
@@ -269,17 +273,23 @@ class TestBatchOutputs:
             data = Path(tmpdir) / "blob.bin"
             data.write_bytes(bytes(range(256)) * 16)
             result = process_batch(
-                "binary", [str(data)], str(Path(tmpdir) / "out"), format="png",
-                render_engine="svg", validate=False,
+                "binary",
+                [str(data)],
+                str(Path(tmpdir) / "out"),
+                format="png",
+                render_engine="svg",
+                validate=False,
             )
             assert result.failure_count == 0, result.failures
 
     def test_process_batch_forwards_render_engine(self):
-        with tempfile.TemporaryDirectory() as tmpdir:
-            with patch.object(BatchProcessor, "process_files", return_value=BatchResult()):
-                with patch.object(BatchProcessor, "__init__", return_value=None) as init:
-                    process_batch("attack_tree", [], tmpdir, render_engine="svg")
-            assert init.call_args.kwargs["render_engine"] == "svg"
+        with (
+            tempfile.TemporaryDirectory() as tmpdir,
+            patch.object(BatchProcessor, "process_files", return_value=BatchResult()),
+            patch.object(BatchProcessor, "__init__", return_value=None) as init,
+        ):
+            process_batch("attack_tree", [], tmpdir, render_engine="svg")
+        assert init.call_args.kwargs["render_engine"] == "svg"
 
 
 class TestProcessBatchFunction:
@@ -288,11 +298,7 @@ class TestProcessBatchFunction:
     def test_process_batch_creates_processor(self):
         """Test that process_batch creates a processor and runs."""
         with tempfile.TemporaryDirectory() as tmpdir:
-            result = process_batch(
-                "attack_graph",
-                [],
-                tmpdir
-            )
+            result = process_batch("attack_graph", [], tmpdir)
             assert isinstance(result, BatchResult)
             assert result.total == 0
 

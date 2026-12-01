@@ -44,7 +44,15 @@ import networkx as nx
 from graphviz import Digraph
 
 from . import utils
-from .attackgraph_view import DiffMarks, RenderView, build_view, group_stats, merged_label, summary_label_lines
+from .attackgraph_view import (
+    SUMMARY_PREFIX,
+    DiffMarks,
+    RenderView,
+    build_view,
+    group_stats,
+    merged_label,
+    summary_label_lines,
+)
 from .base import VisualizationBase
 from .constants import cvss_to_color, cvss_to_severity_label, cvss_to_text_color, validate_cvss_score
 from .cvss_unified import get_cvss_score_unified as get_cvss_score
@@ -842,6 +850,120 @@ class AttackGraphs(DriftStylingMixin, VisualizationBase):
             self.logger.error(f"Failed to render graph to {outputfile}: {e}")
             raise AttackGraphError(f"Failed to render graph: {e}") from e
 
+    def _model_extras(self) -> list[tuple[Any, dict, frozenset]]:
+        known = frozenset(
+            {"zone", "ip", "os", "group", "cve", "cvss", "cvss_vector", "host", "affected_host", "level", "port",
+             "protocol", "precondition", "postcondition", "vulnerability", "source", "source_count", "inferred",
+             "confidence"}
+        )  # fmt: skip
+        sections = ("hosts", "vulnerabilities", "privileges", "services", "exploits")
+        return [(i, e, known) for s in sections for i, e in utils.section_items(self.inputdata.get(s, {}))]
+
+    def _node_ids(self) -> list[tuple[Any, str]]:
+        sections = (("hosts", "host"), ("vulnerabilities", "vulnerability"), ("privileges", "privilege"),
+                    ("services", "service"), ("exploits", "exploit"))  # fmt: skip
+        return [(i, kind) for section, kind in sections for i in utils.section_ids(self.inputdata.get(section, {}))]
+
+    def _enrich_model(self, model: Any) -> None:
+        view = self.render_view()  # drift / grouping data, as drawn
+        data = view.data
+        fields = {
+            "hosts": (("IP", "ip"), ("OS", "os"), ("Zone", "zone")),
+            "vulnerabilities": (("CVE", "cve"), ("CVSS vector", "cvss_vector"), ("Host", "host"), ("Host", "affected_host")),
+            "privileges": (("Level", "level"), ("Host", "host")),
+            "services": (("Port", "port"), ("Protocol", "protocol"), ("Host", "host")),
+            "exploits": (("Vulnerability", "vulnerability"),),
+        }  # fmt: skip
+        for section, keys in fields.items():
+            for element_id, element in utils.section_items(data.get(section, {})):
+                node = model.node(element_id)
+                if node is None:
+                    continue
+                node.set_description(element.get("description"))
+                if section == "hosts":
+                    model.set_facet(node, "zone", element.get("zone"))
+                if section == "vulnerabilities":
+                    score, _ = get_cvss_score(element.get("cvss"), element.get("cvss_vector"))
+                    node.add_field("CVSS", f"{score:.1f}" if score is not None else None)
+                for label, key in keys:
+                    node.add_field(label, element.get(key))
+                if section == "exploits":
+                    for label, key in (("Preconditions", "precondition"), ("Postconditions", "postcondition")):
+                        node.add_list(label, element.get(f"{key}s") or ([element[key]] if element.get(key) else []))
+                count, names = utils.element_sources(element)
+                node.add_field("Sources", ", ".join(names) or (count if count else None))
+                inferred, confidence = utils.inferred_state(element)
+                node.add_field("Confidence", confidence if inferred else None)
+                mark = view.node_mark(element_id)
+                if mark is not None:
+                    node.add_list("Changed fields", mark.changed)
+                    if mark.group:
+                        model.assign(node, mark.group)
+
+        # Collapsed groups: one summary node standing for its members
+        for info in view.groups.values():
+            node = model.node(SUMMARY_PREFIX + info.id) if info.collapsed else None
+            if node is not None:
+                node.add_list("Members", [self._get_node_label(m) for m in info.members])
+
+        for _, edge in utils.section_items(data.get("network_edges", {})):
+            if edge.get("label"):
+                for drawn in model.edges_between(edge.get("from"), edge.get("to")):
+                    drawn.label = drawn.label or str(edge["label"])
+
+        # Overlay views: ids and numbers only (kept in details="minimal")
+        def drawn_ids(ids: list[str]) -> Optional[list[str]]:
+            nodes = [model.node(i) for i in ids]
+            return [n.id for n in nodes] if all(nodes) else None  # type: ignore[union-attr]
+
+        self._build_adjacency()
+        sources = [s["id"] for s in self.find_attack_surfaces()]
+        targets = list(utils.section_ids(self.inputdata.get("privileges", {}))) or [
+            n for n, out in self._adjacency.items() if not out and self._reverse_adjacency.get(n)
+        ]
+        attack_paths = []
+        for source, target in itertools.product(sources, targets):
+            if len(attack_paths) >= 25:
+                break
+            if source == target:
+                continue
+            paths = [p for p in (drawn_ids(p) for p in self.find_attack_paths(source, target)) if p]
+            if paths:
+                attack_paths.append({"source": paths[0][0], "target": paths[0][-1], "paths": paths})
+        if attack_paths:
+            model.views["attack_paths"] = attack_paths
+        critical = [
+            {"id": model.node(c["id"]).id, "score": float(c["criticality_score"])}  # type: ignore[union-attr]
+            for c in self.analyze_critical_nodes()
+            if model.node(c["id"]) is not None
+        ]
+        if critical:
+            model.views["critical"] = critical
+        # Links the path search follows but the picture does not draw (a
+        # privilege on a host lets the attacker act from it): reachability
+        # in the browser follows them too
+        drawn_pairs = {(e.source, e.target) for e in model.edges}
+        implied = []
+        for source in self._adjacency:
+            for target in sorted(self._adjacency[source]):
+                a, b = model.node(source), model.node(target)
+                if a is not None and b is not None and a.id != b.id and (a.id, b.id) not in drawn_pairs:
+                    implied.append([a.id, b.id])
+        if implied:
+            model.views["implied"] = implied
+        # What-if: an exploit needs its vulnerability (patching one removes the
+        # other); the attack surfaces are the entry points
+        requires = {}
+        for exploit_id, exploit in utils.section_items(data.get("exploits", {})):
+            node, vuln = model.node(exploit_id), model.node(exploit.get("vulnerability"))
+            if node is not None and vuln is not None:
+                requires[node.id] = [vuln.id]
+        if requires:
+            model.views["requires"] = requires
+        entries = [n.id for n in (model.node(s) for s in sources) if n is not None]
+        if entries:
+            model.views["entries"] = entries
+
     def _validate_impl(self) -> list[str]:
         """Validate the attack graph structure.
 
@@ -1059,8 +1181,9 @@ class AttackGraphs(DriftStylingMixin, VisualizationBase):
                 paths.append(path.copy())
                 continue
 
-            # Explore neighbors in reverse order (so first neighbor is processed first)
-            neighbors = list(self._adjacency.get(current, set()))
+            # Explore neighbors in reverse order (so first neighbor is processed first);
+            # sorted, so the paths found do not depend on the process's hash seed
+            neighbors = sorted(self._adjacency.get(current, set()))
             for neighbor in reversed(neighbors):
                 if neighbor not in visited:
                     new_visited = visited | {neighbor}
@@ -1109,7 +1232,7 @@ class AttackGraphs(DriftStylingMixin, VisualizationBase):
                 yield path
                 continue
 
-            for neighbor in self._adjacency.get(current, set()):
+            for neighbor in sorted(self._adjacency.get(current, set())):
                 if neighbor not in visited:
                     stack.append((neighbor, [*path, neighbor], visited | {neighbor}))
 
@@ -1145,7 +1268,7 @@ class AttackGraphs(DriftStylingMixin, VisualizationBase):
         while queue:
             current = queue.popleft()
 
-            for neighbor in self._adjacency.get(current, set()):
+            for neighbor in sorted(self._adjacency.get(current, set())):
                 if neighbor not in visited:
                     visited.add(neighbor)
                     parent[neighbor] = current
@@ -1218,7 +1341,7 @@ class AttackGraphs(DriftStylingMixin, VisualizationBase):
                     node = parent[node]
                 return list(reversed(path)), dist
 
-            for neighbor in self._adjacency.get(current, set()):
+            for neighbor in sorted(self._adjacency.get(current, set())):
                 if neighbor not in visited:
                     weight = weight_func(neighbor)
                     new_dist = dist + weight

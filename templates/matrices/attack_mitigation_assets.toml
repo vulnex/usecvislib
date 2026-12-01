@@ -1,0 +1,68 @@
+#
+# VULNEX -Universal Security Visualization Library-
+#
+# Matrix template: MITRE ATT&CK mitigations by asset, cells shown as letters
+# (cell_text = "letter") to keep a wide grid compact. The legend spells the
+# states out.
+#
+
+[matrix]
+name = "ATT&CK mitigations by asset"
+row_header = "asset"
+cell_text = "letter"
+default_state = "none"
+columns = ["M1032", "M1026", "M1038", "M1042", "M1050", "M1030", "M1017", "M1051"]
+
+[matrix.column_labels]
+M1032 = "M1032 Multi-factor Authentication"
+M1026 = "M1026 Privileged Account Management"
+M1038 = "M1038 Execution Prevention"
+M1042 = "M1042 Disable or Remove Feature"
+M1050 = "M1050 Exploit Protection"
+M1030 = "M1030 Network Segmentation"
+M1017 = "M1017 User Training"
+M1051 = "M1051 Update Software"
+
+[states.enforced]
+label = "Enforced"
+color = "#15803d"
+
+[states.audit]
+label = "Audit only"
+color = "#0e7490"
+
+[states.none]
+label = "Not deployed"
+color = "#b91c1c"
+
+[[rows]]
+id = "dc"
+label = "Domain controllers"
+[rows.cells]
+M1032 = "enforced"
+M1026 = "enforced"
+M1038 = "audit"
+M1042 = "enforced"
+M1030 = "enforced"
+M1051 = "enforced"
+
+[[rows]]
+id = "ws"
+label = "Workstations"
+[rows.cells]
+M1032 = "enforced"
+M1026 = "audit"
+M1038 = "enforced"
+M1050 = "enforced"
+M1017 = "enforced"
+M1051 = "audit"
+
+[[rows]]
+id = "web"
+label = "Public web servers"
+[rows.cells]
+M1038 = "audit"
+M1042 = "enforced"
+M1050 = "audit"
+M1030 = "enforced"
+M1051 = "enforced"

@@ -93,7 +93,9 @@ class TestModel:
         assert ev.color == SEVERITY_COLORS["info"]
 
     def test_phase_dataclass(self):
-        ph = TimelinePhase("Detection", parse_timestamp("2026-01-01T00:00:00Z"), parse_timestamp("2026-01-01T01:00:00Z"))
+        ph = TimelinePhase(
+            "Detection", parse_timestamp("2026-01-01T00:00:00Z"), parse_timestamp("2026-01-01T01:00:00Z")
+        )
         assert ph.name == "Detection"
 
 
@@ -128,7 +130,9 @@ class TestLoad:
 
     def test_unknown_severity_falls_back(self, tmp_path):
         src = tmp_path / "t.tml"
-        src.write_text('[incident]\nname="x"\n[[events]]\nid="E1"\ntimestamp="2026-01-01T00:00:00Z"\ntitle="t"\nseverity="spicy"\n')
+        src.write_text(
+            '[incident]\nname="x"\n[[events]]\nid="E1"\ntimestamp="2026-01-01T00:00:00Z"\ntitle="t"\nseverity="spicy"\n'
+        )
         tl = IncidentTimeline(str(src), "unused")
         tl.load()
         assert tl.events[0].severity == "info"

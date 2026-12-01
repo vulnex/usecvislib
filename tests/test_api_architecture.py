@@ -18,63 +18,62 @@ import json
 import os
 import sys
 
-import pytest
-
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'api'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "api"))
 os.environ["USECVISLIB_AUTH_ENABLED"] = "false"
 
 from fastapi.testclient import TestClient
+
 from api.main import app
 
 client = TestClient(app)
 
-VALID_COMPONENT_DIAGRAM = json.dumps({
-    "title": "Test Architecture",
-    "layers": [
-        {
-            "name": "Frontend",
-            "order": 1,
-            "components": [
-                {"id": "ui", "name": "Web UI", "type": "frontend", "tech": "Vue"}
-            ]
-        },
-        {
-            "name": "Backend",
-            "order": 2,
-            "components": [
-                {"id": "api", "name": "API Server", "type": "service", "tech": "FastAPI"},
-                {"id": "worker", "name": "Worker", "type": "service", "tech": "Celery"}
-            ]
-        },
-        {
-            "name": "Data",
-            "order": 3,
-            "components": [
-                {"id": "db", "name": "Database", "type": "database", "tech": "PostgreSQL"}
-            ]
-        }
-    ],
-    "connections": [
-        {"source": "ui", "target": "api", "label": "REST"},
-        {"source": "api", "target": "db", "label": "SQL"},
-        {"source": "api", "target": "worker", "label": "Tasks"}
-    ]
-})
+VALID_COMPONENT_DIAGRAM = json.dumps(
+    {
+        "title": "Test Architecture",
+        "layers": [
+            {
+                "name": "Frontend",
+                "order": 1,
+                "components": [{"id": "ui", "name": "Web UI", "type": "frontend", "tech": "Vue"}],
+            },
+            {
+                "name": "Backend",
+                "order": 2,
+                "components": [
+                    {"id": "api", "name": "API Server", "type": "service", "tech": "FastAPI"},
+                    {"id": "worker", "name": "Worker", "type": "service", "tech": "Celery"},
+                ],
+            },
+            {
+                "name": "Data",
+                "order": 3,
+                "components": [{"id": "db", "name": "Database", "type": "database", "tech": "PostgreSQL"}],
+            },
+        ],
+        "connections": [
+            {"source": "ui", "target": "api", "label": "REST"},
+            {"source": "api", "target": "db", "label": "SQL"},
+            {"source": "api", "target": "worker", "label": "Tasks"},
+        ],
+    }
+)
 
-VALID_DEPENDENCY_GRAPH = json.dumps({
-    "title": "Test Dependencies",
-    "modules": [
-        {"id": "main", "name": "app.main", "group": "app", "sloc": 100},
-        {"id": "utils", "name": "app.utils", "group": "app", "sloc": 50},
-        {"id": "models", "name": "app.models", "group": "app", "sloc": 200},
-        {"id": "numpy", "name": "numpy", "group": "external"}
-    ],
-    "dependencies": [
-        {"source": "main", "target": "utils"},
-        {"source": "main", "target": "models"},
-        {"source": "models", "target": "numpy"}
-    ]
-})
+VALID_DEPENDENCY_GRAPH = json.dumps(
+    {
+        "title": "Test Dependencies",
+        "modules": [
+            {"id": "main", "name": "app.main", "group": "app", "sloc": 100},
+            {"id": "utils", "name": "app.utils", "group": "app", "sloc": 50},
+            {"id": "models", "name": "app.models", "group": "app", "sloc": 200},
+            {"id": "numpy", "name": "numpy", "group": "external"},
+        ],
+        "dependencies": [
+            {"source": "main", "target": "utils"},
+            {"source": "main", "target": "models"},
+            {"source": "models", "target": "numpy"},
+        ],
+    }
+)
 
 INVALID_JSON = "{{{not valid json"
 
@@ -87,8 +86,8 @@ def _upload(content, filename="config.json"):
 # Component Diagram - Visualize
 # =============================================================================
 
-class TestVisualizeComponentDiagram:
 
+class TestVisualizeComponentDiagram:
     def test_visualize_returns_image(self):
         response = client.post(
             "/visualize/component-diagram?format=png",
@@ -116,8 +115,8 @@ class TestVisualizeComponentDiagram:
 # Component Diagram - Analyze
 # =============================================================================
 
-class TestAnalyzeComponentDiagram:
 
+class TestAnalyzeComponentDiagram:
     def test_analyze_returns_stats(self):
         response = client.post(
             "/analyze/component-diagram",
@@ -143,8 +142,8 @@ class TestAnalyzeComponentDiagram:
 # Component Diagram - Validate
 # =============================================================================
 
-class TestValidateComponentDiagram:
 
+class TestValidateComponentDiagram:
     def test_validate_valid(self):
         response = client.post(
             "/validate/component-diagram",
@@ -166,8 +165,8 @@ class TestValidateComponentDiagram:
 # Dependency Graph - Visualize
 # =============================================================================
 
-class TestVisualizeDependencyGraph:
 
+class TestVisualizeDependencyGraph:
     def test_visualize_returns_image(self):
         response = client.post(
             "/visualize/dependency-graph?format=png",
@@ -195,8 +194,8 @@ class TestVisualizeDependencyGraph:
 # Dependency Graph - Analyze
 # =============================================================================
 
-class TestAnalyzeDependencyGraph:
 
+class TestAnalyzeDependencyGraph:
     def test_analyze_returns_stats(self):
         response = client.post(
             "/analyze/dependency-graph",
@@ -220,8 +219,8 @@ class TestAnalyzeDependencyGraph:
 # Dependency Graph - Validate
 # =============================================================================
 
-class TestValidateDependencyGraph:
 
+class TestValidateDependencyGraph:
     def test_validate_valid(self):
         response = client.post(
             "/validate/dependency-graph",

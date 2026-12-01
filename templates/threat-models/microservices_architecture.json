@@ -273,36 +273,42 @@
   },
   "threats": {
     "jwt_forgery": {
+      "category": "Spoofing",
       "element": "auth_service",
       "threat": "JWT token forgery due to weak signing key",
       "mitigation": "Use strong RS256 keys, implement key rotation",
       "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N"
     },
     "sqli_user_db": {
+      "category": "Tampering",
       "element": "user_db",
       "threat": "SQL injection in user search queries",
       "mitigation": "Use parameterized queries, input validation",
       "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N"
     },
     "redis_unauth": {
+      "category": "Information Disclosure",
       "element": "redis_cache",
       "threat": "Unencrypted Redis allowing session hijacking",
       "mitigation": "Enable Redis AUTH, use TLS for connections",
       "cvss": 8.1
     },
     "api_ddos": {
+      "category": "Denial of Service",
       "element": "api_gateway",
       "threat": "DDoS attack on API gateway",
       "mitigation": "Implement rate limiting, WAF, CDN protection",
       "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
     },
     "payment_data_leak": {
+      "category": "Information Disclosure",
       "element": "payment_service",
       "threat": "Payment card data exposure in logs",
       "mitigation": "Implement PCI-DSS compliant logging, mask sensitive data",
       "cvss": 9.1
     },
     "third_party_mitm": {
+      "category": "Tampering",
       "element": "third_party_api",
       "threat": "Man-in-the-middle attack on payment processor",
       "mitigation": "Certificate pinning, verify TLS certificates",

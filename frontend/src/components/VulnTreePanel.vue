@@ -122,13 +122,17 @@
           <h3>Generated Visualization</h3>
           <button class="btn btn-small" @click="downloadImage">Download</button>
         </div>
-        <div v-if="format === 'pdf'" class="pdf-notice">
+        <!-- SVG engine: interactive preview, whatever the download format -->
+        <InteractiveSvg v-if="svgText" :svg-text="svgText" :model="svgModel" :export-html="svgExport" />
+        <div v-else-if="format === 'pdf'" class="pdf-notice">
           <div class="pdf-icon">&#x1F4C4;</div>
           <p>PDF generated successfully</p>
           <p class="pdf-hint">Click "Download" to save the PDF file</p>
         </div>
-        <InteractiveSvg v-else-if="svgText" :svg-text="svgText" />
         <ZoomableImage v-else :src="imageUrl" alt="Vulnerability Dependency Tree" />
+        <p v-if="renderEngine !== 'svg' && imageUrl && format !== 'pdf'" class="interactive-hint">
+          Tip: choose Engine <strong>SVG (modern)</strong> for an interactive view (details on click, search, filters, export).
+        </p>
       </div>
 
       <div v-if="stats" class="stats-section">
@@ -206,7 +210,8 @@
 </template>
 
 <script setup>
-import { ref, inject, watch, computed } from 'vue'
+import { ref, watch, computed } from 'vue'
+import { useVisualization } from '../composables/useVisualization.js'
 import ConfigEditor from './ConfigEditor.vue'
 import InteractiveSvg from './InteractiveSvg.vue'
 import ZoomableImage from './ZoomableImage.vue'
@@ -215,40 +220,32 @@ import {
   visualizeVulnTreeFromContent,
   analyzeVulnTreeFromContent,
   validateVulnTreeFromContent,
-  createImageUrl,
-  getTimestamp,
-  downloadBlob,
-  downloadTextFile
 } from '../services/api.js'
-import { validateTemplateType, TemplateType } from '../utils/template-detector.js'
+import { TemplateType } from '../utils/template-detector.js'
 
 const props = defineProps({
   styles: { type: Array, default: () => [] },
   formats: { type: Array, default: () => ['png'] }
 })
 
-const cleanTrigger = inject('cleanTrigger')
-watch(cleanTrigger, () => resetPanel())
-
-const editorContent = ref(null)
-const fileName = ref('')
-const fileFormat = ref('toml')
-const format = ref('png')
-const style = ref('vt_default')
 const mode = ref('tree')
-const renderEngine = ref('graphviz')
-const loading = ref(false)
-const error = ref(null)
-const imageUrl = ref(null)
-const imageBlob = ref(null)
-const svgText = ref(null)
-const stats = ref(null)
-const validation = ref(null)
-const isDragging = ref(false)
-const fileInput = ref(null)
-const configEditor = ref(null)
-const isConfigValid = ref(false)
-const templateMismatch = ref(null)
+
+const {
+  editorContent, fileName, fileFormat, format, style, renderEngine, loading, error, imageUrl,
+  imageBlob, svgText, svgModel, svgExport, stats, validation, isDragging, fileInput, configEditor,
+  isConfigValid, templateMismatch, canGenerate, handleFileSelect, handleDrop, changeFile,
+  handleValidationChange, handleFormatDetected, dismissMismatchWarning, clearResults, resetPanel,
+  run, generateVisualization, downloadImage, saveTemplate
+} = useVisualization({
+  route: 'vuln-tree',
+  fetchPicture: (p) => visualizeVulnTreeFromContent(p.content, p.format, p.style, p.fileFormat, mode.value, p.renderEngine),
+  interactiveParams: () => ({ mode: mode.value }),
+  templateType: TemplateType.VULN_TREE,
+  downloadName: 'vuln_tree',
+  onReset: () => {
+    mode.value = 'tree'
+  }
+})
 
 const VULNTREE_STYLES = ['vt_default', 'vt_dark', 'vt_security', 'vt_corporate', 'vt_minimal']
 const SVG_ENGINE_STYLES = ['sv_default', 'sv_dark', 'sv_security', 'sv_corporate', 'sv_minimal']
@@ -270,8 +267,6 @@ const availableStyles = computed(() => {
 watch(renderEngine, (engine) => {
   style.value = engine === 'svg' ? 'sv_default' : 'vt_default'
 })
-
-const canGenerate = computed(() => editorContent.value && editorContent.value.trim() && isConfigValid.value)
 
 const severityBreakdown = computed(() => {
   if (!stats.value || !stats.value.severity_distribution) return []
@@ -302,157 +297,18 @@ function formatStyleName(s) {
   return s.replace(/^(vt_|sv_)/, '').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
 }
 
-async function handleFileSelect(event) {
-  const files = event.target.files
-  if (files.length > 0) await loadFileContent(files[0])
-}
-
-async function handleDrop(event) {
-  isDragging.value = false
-  const files = event.dataTransfer.files
-  if (files.length > 0) await loadFileContent(files[0])
-}
-
-async function loadFileContent(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      editorContent.value = e.target.result
-      fileName.value = file.name
-      clearResults()
-      checkTemplateType(e.target.result)
-      resolve()
-    }
-    reader.onerror = () => {
-      error.value = 'Failed to read file'
-      reject(new Error('Failed to read file'))
-    }
-    reader.readAsText(file)
-  })
-}
-
-function checkTemplateType(content) {
-  const result = validateTemplateType(content, TemplateType.VULN_TREE)
-  if (!result.matches && result.detectedType !== TemplateType.UNKNOWN) {
-    templateMismatch.value = {
-      detectedTypeName: result.detectedTypeName,
-      suggestedPanel: result.suggestedPanel
-    }
-  } else {
-    templateMismatch.value = null
-  }
-}
-
-function changeFile() {
-  editorContent.value = null
-  fileName.value = ''
-  fileFormat.value = 'toml'
-  isConfigValid.value = false
-  templateMismatch.value = null
-  clearResults()
-  if (fileInput.value) fileInput.value.value = ''
-}
-
-function handleValidationChange({ errors }) {
-  isConfigValid.value = !errors.some((e) => e.severity === 'error')
-}
-
-function handleFormatDetected(detectedFormat) {
-  fileFormat.value = detectedFormat
-}
-
-function clearResults() {
-  error.value = null
-  imageUrl.value = null
-  imageBlob.value = null
-  svgText.value = null
-  stats.value = null
-  validation.value = null
-}
-
-function resetPanel() {
-  editorContent.value = null
-  fileName.value = ''
-  fileFormat.value = 'toml'
-  format.value = 'png'
-  style.value = 'vt_default'
-  mode.value = 'tree'
-  renderEngine.value = 'graphviz'
-  isConfigValid.value = false
-  templateMismatch.value = null
-  clearResults()
-}
-
-function dismissMismatchWarning() {
-  templateMismatch.value = null
-}
-
-async function generateVisualization() {
-  if (!editorContent.value) return
-  loading.value = true
-  error.value = null
-  stats.value = null
-  validation.value = null
-  try {
-    const blob = await visualizeVulnTreeFromContent(
-      editorContent.value,
-      format.value,
-      style.value,
-      fileFormat.value,
-      mode.value,
-      renderEngine.value
-    )
-    imageBlob.value = blob
-    imageUrl.value = createImageUrl(blob)
-    // SVG-engine SVG is inlined (sanitized) for hover/click interactivity;
-    // Graphviz SVG stays an <img> (its own zoom/pan path).
-    svgText.value = renderEngine.value === 'svg' && format.value === 'svg' ? await blob.text() : null
-  } catch (err) {
-    error.value = err.response?.data?.detail || err.message || 'Failed to generate visualization'
-  } finally {
-    loading.value = false
-  }
-}
-
 async function analyzeTree() {
-  if (!editorContent.value) return
-  loading.value = true
-  error.value = null
-  validation.value = null
-  try {
+  await run(async () => {
+    validation.value = null
     stats.value = await analyzeVulnTreeFromContent(editorContent.value, fileFormat.value)
-  } catch (err) {
-    error.value = err.response?.data?.detail || err.message || 'Failed to analyze vulnerability tree'
-  } finally {
-    loading.value = false
-  }
+  }, 'Failed to analyze vulnerability tree')
 }
 
 async function validateTree() {
-  if (!editorContent.value) return
-  loading.value = true
-  error.value = null
-  stats.value = null
-  try {
+  await run(async () => {
+    stats.value = null
     validation.value = await validateVulnTreeFromContent(editorContent.value, fileFormat.value)
-  } catch (err) {
-    error.value = err.response?.data?.detail || err.message || 'Failed to validate vulnerability tree'
-  } finally {
-    loading.value = false
-  }
-}
-
-function downloadImage() {
-  if (imageBlob.value) downloadBlob(imageBlob.value, `vuln_tree_${getTimestamp()}.${format.value}`)
-}
-
-function saveTemplate() {
-  if (!editorContent.value) return
-  const name = fileName.value || 'template.toml'
-  const lastDot = name.lastIndexOf('.')
-  const baseName = lastDot > 0 ? name.substring(0, lastDot) : name
-  const extension = lastDot > 0 ? name.substring(lastDot) : '.toml'
-  downloadTextFile(editorContent.value, `${baseName}_${getTimestamp()}${extension}`)
+  }, 'Failed to validate vulnerability tree')
 }
 </script>
 

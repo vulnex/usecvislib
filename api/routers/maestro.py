@@ -8,33 +8,34 @@
 #
 
 import logging
-import os
 from typing import Optional
 
-from fastapi import APIRouter, BackgroundTasks, File, HTTPException, Query, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 
 from usecvislib import MaestroThreatModel
 from usecvislib.maestro import MaestroError, MaestroLayer
+from usecvislib.svgengine.report import ReportOptions
 from usecvislib.utils import ConfigError, FileError
 
 from ..config import (
     RATE_LIMIT_ANALYZE,
     RATE_LIMIT_VISUALIZE,
-    REQUEST_TIMEOUT_VISUALIZE,
-    TEMP_DIR,
     limiter,
 )
 from ..helpers import (
     TempFiles,
-    file_response,
     handle_errors,
     in_worker,
-    run_sync_with_timeout,
+    interactive_upload,
+    report_params,
     save_upload_file,
     validate_config_file_extension,
+    visualize_response,
 )
 from ..schemas import (
+    DetailLevel,
+    InteractiveResponse,
     MaestroCatalogResponse,
     MaestroExportFormat,
     MaestroExportResponse,
@@ -90,6 +91,11 @@ async def visualize_maestro(
         default=RenderEngine.GRAPHVIZ,
         description="Rendering engine: graphviz (default) or svg (modern cards; MAESTRO 'graph' view only)",
     ),
+    report: Optional[ReportOptions] = Depends(report_params),
+    details: DetailLevel = Query(
+        default=DetailLevel.FULL,
+        description="format=html only: full, or minimal (labels, kinds, severity and structure, for sharing)",
+    ),
 ):
     """
     Generate a MAESTRO threat model visualization from an uploaded configuration file.
@@ -106,15 +112,10 @@ async def visualize_maestro(
     """
     temps = TempFiles()
     with handle_errors(temps, _CLIENT_ERRORS):
-        validate_config_file_extension(file.filename)
-        input_path = temps.add(save_upload_file(file))
-        output_base = temps.add_prefix(os.path.join(TEMP_DIR, f"output_{os.urandom(8).hex()}"))
-
-        styleid = style.value
         view_value = view.value
         if render_engine == RenderEngine.SVG:
             # The SVG engine renders only the agent-centric graph view; default
-            # to it so a plain svg request works, and map the default style.
+            # to it so a plain svg request works.
             if view == MaestroView.LAYERED:
                 view_value = MaestroView.GRAPH.value
             elif view == MaestroView.HEATMAP:
@@ -124,26 +125,19 @@ async def visualize_maestro(
                     status_code=400,
                     detail="The heatmap view is not available with render_engine=svg; use render_engine=graphviz",
                 )
-            if style == MaestroStyle.DEFAULT:
-                styleid = ""  # let the engine pick sv_default
-
-        mm = MaestroThreatModel(
-            input_path,
-            output_base,
-            format=format.value,
-            styleid=styleid,
+        return await visualize_response(
+            file,
+            temps,
+            background_tasks,
+            MaestroThreatModel,
+            format=format,
+            style=style,
+            render_engine=render_engine,
+            details=details,
+            report=report,
+            operation="MAESTRO threat model visualization",
+            filename="maestro_threat_model",
             view=view_value,
-            render_engine=render_engine.value,
-        )
-        await run_sync_with_timeout(
-            mm.build,
-            REQUEST_TIMEOUT_VISUALIZE,
-            "MAESTRO threat model visualization",
-            on_abandon=temps.cleanup,
-        )
-
-        return file_response(
-            f"{output_base}.{format.value}", format, f"maestro_threat_model.{format.value}", temps, background_tasks
         )
 
 
@@ -403,4 +397,40 @@ def export_maestro(
             target_framework=target.value,
             catalog_version=catalog_version,
             payload=payload,
+        )
+
+
+@router.post(
+    "/interactive/maestro",
+    response_model=InteractiveResponse,
+    response_model_exclude_none=True,
+    summary="MAESTRO threat model picture and its interactive model",
+)
+@limiter.limit(RATE_LIMIT_VISUALIZE)
+async def interactive_maestro(
+    request: Request,
+    file: UploadFile = File(..., description="MAESTRO threat model definition (TOML, JSON or YAML)"),
+    style: MaestroStyle = Query(
+        default=MaestroStyle.DEFAULT, description="SVG engine style preset (sv_*); default sv_default"
+    ),
+    details: DetailLevel = Query(
+        default=DetailLevel.FULL, description="full, or minimal: labels, kinds, severity and structure only"
+    ),
+):
+    """
+    Render the MAESTRO threat model with the SVG engine (MAESTRO: the agent-centric graph view, the one the SVG engine paints) and return the picture
+    with its interactive model: every drawn node, edge and group by the ids the
+    SVG carries, with details, filter facets and overlay views. One render, so
+    the model always matches the picture.
+    """
+    temps = TempFiles()
+    with handle_errors(temps, _CLIENT_ERRORS):
+        return await interactive_upload(
+            file,
+            temps,
+            MaestroThreatModel,
+            style=style,
+            details=details,
+            operation="MAESTRO threat model interactive view",
+            view="graph",
         )

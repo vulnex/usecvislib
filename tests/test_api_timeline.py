@@ -130,3 +130,38 @@ class TestValidateTimeline:
         body = r.json()
         assert body["valid"] is False
         assert any("No events" in e for e in body["errors"])
+
+
+class TestTimelineAxisParams:
+    def test_relative_axis_param_overrides_file(self):
+        r = client.post(
+            "/visualize/timeline?format=svg&render_engine=svg&style=sv_default&axis=relative",
+            files=[_upload(VALID_TL_TOML)],
+        )
+        assert r.status_code == 200
+        assert b"+0:00" in r.content  # a 33-minute run: m:ss offsets
+        assert b">08:30<" not in r.content
+
+    def test_time_format_param_on_interactive(self):
+        r = client.post(
+            "/interactive/timeline?style=sv_default&mode=vertical&time_format=relative",
+            files=[_upload(VALID_TL_TOML)],
+        )
+        assert r.status_code == 200
+        body = r.json()
+        assert "+33:00" in body["svg"]
+        fields = {f["label"]: f["value"] for f in body["model"]["nodes"]["EVT-2"]["fields"]}
+        assert fields["Offset"] == "+33:00"
+
+    def test_bad_axis_is_rejected(self):
+        r = client.post("/visualize/timeline?format=svg&axis=sideways", files=[_upload(VALID_TL_TOML)])
+        assert r.status_code == 422
+
+
+def test_ordinal_axis_param():
+    r = client.post(
+        "/interactive/timeline?style=sv_default&axis=ordinal",
+        files=[_upload(VALID_TL_TOML)],
+    )
+    assert r.status_code == 200
+    assert "+33:00" in r.json()["svg"]

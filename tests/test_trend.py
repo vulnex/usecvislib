@@ -8,9 +8,9 @@
 
 """Trend chart: metric-over-time small multiples."""
 
+import gc
 import hashlib
 import json
-import gc
 import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path

@@ -17,19 +17,20 @@ import os
 import shutil
 import sys
 import tempfile
+
 import pytest
 
 # Add src to path for testing
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
-from usecvislib.attacktrees import AttackTrees, AttackTreeError
+from usecvislib.attacktrees import AttackTreeError, AttackTrees
 
 # Check if graphviz is installed
-GRAPHVIZ_INSTALLED = shutil.which('dot') is not None
+GRAPHVIZ_INSTALLED = shutil.which("dot") is not None
 
 
 # Sample valid attack tree TOML content
-VALID_ATTACK_TREE = '''
+VALID_ATTACK_TREE = """
 [tree]
 name = "Test Attack Tree"
 root = "Root"
@@ -44,9 +45,9 @@ params = { rankdir = "TB" }
 [edges]
 "Root" = [{to = "Child1"}, {to = "Child2"}]
 "Child1" = [{to = "Leaf"}]
-'''
+"""
 
-MINIMAL_ATTACK_TREE = '''
+MINIMAL_ATTACK_TREE = """
 [tree]
 name = "Minimal Tree"
 root = "Root"
@@ -55,7 +56,7 @@ root = "Root"
 "Root" = {}
 
 [edges]
-'''
+"""
 
 
 class TestAttackTreesInit:
@@ -85,7 +86,7 @@ class TestAttackTreesLoad:
 
     def test_load_valid_file(self):
         """Test loading a valid attack tree file."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_ATTACK_TREE)
             f.flush()
             try:
@@ -111,7 +112,7 @@ class TestAttackTreesRender:
 
     def test_render_valid_tree(self):
         """Test rendering a valid attack tree."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_ATTACK_TREE)
             f.flush()
             try:
@@ -124,7 +125,7 @@ class TestAttackTreesRender:
 
     def test_nodes_labelled_with_names_not_ids(self):
         """Nodes without CVSS used to show their sanitized DOT id (Data_Theft)."""
-        tree = '''
+        tree = """
 [tree]
 name = "Labels"
 root = "Steal Data"
@@ -136,8 +137,8 @@ root = "Steal Data"
 
 [edges]
 "Steal Data" = [{to = "Phish User"}, {to = "Exploit Bug"}]
-'''
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+"""
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(tree)
             f.flush()
             try:
@@ -159,12 +160,12 @@ root = "Steal Data"
 
     def test_render_missing_tree_section(self):
         """Test rendering with missing tree section."""
-        invalid_tree = '''
+        invalid_tree = """
 [nodes]
 "Root" = {}
 [edges]
-'''
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+"""
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(invalid_tree)
             f.flush()
             try:
@@ -177,7 +178,7 @@ root = "Steal Data"
 
     def test_render_missing_root(self):
         """Test rendering with missing root node."""
-        invalid_tree = '''
+        invalid_tree = """
 [tree]
 name = "No Root Tree"
 
@@ -185,8 +186,8 @@ name = "No Root Tree"
 "Node1" = {}
 
 [edges]
-'''
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+"""
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(invalid_tree)
             f.flush()
             try:
@@ -210,7 +211,7 @@ class TestAttackTreesDraw:
     @pytest.mark.skipif(not GRAPHVIZ_INSTALLED, reason="Graphviz not installed")
     def test_full_build(self):
         """Test complete build process."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_ATTACK_TREE)
             f.flush()
             try:
@@ -229,7 +230,7 @@ class TestAttackTreesStats:
 
     def test_get_tree_stats(self):
         """Test getting tree statistics."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_ATTACK_TREE)
             f.flush()
             try:
@@ -248,7 +249,7 @@ class TestAttackTreesValidation:
 
     def test_validate_valid_tree(self):
         """Test validation of a valid tree."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_ATTACK_TREE)
             f.flush()
             try:
@@ -260,7 +261,7 @@ class TestAttackTreesValidation:
 
     def test_validate_orphan_nodes(self):
         """Test detection of orphan nodes."""
-        tree_with_orphan = '''
+        tree_with_orphan = """
 [tree]
 name = "Tree with Orphan"
 root = "Root"
@@ -272,8 +273,8 @@ root = "Root"
 
 [edges]
 "Root" = [{to = "Child"}]
-'''
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+"""
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(tree_with_orphan)
             f.flush()
             try:
@@ -285,7 +286,7 @@ root = "Root"
 
     def test_validate_undefined_edge_target(self):
         """Test detection of undefined edge targets."""
-        tree_with_undefined = '''
+        tree_with_undefined = """
 [tree]
 name = "Tree with Undefined Target"
 root = "Root"
@@ -295,8 +296,8 @@ root = "Root"
 
 [edges]
 "Root" = [{to = "Undefined"}]
-'''
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+"""
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(tree_with_undefined)
             f.flush()
             try:

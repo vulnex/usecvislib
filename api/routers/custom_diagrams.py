@@ -37,6 +37,7 @@ from ..helpers import (
     file_response,
     handle_errors,
     in_worker,
+    reject_html,
     resolve_images_to_temp,
     run_sync_with_timeout,
     save_upload_file,
@@ -352,6 +353,7 @@ async def visualize_custom_diagram(
     label = "connects"
     ```
     """
+    reject_html(format, "a custom diagram")
     temps = TempFiles()
     with handle_errors(temps, _CLIENT_ERRORS):
         validate_config_file_extension(file.filename)
@@ -505,6 +507,7 @@ async def custom_diagram_from_template(
 
     Available templates can be listed using GET /custom-diagrams/templates
     """
+    reject_html(format, "a custom diagram")
     temps = TempFiles()
     with handle_errors(temps, (CustomDiagramError,)):
         # Parse template ID
@@ -593,6 +596,7 @@ async def import_to_custom_diagram(
 
     This allows applying custom styling and schema to existing security models.
     """
+    reject_html(format, "a custom diagram")
     temps = TempFiles()
     with handle_errors(temps, (*_CLIENT_ERRORS, AttackTreeError, AttackGraphError)):
         validate_config_file_extension(file.filename)

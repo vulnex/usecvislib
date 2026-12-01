@@ -16,12 +16,11 @@ import io
 import os
 import sys
 
-import pytest
-
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'api'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "api"))
 os.environ["USECVISLIB_AUTH_ENABLED"] = "false"
 
 from fastapi.testclient import TestClient
+
 from api.main import app
 
 client = TestClient(app)
@@ -88,8 +87,8 @@ def _upload(content, filename="gradient.toml"):
 # Visualize
 # =============================================================================
 
-class TestVisualizePrivilegeGradient:
 
+class TestVisualizePrivilegeGradient:
     def test_visualize_returns_image(self):
         response = client.post(
             "/visualize/privilege-gradient?format=png",
@@ -117,8 +116,8 @@ class TestVisualizePrivilegeGradient:
 # Analyze
 # =============================================================================
 
-class TestAnalyzePrivilegeGradient:
 
+class TestAnalyzePrivilegeGradient:
     def test_analyze_returns_stats(self):
         response = client.post(
             "/analyze/privilege-gradient",
@@ -143,8 +142,8 @@ class TestAnalyzePrivilegeGradient:
 # Inversions
 # =============================================================================
 
-class TestAnalyzeInversions:
 
+class TestAnalyzeInversions:
     def test_inversions_returns_response(self):
         response = client.post(
             "/analyze/inversions",
@@ -168,8 +167,8 @@ class TestAnalyzeInversions:
 # Validate
 # =============================================================================
 
-class TestValidatePrivilegeGradient:
 
+class TestValidatePrivilegeGradient:
     def test_validate_valid(self):
         response = client.post(
             "/validate/privilege-gradient",

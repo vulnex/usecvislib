@@ -8,37 +8,41 @@
 #
 
 import logging
-import os
+from typing import Optional
 
-from fastapi import APIRouter, BackgroundTasks, File, Query, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 
+from usecvislib.svgengine.report import ReportOptions
 from usecvislib.timeline import IncidentTimeline, TimelineError
 from usecvislib.utils import ConfigError, FileError
 
 from ..config import (
     RATE_LIMIT_ANALYZE,
     RATE_LIMIT_VISUALIZE,
-    REQUEST_TIMEOUT_VISUALIZE,
-    TEMP_DIR,
     limiter,
 )
 from ..helpers import (
     TempFiles,
-    file_response,
     handle_errors,
     in_worker,
-    run_sync_with_timeout,
+    interactive_upload,
+    report_params,
     save_upload_file,
     validate_config_file_extension,
+    visualize_response,
 )
 from ..schemas import (
+    DetailLevel,
+    InteractiveResponse,
     OutputFormat,
     RenderEngine,
     TemplateMetadata,
+    TimelineAxis,
     TimelineMode,
     TimelineStats,
     TimelineStyle,
+    TimelineTimeFormat,
 )
 
 logger = logging.getLogger("usecvislib.api")
@@ -70,9 +74,24 @@ async def visualize_timeline(
     format: OutputFormat = Query(default=OutputFormat.PNG, description="Output format"),
     style: TimelineStyle = Query(default=TimelineStyle.DEFAULT, description="Style preset"),
     mode: TimelineMode = Query(default=TimelineMode.SWIMLANE, description="Render mode"),
+    axis: Optional[TimelineAxis] = Query(
+        default=None,
+        description="Time axis: time (clock), relative (offsets from the first event, for runs of "
+        "milliseconds to minutes) or ordinal (one slot per event in order; SVG engine, Matplotlib draws "
+        "relative). Overrides [incident] axis in the file",
+    ),
+    time_format: Optional[TimelineTimeFormat] = Query(
+        default=None,
+        description="Time labels: clock, relative (+0.42 s) or none. Overrides [incident] time_format in the file",
+    ),
     render_engine: RenderEngine = Query(
         default=RenderEngine.GRAPHVIZ,
         description="Rendering engine: graphviz (Matplotlib, default) or svg (modern, sv_* styles)",
+    ),
+    report: Optional[ReportOptions] = Depends(report_params),
+    details: DetailLevel = Query(
+        default=DetailLevel.FULL,
+        description="format=html only: full, or minimal (labels, kinds, severity and structure, for sharing)",
     ),
 ):
     """Generate an incident timeline visualization from an uploaded file.
@@ -83,28 +102,21 @@ async def visualize_timeline(
     """
     temps = TempFiles()
     with handle_errors(temps, _CLIENT_ERRORS):
-        validate_config_file_extension(file.filename)
-        input_path = temps.add(save_upload_file(file))
-        output_base = temps.add_prefix(os.path.join(TEMP_DIR, f"output_{os.urandom(8).hex()}"))
-
-        styleid = style.value
-        if render_engine == RenderEngine.SVG and style == TimelineStyle.DEFAULT:
-            styleid = ""  # let the engine pick sv_default
-
-        tl = IncidentTimeline(
-            input_path,
-            output_base,
-            format=format.value,
-            styleid=styleid,
+        return await visualize_response(
+            file,
+            temps,
+            background_tasks,
+            IncidentTimeline,
+            format=format,
+            style=style,
+            render_engine=render_engine,
+            details=details,
+            report=report,
+            operation="timeline visualization",
+            filename="timeline",
             mode=mode.value,
-            render_engine=render_engine.value,
-        )
-        await run_sync_with_timeout(
-            tl.build, REQUEST_TIMEOUT_VISUALIZE, "timeline visualization", on_abandon=temps.cleanup
-        )
-
-        return file_response(
-            f"{output_base}.{format.value}", format, f"timeline.{format.value}", temps, background_tasks
+            axis=axis.value if axis else None,
+            time_format=time_format.value if time_format else None,
         )
 
 
@@ -158,3 +170,52 @@ def validate_timeline(
         tl = IncidentTimeline(input_path, "unused")
         errors = tl.validate()
         return {"valid": len(errors) == 0, "errors": errors}
+
+
+@router.post(
+    "/interactive/timeline",
+    response_model=InteractiveResponse,
+    response_model_exclude_none=True,
+    summary="Incident timeline picture and its interactive model",
+)
+@limiter.limit(RATE_LIMIT_VISUALIZE)
+async def interactive_timeline(
+    request: Request,
+    file: UploadFile = File(..., description="Incident timeline definition (TOML, JSON or YAML)"),
+    style: TimelineStyle = Query(
+        default=TimelineStyle.DEFAULT, description="SVG engine style preset (sv_*); default sv_default"
+    ),
+    mode: TimelineMode = Query(default=TimelineMode.SWIMLANE, description="Render mode"),
+    axis: Optional[TimelineAxis] = Query(
+        default=None,
+        description="Time axis: time (clock), relative (offsets from the first event, for runs of "
+        "milliseconds to minutes) or ordinal (one slot per event in order; SVG engine, Matplotlib draws "
+        "relative). Overrides [incident] axis in the file",
+    ),
+    time_format: Optional[TimelineTimeFormat] = Query(
+        default=None,
+        description="Time labels: clock, relative (+0.42 s) or none. Overrides [incident] time_format in the file",
+    ),
+    details: DetailLevel = Query(
+        default=DetailLevel.FULL, description="full, or minimal: labels, kinds, severity and structure only"
+    ),
+):
+    """
+    Render the incident timeline with the SVG engine and return the picture
+    with its interactive model: every drawn node, edge and group by the ids the
+    SVG carries, with details, filter facets and overlay views. One render, so
+    the model always matches the picture.
+    """
+    temps = TempFiles()
+    with handle_errors(temps, _CLIENT_ERRORS):
+        return await interactive_upload(
+            file,
+            temps,
+            IncidentTimeline,
+            style=style,
+            details=details,
+            operation="incident timeline interactive view",
+            mode=mode.value,
+            axis=axis.value if axis else None,
+            time_format=time_format.value if time_format else None,
+        )

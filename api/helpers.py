@@ -8,10 +8,13 @@
 #
 
 import asyncio
+import base64
 import glob
 import json
 import logging
+import mimetypes
 import os
+import shutil
 import threading
 import time
 from collections.abc import Callable, Coroutine, Iterator
@@ -20,7 +23,7 @@ from functools import partial, wraps
 from pathlib import Path
 from typing import Any, Optional, TypeVar
 
-from fastapi import BackgroundTasks, HTTPException, UploadFile
+from fastapi import BackgroundTasks, File, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
 
 from .config import (
@@ -33,6 +36,7 @@ from .config import (
     PROGRESS_ENTRY_TTL,
     PROGRESS_MAX_ENTRIES,
     REQUEST_TIMEOUT_ANALYZE,
+    REQUEST_TIMEOUT_VISUALIZE,
     SUPPORTED_CONFIG_EXTENSIONS,
     TEMP_DIR,
     UPLOAD_CHUNK_SIZE,
@@ -494,6 +498,7 @@ def get_content_type(format: OutputFormat) -> str:
         OutputFormat.PNG: "image/png",
         OutputFormat.PDF: "application/pdf",
         OutputFormat.SVG: "image/svg+xml",
+        OutputFormat.HTML: "text/html; charset=utf-8",
     }
     return content_types.get(format, "application/octet-stream")
 
@@ -623,6 +628,7 @@ class TempFiles:
     def __init__(self) -> None:
         self._paths: list[str] = []
         self._prefixes: list[str] = []
+        self._dirs: list[str] = []
         self.deferred = False
 
     def add(self, path: str) -> str:
@@ -633,9 +639,16 @@ class TempFiles:
         self._prefixes.append(prefix)
         return prefix
 
+    def add_dir(self, path: str) -> str:
+        """A temp directory, removed with everything in it."""
+        self._dirs.append(path)
+        return path
+
     def cleanup(self) -> None:
         matches = [p for prefix in self._prefixes for p in glob.glob(glob.escape(prefix) + "*")]
         cleanup_files(*self._paths, *matches)
+        for path in self._dirs:
+            shutil.rmtree(path, ignore_errors=True)
 
     def defer(self, background_tasks: BackgroundTasks) -> None:
         """Remove the files after the response is sent instead of now."""
@@ -644,6 +657,58 @@ class TempFiles:
 
 
 INTERNAL_ERROR_DETAIL = "An internal error occurred"
+
+
+# =============================================================================
+# Report export (format=html) [IV7.13]
+# =============================================================================
+
+
+async def report_params(
+    report: bool = Query(default=False, description="format=html: make the page a report (findings, branding)"),
+    report_title: Optional[str] = Query(default=None, max_length=200, description="Report: title"),
+    classification: Optional[str] = Query(
+        default=None, max_length=64, description="Report: classification banner, e.g. CONFIDENTIAL"
+    ),
+    report_footer: Optional[str] = Query(default=None, max_length=500, description="Report: footer text"),
+    redact: Optional[str] = Query(
+        default=None, max_length=1000, description="Report: comma-separated field labels to leave out (e.g. IP,Owner)"
+    ),
+    findings: bool = Query(default=True, description="Report: include the findings tables"),
+    logo: Optional[UploadFile] = File(default=None, description="Report: logo (PNG, JPEG, GIF, SVG or WebP, 512 KB)"),
+) -> Any:
+    """Report options from the request, or None when none is given (a plain interactive page)."""
+    from usecvislib.svgengine.report import LOGO_TYPES, MAX_LOGO_BYTES, ReportOptions
+
+    has_logo = logo is not None and bool(logo.filename)
+    if not (report or report_title or classification or report_footer or redact or has_logo or not findings):
+        return None
+    logo_uri = None
+    if has_logo:
+        data = await logo.read(MAX_LOGO_BYTES + 1)
+        if len(data) > MAX_LOGO_BYTES:
+            raise HTTPException(status_code=413, detail=f"The logo is larger than {MAX_LOGO_BYTES // 1024} KB")
+        mime = mimetypes.guess_type(logo.filename)[0]
+        if mime not in LOGO_TYPES:
+            raise HTTPException(status_code=400, detail="The logo must be PNG, JPEG, GIF, SVG or WebP")
+        logo_uri = f"data:{mime};base64,{base64.b64encode(data).decode('ascii')}"
+    return ReportOptions(
+        title=report_title or None,
+        logo=logo_uri,
+        classification=classification or None,
+        footer=report_footer or None,
+        redact=[part.strip() for part in (redact or "").split(",") if part.strip()],
+        findings=findings,
+    )
+
+
+def apply_report(viz: Any, report: Any, format: OutputFormat) -> None:
+    """Hand report options to a visualization; they need format=html."""
+    if report is None:
+        return
+    if format != OutputFormat.HTML:
+        raise HTTPException(status_code=400, detail="Report options need format=html (and render_engine=svg)")
+    viz.report_options = report
 
 
 def collapse_option(collapse: Optional[str]) -> Any:
@@ -709,6 +774,52 @@ def file_response(
     return FileResponse(path=path, media_type=get_content_type(format), filename=filename)
 
 
+def _interactive_payload(build: Callable[[], Any], details: str) -> dict[str, Any]:
+    from usecvislib.svgengine import EngineNotSupportedError, StyleEngineMismatchError, render_svg_text
+
+    try:
+        viz = build()
+        viz.load()
+        svg = render_svg_text(viz)  # painted once: the model is read from this very picture
+        return {"svg": svg, "model": viz.interactive_model(svg=svg, details=details)}
+    except StyleEngineMismatchError as e:
+        raise HTTPException(
+            status_code=400, detail=f"{e}. Interactive views use the SVG engine: pick an sv_* style or the default."
+        ) from e
+    except EngineNotSupportedError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+
+
+async def interactive_response(
+    build: Callable[[], Any], details: str, operation: str, temps: TempFiles
+) -> dict[str, Any]:
+    """Paint an SVG-engine picture and build its interactive model, under the visualize timeout.
+
+    Args:
+        build: Creates the visualization (``render_engine="svg"``, ``format="svg"``).
+            It runs in the worker, so a style that isn't an SVG-engine preset
+            becomes a 400 instead of escaping as a 500.
+        details: "full" or "minimal".
+        operation: Name for timeout messages.
+        temps: The request's temp files (removed if the render is abandoned).
+
+    Returns:
+        ``{"svg": ..., "model": ...}`` (``InteractiveResponse``)
+    """
+    return await run_sync_with_timeout(
+        _interactive_payload, REQUEST_TIMEOUT_VISUALIZE, operation, build, details, on_abandon=temps.cleanup
+    )
+
+
+def reject_html(format: OutputFormat, what: str) -> None:
+    """400 for format=html on output that has no SVG-engine picture (the interactive page needs one)."""
+    if format == OutputFormat.HTML:
+        raise HTTPException(
+            status_code=400,
+            detail=f"format=html is the interactive page of an SVG-engine picture; {what} has no SVG engine",
+        )
+
+
 def resolve_images_to_temp(input_path: str, temps: TempFiles, api_key: Optional[str] = None) -> str:
     """Copy of an uploaded config with image references resolved to local paths.
 
@@ -728,6 +839,109 @@ def resolve_images_to_temp(input_path: str, temps: TempFiles, api_key: Optional[
     except Exception as e:
         logger.debug(f"Image resolution skipped: {e}")
         return input_path
+
+
+def engine_styleid(style: Any, render_engine: Any) -> str:
+    """The style id to pass on: none (the engine's sv_default) when the SVG engine is asked for the default style.
+
+    Each module's style enum defaults (``DEFAULT``) to a Graphviz preset
+    (at_default...), which the SVG engine does not have.
+    """
+    if getattr(render_engine, "value", render_engine) == "svg" and style == type(style).DEFAULT:
+        return ""
+    return style.value
+
+
+def _uploaded_config(file: UploadFile, temps: TempFiles, api_key: Optional[str], images: bool) -> str:
+    """Save an uploaded configuration (checked extension), with its image ids resolved when ``images``."""
+    validate_config_file_extension(file.filename)
+    input_path = temps.add(save_upload_file(file))
+    if images:
+        input_path = resolve_images_to_temp(input_path, temps, api_key)
+    return input_path
+
+
+async def visualize_response(
+    file: UploadFile,
+    temps: TempFiles,
+    background_tasks: BackgroundTasks,
+    cls: Callable[..., Any],
+    *,
+    format: OutputFormat,
+    style: Any,
+    render_engine: Any,
+    details: Any,
+    report: Any,
+    operation: str,
+    filename: str,
+    api_key: Optional[str] = None,
+    images: bool = False,
+    build: str = "build",
+    **options: Any,
+) -> FileResponse:
+    """The body of a ``/visualize/<module>`` route: render an uploaded config to a file and return it.
+
+    Call it inside ``handle_errors(temps, ...)`` with the module's client errors.
+
+    Args:
+        cls: The visualization class, created as ``cls(input, output_base, format=, styleid=,
+            render_engine=, **options)``.
+        format, style, render_engine: The route's query values (the SVG engine's default style
+            is its own sv_default, see ``engine_styleid``).
+        details, report: For format=html: ``DetailLevel`` and ``ReportOptions`` (or None).
+        operation: Name for timeout messages, e.g. "kill chain visualization".
+        filename: Download name without extension, e.g. "kill_chain".
+        api_key: The request's API key (``request_api_key(request)``), whose image ids ``images`` resolves.
+        images: Resolve ``image_id`` references (modules that draw node images).
+        build: The visualization's build method (threat models use ``BuildThreatModel``).
+        options: The module's own options (``mode``, ``group_by``...).
+    """
+    input_path = _uploaded_config(file, temps, api_key, images)
+    output_base = temps.add_prefix(os.path.join(TEMP_DIR, f"output_{os.urandom(8).hex()}"))
+    viz = cls(
+        input_path,
+        output_base,
+        format=format.value,
+        styleid=engine_styleid(style, render_engine),
+        render_engine=render_engine.value,
+        **options,
+    )
+    viz.interactive_details = details.value  # format=html
+    apply_report(viz, report, format)
+    await run_sync_with_timeout(getattr(viz, build), REQUEST_TIMEOUT_VISUALIZE, operation, on_abandon=temps.cleanup)
+    return file_response(f"{output_base}.{format.value}", format, f"{filename}.{format.value}", temps, background_tasks)
+
+
+async def interactive_upload(
+    file: UploadFile,
+    temps: TempFiles,
+    cls: Callable[..., Any],
+    *,
+    style: Any,
+    details: Any,
+    operation: str,
+    api_key: Optional[str] = None,
+    images: bool = False,
+    **options: Any,
+) -> dict[str, Any]:
+    """The body of an ``/interactive/<module>`` route: an uploaded config's picture and interactive model.
+
+    Call it inside ``handle_errors(temps, ...)`` with the module's client errors. The visualization
+    is created in the worker (see ``interactive_response``) with the SVG engine.
+
+    Args:
+        cls, style, options, api_key, images: As for ``visualize_response``.
+        details: ``DetailLevel``.
+        operation: Name for timeout messages, e.g. "kill chain interactive view".
+    """
+    input_path = _uploaded_config(file, temps, api_key, images)
+    styleid = engine_styleid(style, "svg")
+    return await interactive_response(
+        lambda: cls(input_path, "unused", format="svg", styleid=styleid, render_engine="svg", **options),
+        details.value,
+        operation,
+        temps,
+    )
 
 
 # =============================================================================

@@ -29,9 +29,19 @@ def test_package_data_covers_every_data_file():
     data_files = [
         p.relative_to(PACKAGE).as_posix()
         for p in PACKAGE.rglob("*")
-        if p.is_file() and p.suffix in (".tml", ".toml", ".json") and "__pycache__" not in p.parts
+        if p.is_file() and p.suffix in (".tml", ".toml", ".json", ".js", ".css") and "__pycache__" not in p.parts
     ]
     assert data_files
     # The shape gallery was missing from wheels, so pip installs had no shapes
     missing = [f for f in data_files if not any(fnmatch.fnmatch(f, pat) for pat in patterns)]
     assert missing == [], f"not in [tool.setuptools.package-data]: {missing}"
+
+
+def test_frontend_copy_of_the_interaction_core_is_in_sync():
+    """frontend/src/interactive/ holds a copy of svgengine/static/ (the frontend image only sees frontend/)."""
+    for name in ("usv_interactive.js", "usv_interactive.css", "usv_page.js"):
+        canonical = PACKAGE / "svgengine" / "static" / name
+        copy = ROOT / "frontend" / "src" / "interactive" / name
+        assert copy.exists() and copy.read_bytes() == canonical.read_bytes(), (
+            f"frontend/src/interactive/{name} is out of date: run python scripts/sync_interactive_js.py"
+        )

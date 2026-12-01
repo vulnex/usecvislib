@@ -15,6 +15,7 @@ It must be loaded before any test modules to ensure proper environment setup.
 """
 
 import os
+
 import pytest
 
 # =============================================================================
@@ -29,6 +30,7 @@ os.environ.setdefault("USECVISLIB_AUTH_ENABLED", "false")
 # =============================================================================
 # Fixtures
 # =============================================================================
+
 
 @pytest.fixture(scope="session")
 def auth_disabled():

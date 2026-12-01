@@ -112,6 +112,7 @@ def _build_scene(viz, theme):
                     data={
                         "node-id": utils.sanitize_node_id(tech.id),
                         "label": tech.name,
+                        "kind": "technique",
                         "phase": tech.phase,
                         "coverage": _coverage_kind(tech),
                         "detected": "true" if tech.detected else "false",
@@ -175,27 +176,32 @@ def _layout(viz, scene, phases, theme):
     return boxes
 
 
-_LEGEND_ITEMS = (
-    ("covered", "Detected + Mitigated"),
-    ("partial", "Partial coverage"),
-    ("gap", "No coverage"),
-)
+def _legend_items(legend: dict[str, str]) -> list[tuple[str, str]]:
+    """(coverage state, label) pairs for the legend row, from the viz's legend wording."""
+    return [("covered", legend["full"]), ("partial", legend["partial"]), ("gap", legend["none"])]
 
 
-def _legend_width(theme: dict[str, Any]) -> float:
+def _chip_key(legend: dict[str, str]) -> str:
+    return (
+        f"Chips: {legend['chip_detected']} = {legend['detected']}, "
+        f"{legend['chip_mitigated']} = {legend['mitigated']}, \u00b7 = no"
+    )
+
+
+def _legend_width(theme: dict[str, Any], legend: dict[str, str]) -> float:
     """Total pixel width of the coverage legend row, mirroring _paint_legend's advance,
     so the canvas can be grown to contain it — a narrow diagram (few techniques) must
     not clip a wider legend row."""
     font = theme["font"]
     size = float(font["size"]) * 0.8
     x = 0.0
-    for _cover, label in _LEGEND_ITEMS:
+    for _cover, label in _legend_items(legend):
         x += size * 2.0 + metrics.measure_text(label, font["family"], size) + 22.0
-    x += metrics.measure_text("Chips: D = detected, M = mitigated, · = no", font["family"], size)
+    x += metrics.measure_text(_chip_key(legend), font["family"], size)
     return x
 
 
-def _paint_legend(canvas: SvgCanvas, theme: dict[str, Any], x: float, y: float) -> None:
+def _paint_legend(canvas: SvgCanvas, theme: dict[str, Any], legend: dict[str, str], x: float, y: float) -> None:
     """Coverage legend row: card colors plus what the D/M chips mean.
 
     The chips ("DM", "D·", "··") had no key, unlike the Graphviz path's
@@ -205,11 +211,11 @@ def _paint_legend(canvas: SvgCanvas, theme: dict[str, Any], x: float, y: float) 
     size = float(font["size"]) * 0.8
     text_color = theme["page"]["text"]
     g = shapes.group(["usv-legend"])
-    for cover, label in _LEGEND_ITEMS:
+    for cover, label in _legend_items(legend):
         g.append(shapes.card(x, y - size * 0.8, size * 1.6, size, 3.0, _COVERAGE_FILLS[cover], "none", 0.0))
         g.append(shapes.anchored_text(x + size * 2.0, y, label, size, text_color, anchor="start"))
         x += size * 2.0 + metrics.measure_text(label, font["family"], size) + 22.0
-    g.append(shapes.anchored_text(x, y, "Chips: D = detected, M = mitigated, · = no", size, text_color, anchor="start"))
+    g.append(shapes.anchored_text(x, y, _chip_key(legend), size, text_color, anchor="start"))
     canvas.add("labels", g)
 
 
@@ -252,7 +258,7 @@ def render_svg(viz) -> str:
     max_x = max(cx + w / 2 for cx, w, _ in boxes.values()) + pad
     # The legend row (painted from min_x + pad) can be wider than a narrow diagram;
     # grow the canvas so the SVG viewBox contains it instead of clipping it.
-    max_x = max(max_x, min_x + pad + _legend_width(theme) + pad)
+    max_x = max(max_x, min_x + pad + _legend_width(theme, viz.legend) + pad)
     content_bottom = max((b for _, _, b in boxes.values()), default=header_h)
     legend_y = content_bottom + 26.0
     max_y = legend_y + float(font["size"]) + pad
@@ -288,7 +294,7 @@ def render_svg(viz) -> str:
     # Phase headers
     for phase in phases:
         cx, col_w, _ = boxes[phase]
-        g = shapes.group(["usv-phase"], {"phase": phase})
+        g = shapes.group(["usv-phase"], {"phase": phase, "group-id": phase, "label": phase, "kind": "phase"})
         g.append(
             shapes.card(cx - col_w / 2, 0.0, col_w, header_h, header_h / 2, phase_fill, phase_fill, 0.0, shadow_url)
         )
@@ -336,7 +342,7 @@ def render_svg(viz) -> str:
             )
             canvas.add("edges", g)
 
-    _paint_legend(canvas, theme, min_x + pad, legend_y)
+    _paint_legend(canvas, theme, viz.legend, min_x + pad, legend_y)
 
     # Technique cards + coverage chips
     border = theme["node"]["border"]
@@ -378,7 +384,10 @@ def render_svg(viz) -> str:
         canvas.add("nodes", g)
 
         if tech is not None and theme["badges"].get("coverage", True):
-            chip = ("D" if tech.detected else "·") + ("M" if tech.mitigated else "·")
+            legend = viz.legend
+            chip = (legend["chip_detected"] if tech.detected else "·") + (
+                legend["chip_mitigated"] if tech.mitigated else "·"
+            )
             chip_size = size * 0.72
             chip_w = metrics.measure_text(chip, font["family"], chip_size, bold=True)
             canvas.add(
@@ -392,6 +401,7 @@ def render_svg(viz) -> str:
                     text_color=theme["badges"]["text"],
                     size=chip_size,
                     ring=page["background"],
+                    ref=node.id,
                     variant="coverage",
                 ),
             )

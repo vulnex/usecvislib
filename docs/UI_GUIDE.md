@@ -1,6 +1,6 @@
 # USecVisLib Web UI Guide
 
-**Version:** 0.6.1
+**Version:** 0.7.0
 
 This guide covers the web-based user interface for USecVisLib.
 
@@ -11,9 +11,8 @@ The USecVisLib web application provides an intuitive interface for creating secu
 ## Accessing the Web UI
 
 ```bash
-# Start the API server
-cd api
-uvicorn main:app --reload --port 8000
+# Start the API server (from the repository root)
+uvicorn api.main:app --reload --port 8000
 
 # Start the frontend (in another terminal)
 cd frontend
@@ -58,6 +57,7 @@ The main navigation tabs for visualization modules:
 | **Cloud** | ☁️ | Cloud architecture diagrams with provider icons |
 | **Architecture** | 🏗️ | Component diagrams and dependency graphs |
 | **Privilege Gradient** | 🛡️ | Trust zone visualization with inversion detection |
+| **Matrix** | ▦ | Scorecards and coverage grids: rows by columns, each cell in a named state (SVG engine only) |
 | **Binary Analysis** | 📊 | Analyze binary file patterns |
 
 ### Tools Dropdown
@@ -70,7 +70,8 @@ Click the "Tools" button to access utility features:
 | **Format Converter** | Refresh | Convert between TOML, JSON, YAML, and Mermaid |
 | **Batch Processing** | Package | Process multiple files at once |
 | **Data Export** | Upload | Export data to JSON, CSV, YAML, Markdown, or Mermaid |
-| **File Compare** | Split | Compare two configuration files |
+| **File Compare** | Split | Compare two configuration files; drift pictures for attack graphs and privilege gradients |
+| **Engagement** | Compass | The pictures of one assessment, linked, in one view |
 
 ---
 
@@ -249,6 +250,31 @@ Compare two configuration files to track changes.
 - Summary statistics
 - Downloadable Markdown report
 
+**Drift picture:** for two attack graphs or two privilege gradients, File
+Compare also draws what changed as an interactive picture. Added, removed and
+modified elements are marked, and a **change** filter picks them out. Tick
+**Only changes and their neighbours** to hide the rest. **Export HTML** saves
+the drift picture as an offline page. See
+[Drift pictures](INTERACTIVE_GUIDE.md#drift-pictures).
+
+### Engagement
+
+Show the pictures of one assessment together, linked.
+
+**Usage:**
+1. Choose the engagement manifest and the config files it names, together
+   (drag and drop or click to browse). Example:
+   `templates/engagements/log4shell_response`.
+2. Each picture gets its own tab, with the full interactive view.
+3. Click an element: its details list **Also in: <picture> · <element>** for
+   the same CVE, CWE, MITRE ATT&CK or ATLAS id, or the same name, in another
+   picture. A click opens that picture on it.
+4. **Export HTML** saves the whole engagement as one offline page with the
+   same tabs and links.
+
+See [Engagements](INTERACTIVE_GUIDE.md#engagements-several-pictures-linked)
+for the manifest format.
+
 ---
 
 ## Panel Components
@@ -271,7 +297,10 @@ Each visualization panel contains:
 3. **Options Row**
    - Output format selector (PNG, SVG, PDF)
    - Style preset selector
-   - Additional module-specific options
+   - Additional module-specific options, e.g. the Incident Timeline's **Mode**, **Time axis** (clock
+     time; relative offsets from the first event for runs of milliseconds to minutes; or ordinal,
+     one slot per event in order, for bursts in a long run, SVG engine) and **Time
+     labels** (clock, relative `+0.42 s`, none). "From file" keeps the file's `[incident]` values.
 
 4. **Action Buttons**
    - Visualize - Generate the diagram
@@ -295,6 +324,42 @@ Each visualization panel contains:
    - Validation status
    - STRIDE analysis (threat models)
    - Attack paths (attack graphs)
+
+## Interactive View (SVG Engine)
+
+With **Engine** set to *SVG (modern)*, the preview of the SVG-engine
+modules is interactive (the Matrix tab always uses it), whatever the **Output Format** (which only decides
+what **Download** saves):
+
+- **Details**: hover for a tooltip, click a node, connection or group for the
+  details panel (fields, threats, CVEs, incidents, mitigations...).
+- **Search** (`/`, Enter steps through matches), **Filters** (kind, severity,
+  group and module dimensions such as zone, coverage, lane, STRIDE).
+- **Neighbours** / **2 hops** from the details panel.
+- **Reachability**: **Reaches →** shows everything a node leads to, **←
+  Reached from** everything that leads to it, with hop counts.
+- **Overlays**: STRIDE, coverage, impact, critical nodes, inversions, cycles,
+  cross-layer chains, timeline response metrics.
+- **Attack paths** (Attack Graphs): pick a source and a target under
+  **Paths**; paths are searched in the browser and follow a what-if scenario.
+- **What-if**: in the details panel, **Mark patched** (attack-graph
+  vulnerabilities and exploits), **Block** (connections), **Remove influence**
+  (privilege gradients) or **Mitigate** (each threat of a threat model). A
+  scenario bar shows the effect before → after: attack paths, targets still
+  reachable, inversions left, open threats. **Undo** or **Reset** takes changes
+  back. In an exported page, `#whatif=` links restore a scenario. See
+  [What-if scenarios](INTERACTIVE_GUIDE.md#what-if-scenarios).
+- **Folding** (Attack Trees): fold to a depth, collapse / expand a node.
+- **Export HTML** / **minimal**: download the interactive page.
+- **Report ▾**: export the page as a report, with the picture's findings, a
+  title, a classification banner, a footer, a logo, and field labels to leave
+  out (e.g. `IP, Owner`). See [Reports](INTERACTIVE_GUIDE.md#reports).
+- **Keyboard**: arrow keys move between nodes, Enter selects, Esc clears.
+
+A Graphviz preview shows a tip pointing to the SVG engine. Full
+reference: [INTERACTIVE_GUIDE.md](INTERACTIVE_GUIDE.md).
+
+---
 
 ## Node Icons and Images
 
@@ -1079,4 +1144,4 @@ USECVISLIB_AUTH_ENABLED=false python -m uvicorn api.main:app
 
 - [CLI Guide](CLI_GUIDE.md) - Command line interface
 - [Python API](PYTHON_API.md) - Python library usage
-- [API Docs](http://localhost:8000/docs) - REST API reference
+- API Docs - REST API reference: `http://localhost:8003/docs` with Docker Compose, `http://localhost:8000/docs` with a local uvicorn

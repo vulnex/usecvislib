@@ -1,0 +1,9 @@
+{
+ "default": "png",
+ "formats": [
+  "png",
+  "pdf",
+  "svg",
+  "html"
+ ]
+}

@@ -50,10 +50,11 @@ MODE_TEMPLATES = {
     "incident_timeline": ("timelines/*", "incident"),
     "vuln_tree": ("vuln-trees/*", "dependencies"),
     "maestro": ("maestro/*", "agents"),
+    "matrix": ("matrices/*", "rows"),
 }
 
-# Rendered without Graphviz (Matplotlib)
-NO_DOT_MODES = {"incident_timeline"}
+# Rendered without Graphviz (Matplotlib, or the SVG engine's own layout)
+NO_DOT_MODES = {"incident_timeline", "matrix"}
 
 
 def templates_for(mode):

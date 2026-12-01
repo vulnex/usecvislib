@@ -16,14 +16,15 @@
 import os
 import sys
 import tempfile
+
 import pytest
 
 # Add src to path for testing
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from usecvislib.diff import (
-    ChangeType,
     Change,
+    ChangeType,
     DiffResult,
     VisualizationDiff,
     compare_files,
@@ -46,42 +47,25 @@ class TestChange:
 
     def test_added_change(self):
         """Test added change."""
-        change = Change(
-            ChangeType.ADDED,
-            "hosts.new_host",
-            new_value={"label": "New Host"}
-        )
+        change = Change(ChangeType.ADDED, "hosts.new_host", new_value={"label": "New Host"})
         assert "+" in str(change)
         assert "hosts.new_host" in str(change)
 
     def test_removed_change(self):
         """Test removed change."""
-        change = Change(
-            ChangeType.REMOVED,
-            "hosts.old_host",
-            old_value={"label": "Old Host"}
-        )
+        change = Change(ChangeType.REMOVED, "hosts.old_host", old_value={"label": "Old Host"})
         assert "-" in str(change)
         assert "hosts.old_host" in str(change)
 
     def test_modified_change(self):
         """Test modified change."""
-        change = Change(
-            ChangeType.MODIFIED,
-            "hosts.host.label",
-            old_value="Old Label",
-            new_value="New Label"
-        )
+        change = Change(ChangeType.MODIFIED, "hosts.host.label", old_value="Old Label", new_value="New Label")
         assert "~" in str(change)
         assert "->" in str(change)
 
     def test_to_dict(self):
         """Test dictionary conversion."""
-        change = Change(
-            ChangeType.ADDED,
-            "path.to.item",
-            new_value="value"
-        )
+        change = Change(ChangeType.ADDED, "path.to.item", new_value="value")
         d = change.to_dict()
         assert d["type"] == "added"
         assert d["path"] == "path.to.item"
@@ -99,11 +83,13 @@ class TestDiffResult:
 
     def test_with_changes(self):
         """Test result with changes."""
-        result = DiffResult(changes=[
-            Change(ChangeType.ADDED, "a", new_value=1),
-            Change(ChangeType.REMOVED, "b", old_value=2),
-            Change(ChangeType.MODIFIED, "c", old_value=3, new_value=4),
-        ])
+        result = DiffResult(
+            changes=[
+                Change(ChangeType.ADDED, "a", new_value=1),
+                Change(ChangeType.REMOVED, "b", old_value=2),
+                Change(ChangeType.MODIFIED, "c", old_value=3, new_value=4),
+            ]
+        )
         assert result.has_changes is True
         assert result.summary["added"] == 1
         assert result.summary["removed"] == 1
@@ -112,31 +98,33 @@ class TestDiffResult:
 
     def test_filter_methods(self):
         """Test filter methods."""
-        result = DiffResult(changes=[
-            Change(ChangeType.ADDED, "a", new_value=1),
-            Change(ChangeType.ADDED, "b", new_value=2),
-            Change(ChangeType.REMOVED, "c", old_value=3),
-        ])
+        result = DiffResult(
+            changes=[
+                Change(ChangeType.ADDED, "a", new_value=1),
+                Change(ChangeType.ADDED, "b", new_value=2),
+                Change(ChangeType.REMOVED, "c", old_value=3),
+            ]
+        )
         assert len(result.added()) == 2
         assert len(result.removed()) == 1
         assert len(result.modified()) == 0
 
     def test_by_path_prefix(self):
         """Test filtering by path prefix."""
-        result = DiffResult(changes=[
-            Change(ChangeType.ADDED, "hosts.a", new_value=1),
-            Change(ChangeType.ADDED, "hosts.b", new_value=2),
-            Change(ChangeType.ADDED, "vulns.c", new_value=3),
-        ])
+        result = DiffResult(
+            changes=[
+                Change(ChangeType.ADDED, "hosts.a", new_value=1),
+                Change(ChangeType.ADDED, "hosts.b", new_value=2),
+                Change(ChangeType.ADDED, "vulns.c", new_value=3),
+            ]
+        )
         hosts = result.by_path_prefix("hosts")
         assert len(hosts) == 2
 
     def test_to_dict(self):
         """Test dictionary conversion."""
         result = DiffResult(
-            changes=[Change(ChangeType.ADDED, "x", new_value=1)],
-            old_source="old.toml",
-            new_source="new.toml"
+            changes=[Change(ChangeType.ADDED, "x", new_value=1)], old_source="old.toml", new_source="new.toml"
         )
         d = result.to_dict()
         assert d["has_changes"] is True
@@ -149,6 +137,7 @@ class TestVisualizationDiff:
 
     def test_compare_identical(self):
         """Test comparing identical visualizations."""
+
         # Create mock visualization objects
         class MockViz:
             _loaded = True
@@ -169,17 +158,22 @@ class TestVisualizationDiff:
 
     def test_compare_added(self):
         """Test detecting additions."""
+
         class OldViz:
             _loaded = True
             inputdata = {"a": 1}
             inputfile = "old.toml"
-            def load(self): pass
+
+            def load(self):
+                pass
 
         class NewViz:
             _loaded = True
             inputdata = {"a": 1, "b": 2}
             inputfile = "new.toml"
-            def load(self): pass
+
+            def load(self):
+                pass
 
         diff = VisualizationDiff(OldViz(), NewViz())
         result = diff.compare()
@@ -190,17 +184,22 @@ class TestVisualizationDiff:
 
     def test_compare_removed(self):
         """Test detecting removals."""
+
         class OldViz:
             _loaded = True
             inputdata = {"a": 1, "b": 2}
             inputfile = "old.toml"
-            def load(self): pass
+
+            def load(self):
+                pass
 
         class NewViz:
             _loaded = True
             inputdata = {"a": 1}
             inputfile = "new.toml"
-            def load(self): pass
+
+            def load(self):
+                pass
 
         diff = VisualizationDiff(OldViz(), NewViz())
         result = diff.compare()
@@ -211,17 +210,22 @@ class TestVisualizationDiff:
 
     def test_compare_modified(self):
         """Test detecting modifications."""
+
         class OldViz:
             _loaded = True
             inputdata = {"a": 1}
             inputfile = "old.toml"
-            def load(self): pass
+
+            def load(self):
+                pass
 
         class NewViz:
             _loaded = True
             inputdata = {"a": 2}
             inputfile = "new.toml"
-            def load(self): pass
+
+            def load(self):
+                pass
 
         diff = VisualizationDiff(OldViz(), NewViz())
         result = diff.compare()
@@ -233,17 +237,22 @@ class TestVisualizationDiff:
 
     def test_compare_nested(self):
         """Test comparing nested structures."""
+
         class OldViz:
             _loaded = True
             inputdata = {"graph": {"name": "Old", "version": 1}}
             inputfile = "old.toml"
-            def load(self): pass
+
+            def load(self):
+                pass
 
         class NewViz:
             _loaded = True
             inputdata = {"graph": {"name": "New", "version": 1}}
             inputfile = "new.toml"
-            def load(self): pass
+
+            def load(self):
+                pass
 
         diff = VisualizationDiff(OldViz(), NewViz())
         result = diff.compare()
@@ -255,6 +264,7 @@ class TestVisualizationDiff:
 
     def test_compare_lists_with_ids(self):
         """Test comparing lists with id fields."""
+
         class OldViz:
             _loaded = True
             inputdata = {
@@ -264,7 +274,9 @@ class TestVisualizationDiff:
                 ]
             }
             inputfile = "old.toml"
-            def load(self): pass
+
+            def load(self):
+                pass
 
         class NewViz:
             _loaded = True
@@ -275,7 +287,9 @@ class TestVisualizationDiff:
                 ]
             }
             inputfile = "new.toml"
-            def load(self): pass
+
+            def load(self):
+                pass
 
         diff = VisualizationDiff(OldViz(), NewViz())
         result = diff.compare()
@@ -287,17 +301,22 @@ class TestVisualizationDiff:
 
     def test_summary_report(self):
         """Test summary report generation."""
+
         class OldViz:
             _loaded = True
             inputdata = {"a": 1}
             inputfile = "old.toml"
-            def load(self): pass
+
+            def load(self):
+                pass
 
         class NewViz:
             _loaded = True
             inputdata = {"b": 2}
             inputfile = "new.toml"
-            def load(self): pass
+
+            def load(self):
+                pass
 
         diff = VisualizationDiff(OldViz(), NewViz())
         report = diff.summary_report()
@@ -308,11 +327,14 @@ class TestVisualizationDiff:
 
     def test_summary_report_no_changes(self):
         """Test summary report with no changes."""
+
         class MockViz:
             _loaded = True
             inputdata = {"a": 1}
             inputfile = "test.toml"
-            def load(self): pass
+
+            def load(self):
+                pass
 
         diff = VisualizationDiff(MockViz(), MockViz())
         report = diff.summary_report()
@@ -321,17 +343,22 @@ class TestVisualizationDiff:
 
     def test_ignore_paths(self):
         """Test ignoring specific paths."""
+
         class OldViz:
             _loaded = True
             inputdata = {"meta": {"version": 1}, "data": {"x": 1}}
             inputfile = "old.toml"
-            def load(self): pass
+
+            def load(self):
+                pass
 
         class NewViz:
             _loaded = True
             inputdata = {"meta": {"version": 2}, "data": {"x": 2}}
             inputfile = "new.toml"
-            def load(self): pass
+
+            def load(self):
+                pass
 
         diff = VisualizationDiff(OldViz(), NewViz())
         result = diff.compare(ignore_paths=["meta"])
@@ -342,11 +369,14 @@ class TestVisualizationDiff:
 
     def test_save_report_md(self):
         """Test saving report as Markdown."""
+
         class MockViz:
             _loaded = True
             inputdata = {"a": 1}
             inputfile = "test.toml"
-            def load(self): pass
+
+            def load(self):
+                pass
 
         with tempfile.TemporaryDirectory() as tmpdir:
             diff = VisualizationDiff(MockViz(), MockViz())
@@ -356,11 +386,14 @@ class TestVisualizationDiff:
 
     def test_save_report_json(self):
         """Test saving report as JSON."""
+
         class MockViz:
             _loaded = True
             inputdata = {"a": 1}
             inputfile = "test.toml"
-            def load(self): pass
+
+            def load(self):
+                pass
 
         with tempfile.TemporaryDirectory() as tmpdir:
             diff = VisualizationDiff(MockViz(), MockViz())
@@ -369,6 +402,7 @@ class TestVisualizationDiff:
             assert os.path.exists(output)
 
             import json
+
             with open(output) as f:
                 data = json.load(f)
             assert "summary" in data
@@ -390,8 +424,6 @@ if __name__ == "__main__":
 def test_compare_files_supports_newer_modules(tmp_path, viz_type, template):
     # compare_files() only knew attack trees, attack graphs and threat models.
     import shutil
-
-    from usecvislib.diff import compare_files
 
     src = os.path.join(os.path.dirname(__file__), "..", "templates", template)
     old = tmp_path / f"old{os.path.splitext(template)[1]}"

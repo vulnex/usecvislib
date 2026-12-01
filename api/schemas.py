@@ -34,6 +34,68 @@ class OutputFormat(str, Enum):
     PNG = "png"
     PDF = "pdf"
     SVG = "svg"
+    HTML = "html"  # interactive page of an SVG-engine picture (render_engine=svg only)
+
+
+class DetailLevel(str, Enum):
+    """How much of the data behind a picture the interactive model carries."""
+
+    FULL = "full"
+    MINIMAL = "minimal"  # labels, kinds, severity and structure only
+
+
+class InteractiveModelPayload(BaseModel):
+    """The interactive model of a picture (schema: usecvislib/models/interactive_model.schema.json)."""
+
+    model_config = ConfigDict(extra="allow")
+
+    version: int = Field(..., description="Model format version")
+    module: str = Field(..., description="SVG engine module slug (the SVG's data-usv-module)")
+    title: str
+    metadata: Optional[dict[str, str]] = Field(None, description="Template header (details=full only)")
+    nodes: dict[str, dict[str, Any]] = Field(..., description="Drawn nodes keyed by their data-node-id")
+    edges: list[dict[str, Any]] = Field(..., description="Drawn edges with id, from, to, kind")
+    groups: dict[str, dict[str, Any]] = Field(..., description="Drawn groups keyed by their data-group-id")
+    facets: dict[str, list[str]] = Field(..., description="Filter dimensions and their values")
+    views: dict[str, Any] = Field(..., description="Module overlay data (ids, numbers, short enums)")
+
+
+class InteractiveResponse(BaseModel):
+    """An SVG-engine picture and its interactive model, from one render."""
+
+    svg: str = Field(..., description="The picture (SVG text, same as /visualize with format=svg, render_engine=svg)")
+    model: InteractiveModelPayload
+
+
+class InteractiveDriftResponse(BaseModel):
+    """A drift picture (SVG engine) with its interactive model and the change summary."""
+
+    svg: str
+    model: InteractiveModelPayload
+    summary: dict[str, int] = Field(..., description="added / removed / modified / total")
+    inversions: Optional[dict[str, Any]] = Field(None, description="Privilege gradients: new / fixed / changed")
+
+
+class EngagementPicture(BaseModel):
+    """One picture of an engagement: its SVG and interactive model."""
+
+    id: str
+    module: str
+    title: str
+    svg: str
+    model: InteractiveModelPayload
+
+
+class InteractiveEngagementResponse(BaseModel):
+    """An engagement's pictures and what they share [IV7.10]."""
+
+    name: str
+    description: str = ""
+    pictures: list[EngagementPicture]
+    links: list[dict[str, Any]] = Field(
+        default_factory=list,
+        description="Shared identifiers and labels: [{key, kind (cve, cwe, attack, atlas, label), value, refs: [{picture, type, id}]}]",
+    )
 
 
 class RenderEngine(str, Enum):
@@ -378,6 +440,7 @@ class VisualizationMode(str, Enum):
     INCIDENT_TIMELINE = "incident_timeline"
     VULN_TREE = "vuln_tree"
     MAESTRO = "maestro"
+    MATRIX = "matrix"
 
 
 class ConfigFormat(str, Enum):
@@ -553,6 +616,22 @@ class TimelineMode(str, Enum):
     COMPACT = "compact"
 
 
+class TimelineAxis(str, Enum):
+    """Incident timeline time axis: clock time, offsets from the first event, or one slot per event."""
+
+    TIME = "time"
+    RELATIVE = "relative"
+    ORDINAL = "ordinal"
+
+
+class TimelineTimeFormat(str, Enum):
+    """Incident timeline time labels (a strftime pattern is set in the file instead)."""
+
+    CLOCK = "clock"
+    RELATIVE = "relative"
+    NONE = "none"
+
+
 class TimelineResponseMetrics(BaseModel):
     """Response-time deltas derived from IR phase boundaries."""
 
@@ -619,6 +698,77 @@ class VulnTreeStats(BaseModel):
     root_packages: list[str] = Field(default_factory=list)
     impacted_roots: list[str] = Field(default_factory=list, description="Roots exposed to a transitive CVE")
     remediation_available: int = Field(default=0, description="CVEs with a known fixed version")
+    warnings: list[str] = Field(default_factory=list)
+    metadata: Optional[TemplateMetadata] = Field(default=None, description="Template metadata")
+
+
+class MatrixStyle(str, Enum):
+    """Matrix / scorecard styles (SVG engine only)."""
+
+    DEFAULT = "sv_default"
+    DARK = "sv_dark"
+    PRINT = "sv_print"
+    CORPORATE = "sv_corporate"
+    MINIMAL = "sv_minimal"
+
+
+class MatrixColumnCount(BaseModel):
+    """A column and its count of cells in the worst state."""
+
+    column: str
+    count: int
+
+
+class MatrixStats(BaseModel):
+    """Matrix / scorecard statistics response."""
+
+    name: str
+    rows: int
+    columns: int
+    cells: int
+    state_counts: dict[str, int] = Field(default_factory=dict, description="Cells per state (and 'empty')")
+    per_column: dict[str, dict[str, int]] = Field(default_factory=dict)
+    per_row: dict[str, dict[str, int]] = Field(default_factory=dict)
+    worst_state: Optional[str] = Field(default=None, description="The state findings count")
+    worst_cells: int = 0
+    weakest_columns: list[MatrixColumnCount] = Field(
+        default_factory=list, description="Columns by their count of worst-state cells"
+    )
+    warnings: list[str] = Field(default_factory=list)
+    metadata: Optional[TemplateMetadata] = Field(default=None, description="Template metadata")
+
+
+class SectionMapStyle(str, Enum):
+    """Section map styles (SVG engine only)."""
+
+    DEFAULT = "sv_default"
+    DARK = "sv_dark"
+    PRINT = "sv_print"
+    CORPORATE = "sv_corporate"
+    MINIMAL = "sv_minimal"
+
+
+class SectionMapMaxEntropy(BaseModel):
+    """The region with the highest entropy."""
+
+    region: str
+    entropy: float
+
+
+class SectionMapStats(BaseModel):
+    """Section map statistics response."""
+
+    title: str
+    verdict: str = ""
+    regions: int
+    sections: int
+    segments: int
+    per_band: dict[str, int] = Field(default_factory=dict, description="Regions per entropy band, in band order")
+    small_sample: int = Field(default=0, description="Regions measured on a small sample")
+    too_small: int = Field(default=0, description="Regions too small to measure (no entropy)")
+    max_entropy: Optional[SectionMapMaxEntropy] = None
+    top_band: str = ""
+    top_band_regions: list[str] = Field(default_factory=list, description="Regions in the highest band")
     warnings: list[str] = Field(default_factory=list)
     metadata: Optional[TemplateMetadata] = Field(default=None, description="Template metadata")
 
@@ -754,6 +904,9 @@ class AttackPath(BaseModel):
 
     path: list[str]
     length: int
+    node_ids: list[str] = Field(
+        default_factory=list, description="The path as drawn node ids (data-node-id / interactive model ids)"
+    )
 
 
 class AttackPathsResponse(BaseModel):

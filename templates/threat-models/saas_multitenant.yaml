@@ -578,27 +578,32 @@ boundaries:
     trustLevel: 100
 threats:
   tenant_isolation_bypass:
-    element: tenant_isolation
+    category: Information Disclosure
+    element: core_app_service
     threat: Cross-tenant data access via isolation bypass
     mitigation: Strict tenant context, row-level security, testing
     cvss_vector: CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:N
   noisy_neighbor:
-    element: shared_resources
+    category: Denial of Service
+    element: core_app_service
     threat: Resource exhaustion affecting other tenants
     mitigation: Resource quotas, rate limiting, fair scheduling
     cvss_vector: CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:N/I:N/A:H
   privilege_escalation_admin:
-    element: admin_console
+    category: Elevation of Privilege
+    element: user_service
     threat: Tenant admin escalating to platform admin
     mitigation: Strict RBAC, privilege separation, audit logging
     cvss: 9.0
   api_key_leakage:
+    category: Information Disclosure
     element: api_gateway
     threat: API key exposure enabling unauthorized access
     mitigation: Key rotation, scoped permissions, usage monitoring
     cvss_vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N
   subdomain_takeover:
-    element: custom_domains
+    category: Spoofing
+    element: cdn
     threat: Subdomain takeover of abandoned tenant domain
     mitigation: Domain validation, dangling DNS detection, cleanup
     cvss_vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N

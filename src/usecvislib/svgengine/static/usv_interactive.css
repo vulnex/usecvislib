@@ -1,0 +1,140 @@
+/*
+ * VULNEX -Universal Security Visualization Library-
+ *
+ * File: usv_interactive.css
+ * Author: Simon Roses Femerling
+ * Created: 2026-11-26
+ * Last Modified: 2026-11-26
+ * Version: 0.7.0
+ * License: Apache-2.0
+ * Copyright (c) 2026 VULNEX. All rights reserved.
+ * https://www.vulnex.com
+ *
+ * State styles for usv_interactive.js [IV1.1]. Classes only: the core never
+ * restyles drawn geometry inline. Colours are custom properties so each
+ * theme (and the host page) can override them; dark sv_* themes get
+ * lighter accents.
+ */
+
+.usv-svg.usv-interactive {
+  --usv-accent: #2563eb;
+  --usv-hover: #60a5fa;
+  --usv-dim-opacity: 0.18;
+}
+
+.usv-svg.usv-interactive[data-usv-theme*='dark'],
+.usv-svg.usv-interactive[data-usv-theme*='neon'] {
+  --usv-accent: #93c5fd;
+  --usv-hover: #bfdbfe;
+  --usv-dim-opacity: 0.25;
+}
+
+.usv-svg.usv-interactive .usv-node,
+.usv-svg.usv-interactive .usv-edge,
+.usv-svg.usv-interactive .usv-hit {
+  cursor: pointer;
+}
+
+/* Hover: a soft outline that never moves geometry */
+.usv-svg.usv-interactive .usv-node.usv-hover > :first-child,
+.usv-svg.usv-interactive .usv-cluster.usv-hover > rect {
+  stroke: var(--usv-hover);
+  stroke-width: 2.5px;
+}
+
+.usv-svg.usv-interactive .usv-edge.usv-hover path {
+  stroke: var(--usv-hover);
+  stroke-width: 2.5px;
+}
+
+/* Selection */
+.usv-svg.usv-interactive .usv-node.usv-selected > :first-child,
+.usv-svg.usv-interactive .usv-cluster.usv-selected > rect,
+.usv-svg.usv-interactive .usv-phase.usv-selected > :first-child {
+  stroke: var(--usv-accent);
+  stroke-width: 3px;
+}
+
+.usv-svg.usv-interactive .usv-edge.usv-selected path {
+  stroke: var(--usv-accent);
+  stroke-width: 3px;
+}
+
+/* Keyboard focus ring (arrow keys) */
+.usv-svg.usv-interactive:focus {
+  outline: none;
+}
+
+.usv-svg.usv-interactive:focus-visible {
+  outline: 2px dashed var(--usv-accent);
+  outline-offset: -2px;
+}
+
+.usv-svg.usv-interactive .usv-node.usv-focus > :first-child {
+  stroke: var(--usv-accent);
+  stroke-width: 3px;
+  stroke-dasharray: 4 2;
+}
+
+/* Dim / highlight: search, filters, neighbour focus, paths */
+.usv-svg.usv-interactive .usv-dim {
+  opacity: var(--usv-dim-opacity);
+}
+
+.usv-svg.usv-interactive .usv-node.usv-hl > :first-child {
+  stroke: var(--usv-accent);
+  stroke-width: 2.5px;
+}
+
+.usv-svg.usv-interactive .usv-edge.usv-hl path,
+.usv-svg.usv-interactive .usv-rail.usv-hl path {
+  stroke: var(--usv-accent);
+  stroke-width: 2.5px;
+}
+
+/* Folded subtrees (attack trees): hidden in place, the layout never moves */
+.usv-svg.usv-interactive .usv-hidden {
+  display: none;
+}
+
+/* What-if: removed nodes and blocked edges, struck through */
+.usv-svg.usv-interactive {
+  --usv-removed: #dc2626;
+}
+
+.usv-svg.usv-interactive .usv-removed {
+  opacity: 0.45;
+}
+
+.usv-svg.usv-interactive .usv-edge.usv-removed path,
+.usv-svg.usv-interactive .usv-rail.usv-removed path {
+  stroke-dasharray: 3 3;
+}
+
+.usv-svg.usv-interactive .usv-strike {
+  stroke: var(--usv-removed);
+  stroke-width: 2px;
+  pointer-events: none;
+}
+
+/* Runtime badges: overlay values (STRIDE letters, scores) and "+N" folded */
+.usv-svg.usv-interactive .usv-ov-badge rect {
+  fill: var(--usv-accent);
+}
+
+.usv-svg.usv-interactive .usv-ov-badge text {
+  fill: #ffffff;
+  font: bold 10px sans-serif;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .usv-svg.usv-interactive .usv-node,
+  .usv-svg.usv-interactive .usv-edge,
+  .usv-svg.usv-interactive .usv-rail,
+  .usv-svg.usv-interactive .usv-cluster,
+  .usv-svg.usv-interactive .usv-badge,
+  .usv-svg.usv-interactive .usv-edge-label {
+    transition: opacity 120ms ease;
+  }
+}

@@ -8,37 +8,37 @@
 #
 
 import logging
-import os
 from typing import Optional
 
-from fastapi import APIRouter, BackgroundTasks, File, Query, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 
 from usecvislib import PrivilegeGradient
 from usecvislib.privilegegradient import PrivilegeGradientError
+from usecvislib.svgengine.report import ReportOptions
 from usecvislib.utils import ConfigError, FileError
 
 from ..auth import request_api_key
 from ..config import (
     RATE_LIMIT_ANALYZE,
     RATE_LIMIT_VISUALIZE,
-    REQUEST_TIMEOUT_VISUALIZE,
-    TEMP_DIR,
     limiter,
 )
 from ..helpers import (
     TempFiles,
     collapse_option,
-    file_response,
     handle_errors,
     in_worker,
-    resolve_images_to_temp,
-    run_sync_with_timeout,
+    interactive_upload,
+    report_params,
     save_upload_file,
     validate_config_file_extension,
+    visualize_response,
 )
 from ..schemas import (
+    DetailLevel,
     GradientStats,
+    InteractiveResponse,
     InversionsResponse,
     OutputFormat,
     PrivilegeGradientStyle,
@@ -107,6 +107,11 @@ async def visualize_privilege_gradient(
         description="Comma-separated component ids that stay drawn in collapsed groups. "
         "Overrides gradient.keep_ids in the file.",
     ),
+    report: Optional[ReportOptions] = Depends(report_params),
+    details: DetailLevel = Query(
+        default=DetailLevel.FULL,
+        description="format=html only: full, or minimal (labels, kinds, severity and structure, for sharing)",
+    ),
 ):
     """
     Generate a privilege gradient graph visualization from an uploaded configuration file.
@@ -120,35 +125,25 @@ async def visualize_privilege_gradient(
     """
     temps = TempFiles()
     with handle_errors(temps, _CLIENT_ERRORS):
-        validate_config_file_extension(file.filename)
-        input_path = temps.add(save_upload_file(file))
-        output_base = temps.add_prefix(os.path.join(TEMP_DIR, f"output_{os.urandom(8).hex()}"))
-        input_for_viz = resolve_images_to_temp(input_path, temps, request_api_key(request))
-
-        styleid = style.value
-        if render_engine == RenderEngine.SVG and style == PrivilegeGradientStyle.DEFAULT:
-            styleid = ""  # let the engine pick sv_default
-        pg = PrivilegeGradient(
-            input_for_viz,
-            output_base,
-            format=format.value,
-            styleid=styleid,
-            render_engine=render_engine.value,
+        return await visualize_response(
+            file,
+            temps,
+            background_tasks,
+            PrivilegeGradient,
+            format=format,
+            style=style,
+            render_engine=render_engine,
+            details=details,
+            report=report,
+            operation="privilege gradient visualization",
+            filename="privilege_gradient",
             group_by=group_by,
             collapse=collapse_option(collapse),
             max_nodes=max_nodes,
             keep=keep,
             keep_ids=keep_ids,
-        )
-        await run_sync_with_timeout(
-            pg.BuildPrivilegeGradient,
-            REQUEST_TIMEOUT_VISUALIZE,
-            "privilege gradient visualization",
-            on_abandon=temps.cleanup,
-        )
-
-        return file_response(
-            f"{output_base}.{format.value}", format, f"privilege_gradient.{format.value}", temps, background_tasks
+            api_key=request_api_key(request),
+            images=True,
         )
 
 
@@ -250,3 +245,72 @@ def validate_privilege_gradient(
         errors = pg.validate()
 
         return {"valid": len(errors) == 0, "errors": errors}
+
+
+@router.post(
+    "/interactive/privilege-gradient",
+    response_model=InteractiveResponse,
+    response_model_exclude_none=True,
+    summary="Privilege gradient picture and its interactive model",
+)
+@limiter.limit(RATE_LIMIT_VISUALIZE)
+async def interactive_privilege_gradient(
+    request: Request,
+    file: UploadFile = File(..., description="Privilege gradient definition (TOML, JSON or YAML)"),
+    style: PrivilegeGradientStyle = Query(
+        default=PrivilegeGradientStyle.DEFAULT, description="SVG engine style preset (sv_*); default sv_default"
+    ),
+    group_by: Optional[str] = Query(
+        default=None,
+        max_length=64,
+        description="Group components within their zone by this component field (e.g. role); group ids are "
+        "<zone>/<value>. Overrides gradient.group_by in the file.",
+    ),
+    collapse: Optional[str] = Query(
+        default=None,
+        max_length=1000,
+        description="Draw groups as one summary component: none, all, auto (largest first until max_nodes), "
+        "or comma-separated group ids. Overrides gradient.collapse in the file.",
+    ),
+    max_nodes: Optional[int] = Query(
+        default=None, ge=1, le=10000, description="Component target for collapse=auto (default 300)"
+    ),
+    keep: Optional[str] = Query(
+        default=None,
+        max_length=32,
+        description="inversions: components taking part in an inversion stay drawn next to their collapsed "
+        "group's card. Overrides gradient.keep in the file.",
+    ),
+    keep_ids: Optional[str] = Query(
+        default=None,
+        max_length=4000,
+        description="Comma-separated component ids that stay drawn in collapsed groups. "
+        "Overrides gradient.keep_ids in the file.",
+    ),
+    details: DetailLevel = Query(
+        default=DetailLevel.FULL, description="full, or minimal: labels, kinds, severity and structure only"
+    ),
+):
+    """
+    Render the privilege gradient with the SVG engine and return the picture
+    with its interactive model: every drawn node, edge and group by the ids the
+    SVG carries, with details, filter facets and overlay views. One render, so
+    the model always matches the picture.
+    """
+    temps = TempFiles()
+    with handle_errors(temps, _CLIENT_ERRORS):
+        return await interactive_upload(
+            file,
+            temps,
+            PrivilegeGradient,
+            style=style,
+            details=details,
+            operation="privilege gradient interactive view",
+            group_by=group_by,
+            collapse=collapse_option(collapse),
+            max_nodes=max_nodes,
+            keep=keep,
+            keep_ids=keep_ids,
+            api_key=request_api_key(request),
+            images=True,
+        )

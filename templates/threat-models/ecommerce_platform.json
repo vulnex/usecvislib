@@ -423,31 +423,36 @@
   },
   "threats": {
     "payment_card_theft": {
+      "category": "Information Disclosure",
       "element": "payment_gateway",
       "threat": "Payment card data interception or theft",
       "mitigation": "PCI-DSS compliance, tokenization, end-to-end encryption",
       "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"
     },
     "account_takeover": {
-      "element": "customer_accounts",
+      "category": "Spoofing",
+      "element": "auth_service",
       "threat": "Customer account takeover via credential stuffing",
       "mitigation": "MFA, rate limiting, breach password detection",
       "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N"
     },
     "cart_manipulation": {
-      "element": "shopping_cart",
+      "category": "Tampering",
+      "element": "cart_service",
       "threat": "Price manipulation in shopping cart",
       "mitigation": "Server-side price validation, integrity checks",
       "cvss": 7.5
     },
     "inventory_fraud": {
-      "element": "inventory_system",
+      "category": "Tampering",
+      "element": "product_service",
       "threat": "Inventory manipulation for fraud",
       "mitigation": "Transaction logging, anomaly detection, reconciliation",
       "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:H/A:L"
     },
     "order_injection": {
-      "element": "order_management",
+      "category": "Tampering",
+      "element": "order_service",
       "threat": "SQL injection in order search functionality",
       "mitigation": "Parameterized queries, input validation, WAF",
       "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N"

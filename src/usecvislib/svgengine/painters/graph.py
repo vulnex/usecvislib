@@ -322,7 +322,9 @@ def _paint_clusters(scene: Scene, canvas: SvgCanvas, theme: dict[str, Any]) -> N
         stroke_width = 1.6 if grp.dashed else 1.2
         label = grp.label
         classes = ["usv-cluster"]
-        data = {"cluster-id": grp.id, "label": grp.label or grp.id, **grp.data}
+        data = {"cluster-id": grp.id, "group-id": grp.id, "label": grp.label or grp.id, **grp.data}
+        if grp.parent:
+            data["parent"] = grp.parent  # nested cluster: its enclosing group's id
         if grp.diff:
             # Drift: the border takes the change color, the label its sign
             classes.append(f"usv-diff--{grp.diff}")
@@ -471,7 +473,14 @@ def _paint_edges(scene: Scene, canvas: SvgCanvas, theme: dict[str, Any], edge_cf
             canvas.add(
                 "labels",
                 shapes.edge_label(
-                    anchor[0], anchor[1], edge.label, label_size, edge.label_color or label_color, page_bg
+                    anchor[0],
+                    anchor[1],
+                    edge.label,
+                    label_size,
+                    edge.label_color or label_color,
+                    page_bg,
+                    src=edge.src,
+                    dst=edge.dst,
                 ),
             )
 
@@ -573,6 +582,7 @@ def _paint_nodes(
                     text_color="#ffffff",
                     size=chip_size,
                     ring=page["background"],
+                    ref=node.id,
                     variant="diff",
                 ),
             )
@@ -592,6 +602,7 @@ def _paint_nodes(
                     text_color=theme["badges"]["text"],
                     size=badge_size,
                     ring=page["background"],
+                    ref=node.id,
                     variant="sources",
                 ),
             )
@@ -611,6 +622,7 @@ def _paint_nodes(
                     text_color=theme["badges"]["text"],
                     size=badge_size,
                     ring=page["background"],
+                    ref=node.id,
                 ),
             )
 

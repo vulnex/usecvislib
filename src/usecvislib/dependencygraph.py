@@ -356,7 +356,7 @@ class DependencyGraph(VisualizationBase):
             node_attrs = {**external_style}
             version = mod_data.get("version", "")
             if version:
-                label = f"<<B>{utils.escape_dot_label(mod_name)}</B><BR/><FONT POINT-SIZE='8'><I>v{utils.escape_dot_label(str(version))}</I></FONT>>"
+                label = f"<<B>{utils.escape_html_label(mod_name)}</B><BR/><FONT POINT-SIZE='8'><I>v{utils.escape_html_label(str(version))}</I></FONT>>"
             else:
                 label = mod_name
         else:
@@ -377,7 +377,7 @@ class DependencyGraph(VisualizationBase):
 
             # SLOC label
             if sloc and sloc > 0:
-                label = f"<<B>{utils.escape_dot_label(mod_name)}</B><BR/><FONT POINT-SIZE='8'>{sloc:,} SLOC</FONT>>"
+                label = f"<<B>{utils.escape_html_label(mod_name)}</B><BR/><FONT POINT-SIZE='8'>{sloc:,} SLOC</FONT>>"
             else:
                 label = mod_name
 
@@ -421,6 +421,35 @@ class DependencyGraph(VisualizationBase):
         except Exception as e:
             self.logger.error(f"Failed to render graph to {outputfile}: {e}")
             raise DependencyGraphError(f"Failed to render graph: {e}") from e
+
+    def _model_extras(self) -> list[tuple[Any, dict, frozenset]]:
+        known = frozenset({"group", "sloc", "external"})
+        return [(i, e, known) for i, e in self._modules.items() if isinstance(e, dict)]
+
+    def _node_ids(self) -> list[tuple[Any, str]]:
+        return [(mod_id, "module") for mod_id in self._modules]
+
+    def _enrich_model(self, model: Any) -> None:
+        for mod_id, mod in self._modules.items():
+            node = model.node(mod_id)
+            if node is None:
+                continue
+            node.set_description(mod.get("description"))
+            node.add_field("Name", mod.get("name"))
+            node.add_field("Group", mod.get("group"))
+            node.add_field("SLOC", mod.get("sloc"))
+            node.add_field("External", self._is_external(mod))
+            if mod.get("group"):
+                model.assign(node, mod["group"])
+        for dep in self._dependencies:
+            for edge in model.edges_between(dep.get("from"), dep.get("to")):
+                edge.add_field("Type", dep.get("type"))
+                edge.add_field("Weight", dep.get("weight"))
+        # Declared cycles, kept when every module in them is drawn
+        cycles = [[utils.sanitize_node_id(i) for i in c] for c in self._circular]
+        cycles = [c for c in cycles if c and all(i in model.nodes for i in c)]
+        if cycles:
+            model.views["cycles"] = cycles
 
     def _validate_impl(self) -> list[str]:
         errors: list[str] = []
@@ -468,11 +497,8 @@ class DependencyGraph(VisualizationBase):
         external_count = sum(1 for m in self._modules.values() if self._is_external(m))
         internal_count = len(self._modules) - external_count
 
-        groups = set()
-        for m in self._modules.values():
-            g = m.get("group", "")
-            if g:
-                groups.add(g)
+        # In the order the configuration first names them (a set's order changed from run to run)
+        groups = dict.fromkeys(m["group"] for m in self._modules.values() if m.get("group"))
 
         return {
             "title": title,

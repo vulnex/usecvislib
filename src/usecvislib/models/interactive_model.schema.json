@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://www.vulnex.com/usecvislib/interactive_model.schema.json",
+  "title": "USecVisLib interactive model",
+  "description": "JSON sidecar of an SVG-engine picture: nodes, edges and groups as drawn (ids match the SVG's data-node-id / data-from / data-to / data-group-id), their details, filter facets and overlay views. Produced by VisualizationBase.interactive_model().",
+  "type": "object",
+  "required": ["version", "module", "title", "nodes", "edges", "groups", "facets", "views"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {"const": 1},
+    "module": {"type": "string", "description": "SVG engine module slug (the SVG's data-usv-module)."},
+    "title": {"type": "string"},
+    "metadata": {
+      "type": "object",
+      "description": "Template header (details=\"full\" only).",
+      "additionalProperties": {"type": "string"}
+    },
+    "nodes": {
+      "type": "object",
+      "description": "Drawn nodes keyed by their sanitized id.",
+      "propertyNames": {"$ref": "#/$defs/id"},
+      "additionalProperties": {"$ref": "#/$defs/node"}
+    },
+    "edges": {"type": "array", "items": {"$ref": "#/$defs/edge"}},
+    "groups": {
+      "type": "object",
+      "description": "Drawn groups (clusters, zones, phases, layers) keyed by their sanitized id.",
+      "propertyNames": {"$ref": "#/$defs/id"},
+      "additionalProperties": {"$ref": "#/$defs/group"}
+    },
+    "facets": {
+      "type": "object",
+      "description": "Filter dimensions: kind, severity, group and module-specific ones, each with its values in display order.",
+      "additionalProperties": {"type": "array", "items": {"type": "string"}}
+    },
+    "views": {
+      "type": "object",
+      "description": "Module overlay data. Holds only ids, numbers and short enum strings, so it is kept with details=\"minimal\"; facet_labels holds the wording of facet values that the picture draws (legend entries, column headers).",
+      "additionalProperties": true
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[A-Za-z_-][A-Za-z0-9_-]*$"},
+    "severity": {"type": "string"},
+    "diff": {"enum": ["added", "removed", "modified", "changed", "unchanged"]},
+    "description": {"type": "string"},
+    "fields": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["label", "value"],
+        "additionalProperties": false,
+        "properties": {"label": {"type": "string"}, "value": {"type": "string"}}
+      }
+    },
+    "lists": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["label", "items"],
+        "additionalProperties": false,
+        "properties": {"label": {"type": "string"}, "items": {"type": "array", "items": {"type": "string"}}}
+      }
+    },
+    "tags": {"type": "array", "items": {"type": "string"}},
+    "node": {
+      "type": "object",
+      "required": ["label", "kind"],
+      "additionalProperties": false,
+      "properties": {
+        "label": {"type": "string"},
+        "kind": {"type": "string"},
+        "severity": {"$ref": "#/$defs/severity"},
+        "cvss": {"type": "number", "minimum": 0, "maximum": 10},
+        "group": {"$ref": "#/$defs/id"},
+        "inferred": {"const": true},
+        "diff": {"$ref": "#/$defs/diff"},
+        "facets": {
+          "type": "object",
+          "description": "This node's value of each module facet (a list for multi-valued facets); kept with details=\"minimal\".",
+          "additionalProperties": {"oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]}
+        },
+        "description": {"$ref": "#/$defs/description"},
+        "fields": {"$ref": "#/$defs/fields"},
+        "lists": {"$ref": "#/$defs/lists"},
+        "tags": {"$ref": "#/$defs/tags"}
+      }
+    },
+    "edge": {
+      "type": "object",
+      "required": ["id", "from", "to", "kind"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "pattern": "^[A-Za-z_-][A-Za-z0-9_-]*>[A-Za-z_-][A-Za-z0-9_-]*#[0-9]+$"},
+        "from": {"$ref": "#/$defs/id"},
+        "to": {"$ref": "#/$defs/id"},
+        "kind": {"type": "string"},
+        "label": {"type": "string"},
+        "severity": {"$ref": "#/$defs/severity"},
+        "inferred": {"const": true},
+        "diff": {"$ref": "#/$defs/diff"},
+        "description": {"$ref": "#/$defs/description"},
+        "fields": {"$ref": "#/$defs/fields"},
+        "lists": {"$ref": "#/$defs/lists"},
+        "tags": {"$ref": "#/$defs/tags"}
+      }
+    },
+    "group": {
+      "type": "object",
+      "required": ["label", "kind", "members"],
+      "additionalProperties": false,
+      "properties": {
+        "label": {"type": "string"},
+        "kind": {"type": "string"},
+        "members": {"type": "array", "items": {"$ref": "#/$defs/id"}},
+        "parent": {"$ref": "#/$defs/id"},
+        "diff": {"$ref": "#/$defs/diff"},
+        "description": {"$ref": "#/$defs/description"},
+        "fields": {"$ref": "#/$defs/fields"},
+        "lists": {"$ref": "#/$defs/lists"},
+        "tags": {"$ref": "#/$defs/tags"}
+      }
+    }
+  }
+}

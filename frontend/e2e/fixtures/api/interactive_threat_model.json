@@ -1,0 +1,745 @@
+{
+ "model": {
+  "edges": [
+   {
+    "fields": [
+     {
+      "label": "Protocol",
+      "value": "HTTPS"
+     },
+     {
+      "label": "Encrypted",
+      "value": "yes"
+     }
+    ],
+    "from": "user",
+    "id": "user>waf#0",
+    "kind": "dataflow",
+    "label": "HTTPS Requests",
+    "to": "waf"
+   },
+   {
+    "fields": [
+     {
+      "label": "Protocol",
+      "value": "HTTPS"
+     },
+     {
+      "label": "Encrypted",
+      "value": "yes"
+     }
+    ],
+    "from": "attacker",
+    "id": "attacker>waf#0",
+    "kind": "dataflow",
+    "label": "Attack Traffic",
+    "to": "waf"
+   },
+   {
+    "fields": [
+     {
+      "label": "Protocol",
+      "value": "HTTPS"
+     },
+     {
+      "label": "Encrypted",
+      "value": "yes"
+     }
+    ],
+    "from": "waf",
+    "id": "waf>loadbalancer#0",
+    "kind": "dataflow",
+    "label": "Filtered Traffic",
+    "to": "loadbalancer"
+   },
+   {
+    "fields": [
+     {
+      "label": "Protocol",
+      "value": "HTTP"
+     }
+    ],
+    "from": "loadbalancer",
+    "id": "loadbalancer>webserver#0",
+    "kind": "dataflow",
+    "label": "Load Balanced",
+    "lists": [
+     {
+      "items": [
+       "I · Flow 'Load Balanced' transmits data unencrypted (CVSS 7.5)"
+      ],
+      "label": "Threats"
+     },
+     {
+      "items": [
+       "Encrypt all data in transit using TLS"
+      ],
+      "label": "Mitigations"
+     }
+    ],
+    "to": "webserver"
+   },
+   {
+    "fields": [
+     {
+      "label": "Protocol",
+      "value": "gRPC"
+     },
+     {
+      "label": "Encrypted",
+      "value": "yes"
+     },
+     {
+      "label": "Authenticates source",
+      "value": "yes"
+     }
+    ],
+    "from": "webserver",
+    "id": "webserver>appserver#0",
+    "kind": "dataflow",
+    "label": "API Calls",
+    "to": "appserver"
+   },
+   {
+    "fields": [
+     {
+      "label": "Protocol",
+      "value": "PostgreSQL"
+     },
+     {
+      "label": "Data",
+      "value": "CONFIDENTIAL"
+     },
+     {
+      "label": "Encrypted",
+      "value": "yes"
+     }
+    ],
+    "from": "appserver",
+    "id": "appserver>database#0",
+    "kind": "dataflow",
+    "label": "SQL Queries",
+    "to": "database"
+   },
+   {
+    "fields": [
+     {
+      "label": "Protocol",
+      "value": "Redis"
+     },
+     {
+      "label": "Encrypted",
+      "value": "yes"
+     }
+    ],
+    "from": "appserver",
+    "id": "appserver>cache#0",
+    "kind": "dataflow",
+    "label": "Cache Operations",
+    "to": "cache"
+   },
+   {
+    "fields": [
+     {
+      "label": "Protocol",
+      "value": "HTTPS"
+     },
+     {
+      "label": "Encrypted",
+      "value": "yes"
+     },
+     {
+      "label": "Authenticates source",
+      "value": "yes"
+     },
+     {
+      "label": "Carries credentials",
+      "value": "yes"
+     }
+    ],
+    "from": "appserver",
+    "id": "appserver>secrets#0",
+    "kind": "dataflow",
+    "label": "Fetch Secrets",
+    "to": "secrets"
+   }
+  ],
+  "facets": {
+   "kind": [
+    "external",
+    "process",
+    "datastore"
+   ],
+   "stride": [
+    "S",
+    "T",
+    "R",
+    "I",
+    "D",
+    "E"
+   ]
+  },
+  "groups": {},
+  "metadata": {
+   "author": "VULNEX",
+   "date": "2025-12-30",
+   "description": "Sample threat model for a web application",
+   "type": "Threat Model",
+   "version": "1.0.0"
+  },
+  "module": "dfd",
+  "nodes": {
+   "appserver": {
+    "description": "Backend API server",
+    "facets": {
+     "stride": [
+      "D"
+     ]
+    },
+    "fields": [
+     {
+      "label": "Server",
+      "value": "yes"
+     },
+     {
+      "label": "Sanitizes input",
+      "value": "yes"
+     },
+     {
+      "label": "Checks input bounds",
+      "value": "yes"
+     },
+     {
+      "label": "Access control",
+      "value": "yes"
+     }
+    ],
+    "kind": "process",
+    "label": "Application Server",
+    "lists": [
+     {
+      "items": [
+       "D · Application Server may not handle resource exhaustion (CVSS 7.5)"
+      ],
+      "label": "Threats"
+     },
+     {
+      "items": [
+       "Implement rate limiting and resource quotas"
+      ],
+      "label": "Mitigations"
+     }
+    ]
+   },
+   "attacker": {
+    "description": "Potential attacker",
+    "facets": {
+     "stride": [
+      "S",
+      "R"
+     ]
+    },
+    "fields": [
+     {
+      "label": "Trusted",
+      "value": "no"
+     }
+    ],
+    "kind": "external",
+    "label": "Threat Actor",
+    "lists": [
+     {
+      "items": [
+       "S · Untrusted entity Threat Actor could be spoofed (CVSS 7.5)",
+       "R · Threat Actor could deny performing actions (CVSS 5.3)"
+      ],
+      "label": "Threats"
+     },
+     {
+      "items": [
+       "Implement strong authentication",
+       "Implement comprehensive audit logging"
+      ],
+      "label": "Mitigations"
+     }
+    ]
+   },
+   "cache": {
+    "description": "Redis cache",
+    "facets": {
+     "stride": [
+      "T",
+      "R",
+      "D"
+     ]
+    },
+    "fields": [
+     {
+      "label": "Encrypted",
+      "value": "yes"
+     },
+     {
+      "label": "SQL",
+      "value": "no"
+     }
+    ],
+    "kind": "datastore",
+    "label": "Cache Layer",
+    "lists": [
+     {
+      "items": [
+       "T · Cache Layer has no access control: its data can be modified (CVSS 8.1)",
+       "R · Changes to Cache Layer are not audit-logged (CVSS 5.3)",
+       "D · Cache Layer has no backup: a failure or ransomware loses its data (CVSS 6.5)"
+      ],
+      "label": "Threats"
+     },
+     {
+      "items": [
+       "Restrict write access (least privilege, per-service credentials)",
+       "Enable audit logging of reads and writes",
+       "Back up regularly and test restores"
+      ],
+      "label": "Mitigations"
+     }
+    ]
+   },
+   "database": {
+    "description": "PostgreSQL database",
+    "facets": {
+     "stride": [
+      "T",
+      "R",
+      "D"
+     ]
+    },
+    "fields": [
+     {
+      "label": "Access control",
+      "value": "yes"
+     },
+     {
+      "label": "Encrypted",
+      "value": "yes"
+     },
+     {
+      "label": "SQL",
+      "value": "yes"
+     },
+     {
+      "label": "Stores PII",
+      "value": "yes"
+     }
+    ],
+    "kind": "datastore",
+    "label": "Database",
+    "lists": [
+     {
+      "items": [
+       "T · SQL Injection via unvalidated input",
+       "R · Changes to Database are not audit-logged (CVSS 5.3)",
+       "D · Database has no backup: a failure or ransomware loses its data (CVSS 6.5)"
+      ],
+      "label": "Threats"
+     },
+     {
+      "items": [
+       "Parameterized queries, input validation, WAF rules",
+       "Enable audit logging of reads and writes",
+       "Back up regularly and test restores"
+      ],
+      "label": "Mitigations"
+     }
+    ]
+   },
+   "loadbalancer": {
+    "description": "Application Load Balancer",
+    "facets": {
+     "stride": [
+      "T",
+      "D",
+      "E"
+     ]
+    },
+    "fields": [
+     {
+      "label": "Server",
+      "value": "yes"
+     },
+     {
+      "label": "Hardened",
+      "value": "yes"
+     }
+    ],
+    "kind": "process",
+    "label": "Load Balancer",
+    "lists": [
+     {
+      "items": [
+       "T · Load Balancer does not sanitize inputs (CVSS 8.6)",
+       "D · Load Balancer may not handle resource exhaustion (CVSS 7.5)",
+       "E · Load Balancer lacks access control (CVSS 8.8)"
+      ],
+      "label": "Threats"
+     },
+     {
+      "items": [
+       "Implement input validation and sanitization",
+       "Implement rate limiting and resource quotas",
+       "Implement RBAC/ABAC"
+      ],
+      "label": "Mitigations"
+     }
+    ]
+   },
+   "secrets": {
+    "description": "Credential storage",
+    "facets": {
+     "stride": [
+      "R",
+      "I",
+      "D"
+     ]
+    },
+    "fields": [
+     {
+      "label": "Access control",
+      "value": "yes"
+     },
+     {
+      "label": "Encrypted",
+      "value": "yes"
+     },
+     {
+      "label": "Stores credentials",
+      "value": "yes"
+     }
+    ],
+    "kind": "datastore",
+    "label": "Secrets Manager",
+    "lists": [
+     {
+      "items": [
+       "R · Changes to Secrets Manager are not audit-logged (CVSS 5.3)",
+       "I · Unauthorized access to credentials",
+       "D · Secrets Manager has no backup: a failure or ransomware loses its data (CVSS 6.5)"
+      ],
+      "label": "Threats"
+     },
+     {
+      "items": [
+       "Enable audit logging of reads and writes",
+       "IAM policies, encryption at rest, audit logging",
+       "Back up regularly and test restores"
+      ],
+      "label": "Mitigations"
+     }
+    ]
+   },
+   "user": {
+    "description": "Web application user",
+    "facets": {
+     "stride": [
+      "S",
+      "R"
+     ]
+    },
+    "fields": [
+     {
+      "label": "Trusted",
+      "value": "no"
+     }
+    ],
+    "kind": "external",
+    "label": "End User",
+    "lists": [
+     {
+      "items": [
+       "S · Untrusted entity End User could be spoofed (CVSS 7.5)",
+       "R · End User could deny performing actions (CVSS 5.3)"
+      ],
+      "label": "Threats"
+     },
+     {
+      "items": [
+       "Implement strong authentication",
+       "Implement comprehensive audit logging"
+      ],
+      "label": "Mitigations"
+     }
+    ]
+   },
+   "waf": {
+    "description": "Web Application Firewall and CDN",
+    "facets": {
+     "stride": [
+      "D",
+      "E"
+     ]
+    },
+    "fields": [
+     {
+      "label": "Server",
+      "value": "yes"
+     },
+     {
+      "label": "Sanitizes input",
+      "value": "yes"
+     },
+     {
+      "label": "Hardened",
+      "value": "yes"
+     }
+    ],
+    "kind": "process",
+    "label": "WAF / CDN",
+    "lists": [
+     {
+      "items": [
+       "D · Distributed denial of service attack",
+       "D · WAF / CDN may not handle resource exhaustion (CVSS 7.5)",
+       "E · WAF / CDN lacks access control (CVSS 8.8)"
+      ],
+      "label": "Threats"
+     },
+     {
+      "items": [
+       "Rate limiting, CDN protection, auto-scaling",
+       "Implement rate limiting and resource quotas",
+       "Implement RBAC/ABAC"
+      ],
+      "label": "Mitigations"
+     }
+    ]
+   },
+   "webserver": {
+    "description": "Nginx/Apache web server",
+    "facets": {
+     "stride": [
+      "T",
+      "D",
+      "E"
+     ]
+    },
+    "fields": [
+     {
+      "label": "Server",
+      "value": "yes"
+     },
+     {
+      "label": "Sanitizes input",
+      "value": "yes"
+     },
+     {
+      "label": "Encodes output",
+      "value": "yes"
+     }
+    ],
+    "kind": "process",
+    "label": "Web Server",
+    "lists": [
+     {
+      "items": [
+       "T · Cross-site scripting attacks",
+       "D · Web Server may not handle resource exhaustion (CVSS 7.5)",
+       "E · Web Server lacks access control (CVSS 8.8)"
+      ],
+      "label": "Threats"
+     },
+     {
+      "items": [
+       "Output encoding, CSP headers, input sanitization",
+       "Implement rate limiting and resource quotas",
+       "Implement RBAC/ABAC"
+      ],
+      "label": "Mitigations"
+     }
+    ]
+   }
+  },
+  "title": "Web Application",
+  "version": 1,
+  "views": {
+   "stride": {
+    "D": [
+     "waf",
+     "loadbalancer",
+     "webserver",
+     "appserver",
+     "database",
+     "cache",
+     "secrets"
+    ],
+    "E": [
+     "waf",
+     "loadbalancer",
+     "webserver"
+    ],
+    "I": [
+     "secrets",
+     "loadbalancer>webserver#0"
+    ],
+    "R": [
+     "user",
+     "attacker",
+     "database",
+     "cache",
+     "secrets"
+    ],
+    "S": [
+     "user",
+     "attacker"
+    ],
+    "T": [
+     "database",
+     "webserver",
+     "loadbalancer",
+     "cache"
+    ]
+   },
+   "threats": [
+    {
+     "category": "S",
+     "cvss": 7.5,
+     "id": "S-1",
+     "ref": "user"
+    },
+    {
+     "category": "S",
+     "cvss": 7.5,
+     "id": "S-2",
+     "ref": "attacker"
+    },
+    {
+     "category": "T",
+     "id": "sqli",
+     "ref": "database"
+    },
+    {
+     "category": "T",
+     "id": "xss",
+     "ref": "webserver"
+    },
+    {
+     "category": "T",
+     "cvss": 8.6,
+     "id": "T-3",
+     "ref": "loadbalancer"
+    },
+    {
+     "category": "T",
+     "cvss": 8.1,
+     "id": "T-4",
+     "ref": "cache"
+    },
+    {
+     "category": "R",
+     "cvss": 5.3,
+     "id": "R-1",
+     "ref": "user"
+    },
+    {
+     "category": "R",
+     "cvss": 5.3,
+     "id": "R-2",
+     "ref": "attacker"
+    },
+    {
+     "category": "R",
+     "cvss": 5.3,
+     "id": "R-3",
+     "ref": "database"
+    },
+    {
+     "category": "R",
+     "cvss": 5.3,
+     "id": "R-4",
+     "ref": "cache"
+    },
+    {
+     "category": "R",
+     "cvss": 5.3,
+     "id": "R-5",
+     "ref": "secrets"
+    },
+    {
+     "category": "I",
+     "id": "credential_theft",
+     "ref": "secrets"
+    },
+    {
+     "category": "I",
+     "cvss": 7.5,
+     "id": "I-2",
+     "ref": "loadbalancer>webserver#0"
+    },
+    {
+     "category": "D",
+     "id": "ddos",
+     "ref": "waf"
+    },
+    {
+     "category": "D",
+     "cvss": 7.5,
+     "id": "D-2",
+     "ref": "waf"
+    },
+    {
+     "category": "D",
+     "cvss": 7.5,
+     "id": "D-3",
+     "ref": "loadbalancer"
+    },
+    {
+     "category": "D",
+     "cvss": 7.5,
+     "id": "D-4",
+     "ref": "webserver"
+    },
+    {
+     "category": "D",
+     "cvss": 7.5,
+     "id": "D-5",
+     "ref": "appserver"
+    },
+    {
+     "category": "D",
+     "cvss": 6.5,
+     "id": "D-6",
+     "ref": "database"
+    },
+    {
+     "category": "D",
+     "cvss": 6.5,
+     "id": "D-7",
+     "ref": "cache"
+    },
+    {
+     "category": "D",
+     "cvss": 6.5,
+     "id": "D-8",
+     "ref": "secrets"
+    },
+    {
+     "category": "E",
+     "cvss": 8.8,
+     "id": "E-1",
+     "ref": "waf"
+    },
+    {
+     "category": "E",
+     "cvss": 8.8,
+     "id": "E-2",
+     "ref": "loadbalancer"
+    },
+    {
+     "category": "E",
+     "cvss": 8.8,
+     "id": "E-3",
+     "ref": "webserver"
+    }
+   ]
+  }
+ },
+ "svg": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1559.79\" height=\"316.85\" viewBox=\"-44 -43.92 1559.79 316.85\" preserveAspectRatio=\"xMidYMid meet\" class=\"usv-svg usv-dfd\" data-usv-engine=\"svg\" data-usv-module=\"dfd\" data-usv-theme=\"sv_default\"><defs><filter id=\"usv-shadow-0\" x=\"-20%\" y=\"-20%\" width=\"140%\" height=\"140%\"><feDropShadow dx=\"0\" dy=\"1.2\" stdDeviation=\"2.2\" flood-color=\"#0f172a\" flood-opacity=\"0.28\" /></filter><marker id=\"usv-arrow-1\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 9 5 L 0 9 z\" fill=\"#64748b\" /></marker></defs><style type=\"text/css\">\n.usv-dfd text { font-family: Helvetica Neue, Helvetica, Arial, sans-serif; }\n.usv-dfd .usv-node:hover rect, .usv-dfd .usv-node:hover polygon { stroke-width: 2.2; }\n</style><rect x=\"-44\" y=\"-43.92\" width=\"1559.79\" height=\"316.85\" rx=\"0\" fill=\"#f8fafc\" stroke=\"none\" stroke-width=\"0\" /><g class=\"usv-edge usv-edge--dataflow\" data-from=\"user\" data-to=\"waf\"><path d=\"M 116.28 63.01 C 158.07 68.49 214.85 75.93 258.8 81.69 L 268.82 83\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--dataflow\" data-from=\"attacker\" data-to=\"waf\"><path d=\"M 116.1 118.16 C 152.67 113.44 201.13 107.16 244 101.5 C 248.73 100.88 253.62 100.23 258.54 99.57 L 268.66 98.22\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--dataflow\" data-from=\"waf\" data-to=\"loadbalancer\"><path d=\"M 385.06 90.5 C 424.35 90.5 476.82 90.5 518.77 90.5 L 528.92 90.5\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--dataflow\" data-from=\"loadbalancer\" data-to=\"webserver\"><path d=\"M 652.01 90.5 C 691.5 90.5 743.09 90.5 783.84 90.5 L 793.95 90.5\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--dataflow\" data-from=\"webserver\" data-to=\"appserver\"><path d=\"M 910.3 90.5 C 939.64 90.5 975.93 90.5 1008.5 90.5 L 1018.9 90.5\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--dataflow\" data-from=\"appserver\" data-to=\"database\"><path d=\"M 1170.1 73.38 C 1220 61.93 1285.1 46.99 1333.4 35.91 L 1343.4 33.61\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--dataflow\" data-from=\"appserver\" data-to=\"cache\"><path d=\"M 1170.1 90.5 C 1220 90.5 1285.1 90.5 1333.4 90.5 L 1343.4 90.5\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--dataflow\" data-from=\"appserver\" data-to=\"secrets\"><path d=\"M 1170.1 107.62 C 1215.9 118.13 1274.5 131.57 1321.1 142.27 L 1330.8 144.51\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-node usv-node--external\" data-kind=\"external\" data-label=\"End User\" data-node-id=\"user\"><rect x=\"0\" y=\"35.08\" width=\"116\" height=\"40.85\" rx=\"10\" fill=\"#5c7784\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"58\" y=\"59.08\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">End User</text></g><g class=\"usv-node usv-node--external\" data-kind=\"external\" data-label=\"Threat Actor\" data-node-id=\"attacker\"><rect x=\"0\" y=\"105.08\" width=\"116\" height=\"40.85\" rx=\"10\" fill=\"#5c7784\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"58\" y=\"129.07\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Threat Actor</text></g><g class=\"usv-node usv-node--process\" data-kind=\"process\" data-label=\"WAF / CDN\" data-node-id=\"waf\"><rect x=\"269\" y=\"70.08\" width=\"116\" height=\"40.85\" rx=\"20.42\" fill=\"#2f8f4e\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"327\" y=\"94.08\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">WAF / CDN</text></g><g class=\"usv-node usv-node--process\" data-kind=\"process\" data-label=\"Load Balancer\" data-node-id=\"loadbalancer\"><rect x=\"528.88\" y=\"70.08\" width=\"123.24\" height=\"40.85\" rx=\"20.42\" fill=\"#2f8f4e\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"590.5\" y=\"94.08\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Load Balancer</text></g><g class=\"usv-node usv-node--process\" data-kind=\"process\" data-label=\"Web Server\" data-node-id=\"webserver\"><rect x=\"794\" y=\"70.08\" width=\"116\" height=\"40.85\" rx=\"20.42\" fill=\"#2f8f4e\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"852\" y=\"94.08\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Web Server</text></g><g class=\"usv-node usv-node--process\" data-kind=\"process\" data-label=\"Application Server\" data-node-id=\"appserver\"><rect x=\"1018.85\" y=\"70.08\" width=\"151.3\" height=\"40.85\" rx=\"20.42\" fill=\"#2f8f4e\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"1094.5\" y=\"94.08\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Application Server</text></g><g class=\"usv-node usv-node--datastore\" data-kind=\"datastore\" data-label=\"Database\" data-node-id=\"database\"><g class=\"usv-cylinder\"><path d=\"M 1343.5 6.61 A 58 6.54 0 0 1 1459.5 6.61 L 1459.5 34.39 A 58 6.54 0 0 1 1343.5 34.39 Z\" fill=\"#2f5f8a\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><path d=\"M 1343.5 6.61 A 58 6.54 0 0 0 1459.5 6.61\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"1\" /></g><text x=\"1401.5\" y=\"27.34\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Database</text></g><g class=\"usv-node usv-node--datastore\" data-kind=\"datastore\" data-label=\"Cache Layer\" data-node-id=\"cache\"><g class=\"usv-cylinder\"><path d=\"M 1343.5 76.61 A 58 6.54 0 0 1 1459.5 76.61 L 1459.5 104.39 A 58 6.54 0 0 1 1343.5 104.39 Z\" fill=\"#2f5f8a\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><path d=\"M 1343.5 76.61 A 58 6.54 0 0 0 1459.5 76.61\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"1\" /></g><text x=\"1401.5\" y=\"97.34\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Cache Layer</text></g><g class=\"usv-node usv-node--datastore\" data-kind=\"datastore\" data-label=\"Secrets Manager\" data-node-id=\"secrets\"><g class=\"usv-cylinder\"><path d=\"M 1331.21 146.61 A 70.29 6.54 0 0 1 1471.79 146.61 L 1471.79 174.39 A 70.29 6.54 0 0 1 1331.21 174.39 Z\" fill=\"#2f5f8a\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><path d=\"M 1331.21 146.61 A 70.29 6.54 0 0 0 1471.79 146.61\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"1\" /></g><text x=\"1401.5\" y=\"167.34\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Secrets Manager</text></g><text x=\"-22\" y=\"-19.72\" text-anchor=\"start\" font-size=\"15\" font-weight=\"600\" fill=\"#111827\" opacity=\"0.65\" letter-spacing=\"0.4\">Web Application</text><g class=\"usv-edge-label\" data-from=\"user\" data-to=\"waf\"><text x=\"192.5\" y=\"63.6\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">HTTPS Requests</text><text x=\"192.5\" y=\"63.6\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#64748b\">HTTPS Requests</text></g><g class=\"usv-edge-label\" data-from=\"attacker\" data-to=\"waf\"><text x=\"192.5\" y=\"97.6\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">Attack Traffic</text><text x=\"192.5\" y=\"97.6\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#64748b\">Attack Traffic</text></g><g class=\"usv-edge-label\" data-from=\"waf\" data-to=\"loadbalancer\"><text x=\"457\" y=\"86.6\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">Filtered Traffic</text><text x=\"457\" y=\"86.6\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#64748b\">Filtered Traffic</text></g><g class=\"usv-edge-label\" data-from=\"loadbalancer\" data-to=\"webserver\"><text x=\"723\" y=\"86.6\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">Load Balanced</text><text x=\"723\" y=\"86.6\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#64748b\">Load Balanced</text></g><g class=\"usv-edge-label\" data-from=\"webserver\" data-to=\"appserver\"><text x=\"964.5\" y=\"86.6\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">API Calls</text><text x=\"964.5\" y=\"86.6\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#64748b\">API Calls</text></g><g class=\"usv-edge-label\" data-from=\"appserver\" data-to=\"database\"><text x=\"1250.5\" y=\"39.6\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">SQL Queries</text><text x=\"1250.5\" y=\"39.6\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#64748b\">SQL Queries</text></g><g class=\"usv-edge-label\" data-from=\"appserver\" data-to=\"cache\"><text x=\"1250.5\" y=\"86.6\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">Cache Operations</text><text x=\"1250.5\" y=\"86.6\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#64748b\">Cache Operations</text></g><g class=\"usv-edge-label\" data-from=\"appserver\" data-to=\"secrets\"><text x=\"1250.5\" y=\"111.6\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">Fetch Secrets</text><text x=\"1250.5\" y=\"111.6\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#64748b\">Fetch Secrets</text></g><g class=\"usv-legend\"><rect x=\"0\" y=\"236.33\" width=\"17.68\" height=\"11.05\" rx=\"3\" fill=\"#5c7784\" stroke=\"#1e293b\" stroke-width=\"1.2\" /><text x=\"23.2\" y=\"245.73\" text-anchor=\"start\" font-size=\"11.05\" fill=\"#111827\">External entity</text><rect x=\"127.23\" y=\"236.33\" width=\"17.68\" height=\"11.05\" rx=\"3\" fill=\"#2f8f4e\" stroke=\"#1e293b\" stroke-width=\"1.2\" /><text x=\"150.43\" y=\"245.73\" text-anchor=\"start\" font-size=\"11.05\" fill=\"#111827\">Process</text><rect x=\"214.72\" y=\"236.33\" width=\"17.68\" height=\"11.05\" rx=\"3\" fill=\"#2f5f8a\" stroke=\"#1e293b\" stroke-width=\"1.2\" /><text x=\"237.93\" y=\"245.73\" text-anchor=\"start\" font-size=\"11.05\" fill=\"#111827\">Data store</text><path d=\"M 318.09 241.86 L 346.82 241.86\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"1.6\" stroke-linecap=\"round\" /><text x=\"352.35\" y=\"245.73\" text-anchor=\"start\" font-size=\"11.05\" fill=\"#111827\">Data flow</text></g></svg>"
+}

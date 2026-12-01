@@ -133,16 +133,20 @@
             Download
           </button>
         </div>
+        <!-- SVG engine: interactive preview, whatever the download format -->
+        <InteractiveSvg v-if="svgText" :svg-text="svgText" :model="svgModel" :export-html="svgExport" />
         <!-- PDF cannot be previewed in img tag -->
-        <div v-if="format === 'pdf'" class="pdf-notice">
+        <div v-else-if="format === 'pdf'" class="pdf-notice">
           <div class="pdf-icon">&#x1F4C4;</div>
           <p>PDF generated successfully</p>
           <p class="pdf-hint">Click "Download" to save the PDF file</p>
         </div>
         <!-- SVG-engine SVG is inlined (sanitized) for hover/click interactivity;
              Graphviz output and rasters stay in an <img>. -->
-        <InteractiveSvg v-else-if="svgText" :svg-text="svgText" />
         <ZoomableImage v-else :src="imageUrl" alt="Architecture Diagram Visualization" />
+        <p v-if="renderEngine !== 'svg' && imageUrl && format !== 'pdf'" class="interactive-hint">
+          Tip: choose Engine <strong>SVG (modern)</strong> for an interactive view (details on click, search, filters, export).
+        </p>
       </div>
 
       <div v-if="stats" class="stats-section">
@@ -223,7 +227,8 @@
 </template>
 
 <script setup>
-import { ref, inject, watch, computed } from 'vue'
+import { ref, watch, computed } from 'vue'
+import { useVisualization } from '../composables/useVisualization.js'
 import ConfigEditor from './ConfigEditor.vue'
 import ZoomableImage from './ZoomableImage.vue'
 import InteractiveSvg from './InteractiveSvg.vue'
@@ -235,43 +240,32 @@ import {
   analyzeDependencyGraphFromContent,
   validateComponentDiagramFromContent,
   validateDependencyGraphFromContent,
-  createImageUrl,
-  getTimestamp,
-  downloadBlob,
-  downloadTextFile
 } from '../services/api.js'
-import { validateTemplateType, TemplateType } from '../utils/template-detector.js'
+import { TemplateType } from '../utils/template-detector.js'
 
 const props = defineProps({
   formats: { type: Array, default: () => ['png'] }
 })
 
-// Watch for clean trigger from parent
-const cleanTrigger = inject('cleanTrigger')
-watch(cleanTrigger, () => {
-  resetPanel()
-})
-
-// State
 const diagramType = ref('component-diagram')
-const editorContent = ref(null)
-const fileName = ref('')
-const fileFormat = ref('toml')
-const format = ref('png')
-const style = ref('cd_default')
-const renderEngine = ref('graphviz')
-const loading = ref(false)
-const error = ref(null)
-const imageUrl = ref(null)
-const imageBlob = ref(null)
-const svgText = ref(null)
-const stats = ref(null)
-const validation = ref(null)
-const isDragging = ref(false)
-const fileInput = ref(null)
-const configEditor = ref(null)
-const isConfigValid = ref(false)
-const templateMismatch = ref(null)
+
+const {
+  editorContent, fileName, fileFormat, format, style, renderEngine, loading, error, imageUrl,
+  imageBlob, svgText, svgModel, svgExport, stats, validation, isDragging, fileInput, configEditor,
+  isConfigValid, templateMismatch, canGenerate, handleFileSelect, handleDrop, changeFile,
+  handleValidationChange, handleFormatDetected, dismissMismatchWarning, clearResults, resetPanel,
+  run, generateVisualization, downloadImage, saveTemplate
+} = useVisualization({
+  route: () => diagramType.value,
+  fetchPicture: (p) => {
+    const visualize =
+      diagramType.value === 'component-diagram' ? visualizeComponentDiagramFromContent : visualizeDependencyGraphFromContent
+    return visualize(p.content, p.format, p.style, p.fileFormat, p.renderEngine)
+  },
+  templateType: () =>
+    diagramType.value === 'component-diagram' ? TemplateType.COMPONENT_DIAGRAM : TemplateType.DEPENDENCY_GRAPH,
+  downloadName: () => (diagramType.value === 'component-diagram' ? 'component_diagram' : 'dependency_graph')
+})
 
 // Style options per diagram type. SVG-engine (sv_*) and Graphviz presets are
 // not interchangeable, so the list swaps with the selected engine.
@@ -284,7 +278,6 @@ function defaultStyleFor(type, engine) {
   return type === 'component-diagram' ? 'cd_default' : 'dg_default'
 }
 
-// Computed
 const currentStyles = computed(() => {
   if (renderEngine.value === 'svg') return svgEngineStyles
   return diagramType.value === 'component-diagram' ? componentDiagramStyles : dependencyGraphStyles
@@ -294,10 +287,6 @@ const currentStyles = computed(() => {
 watch(renderEngine, (engine) => {
   style.value = defaultStyleFor(diagramType.value, engine)
   clearResults()
-})
-
-const canGenerate = computed(() => {
-  return editorContent.value && editorContent.value.trim() && isConfigValid.value
 })
 
 const maxLayerCount = computed(() => {
@@ -317,179 +306,24 @@ function switchDiagramType(type) {
   clearResults()
 }
 
-async function handleFileSelect(event) {
-  const files = event.target.files
-  if (files.length > 0) {
-    await loadFileContent(files[0])
-  }
-}
-
-async function handleDrop(event) {
-  isDragging.value = false
-  const files = event.dataTransfer.files
-  if (files.length > 0) {
-    await loadFileContent(files[0])
-  }
-}
-
-async function loadFileContent(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      editorContent.value = e.target.result
-      fileName.value = file.name
-      clearResults()
-      checkTemplateType(e.target.result)
-      resolve()
-    }
-    reader.onerror = () => {
-      error.value = 'Failed to read file'
-      reject(new Error('Failed to read file'))
-    }
-    reader.readAsText(file)
-  })
-}
-
-function checkTemplateType(content) {
-  const expectedType = diagramType.value === 'component-diagram'
-    ? TemplateType.COMPONENT_DIAGRAM
-    : TemplateType.DEPENDENCY_GRAPH
-  const result = validateTemplateType(content, expectedType)
-  if (!result.matches && result.detectedType !== TemplateType.UNKNOWN) {
-    templateMismatch.value = {
-      detectedTypeName: result.detectedTypeName,
-      suggestedPanel: result.suggestedPanel
-    }
-  } else {
-    templateMismatch.value = null
-  }
-}
-
-function changeFile() {
-  editorContent.value = null
-  fileName.value = ''
-  fileFormat.value = 'toml'
-  isConfigValid.value = false
-  templateMismatch.value = null
-  clearResults()
-  if (fileInput.value) {
-    fileInput.value.value = ''
-  }
-}
-
-function handleValidationChange({ valid, errors }) {
-  isConfigValid.value = !errors.some(e => e.severity === 'error')
-}
-
-function handleFormatDetected(format) {
-  fileFormat.value = format
-}
-
-function clearResults() {
-  error.value = null
-  imageUrl.value = null
-  imageBlob.value = null
-  svgText.value = null
-  stats.value = null
-  validation.value = null
-}
-
-function resetPanel() {
-  editorContent.value = null
-  fileName.value = ''
-  fileFormat.value = 'toml'
-  format.value = 'png'
-  renderEngine.value = 'graphviz'
-  style.value = defaultStyleFor(diagramType.value, renderEngine.value)
-  isConfigValid.value = false
-  templateMismatch.value = null
-  clearResults()
-}
-
-function dismissMismatchWarning() {
-  templateMismatch.value = null
-}
-
-async function generateVisualization() {
-  if (!editorContent.value) return
-
-  loading.value = true
-  error.value = null
-  stats.value = null
-  validation.value = null
-
-  try {
-    const visualizeFn = diagramType.value === 'component-diagram'
-      ? visualizeComponentDiagramFromContent
-      : visualizeDependencyGraphFromContent
-    const blob = await visualizeFn(editorContent.value, format.value, style.value, fileFormat.value, renderEngine.value)
-    imageBlob.value = blob
-    imageUrl.value = createImageUrl(blob)
-    // Inline SVG-engine SVG output for interactivity; Graphviz output and
-    // rasters render via <img>.
-    svgText.value = renderEngine.value === 'svg' && format.value === 'svg' ? await blob.text() : null
-  } catch (err) {
-    error.value = err.response?.data?.detail || err.message || 'Failed to generate visualization'
-  } finally {
-    loading.value = false
-  }
-}
-
 async function analyzeStructure() {
-  if (!editorContent.value) return
-
-  loading.value = true
-  error.value = null
-  validation.value = null
-
-  try {
+  await run(async () => {
+    validation.value = null
     const analyzeFn = diagramType.value === 'component-diagram'
       ? analyzeComponentDiagramFromContent
       : analyzeDependencyGraphFromContent
     stats.value = await analyzeFn(editorContent.value, fileFormat.value)
-  } catch (err) {
-    error.value = err.response?.data?.detail || err.message || 'Failed to analyze structure'
-  } finally {
-    loading.value = false
-  }
+  }, 'Failed to analyze structure')
 }
 
 async function validateDiagram() {
-  if (!editorContent.value) return
-
-  loading.value = true
-  error.value = null
-  stats.value = null
-
-  try {
+  await run(async () => {
+    stats.value = null
     const validateFn = diagramType.value === 'component-diagram'
       ? validateComponentDiagramFromContent
       : validateDependencyGraphFromContent
     validation.value = await validateFn(editorContent.value, fileFormat.value)
-  } catch (err) {
-    error.value = err.response?.data?.detail || err.message || 'Failed to validate diagram'
-  } finally {
-    loading.value = false
-  }
-}
-
-function downloadImage() {
-  if (imageBlob.value) {
-    const prefix = diagramType.value === 'component-diagram' ? 'component_diagram' : 'dependency_graph'
-    downloadBlob(imageBlob.value, `${prefix}_${getTimestamp()}.${format.value}`)
-  }
-}
-
-function saveTemplate() {
-  if (!editorContent.value) return
-
-  const name = fileName.value || 'template.toml'
-  const lastDot = name.lastIndexOf('.')
-  const baseName = lastDot > 0 ? name.substring(0, lastDot) : name
-  const extension = lastDot > 0 ? name.substring(lastDot) : '.toml'
-
-  const saveFilename = `${baseName}_${getTimestamp()}${extension}`
-  downloadTextFile(editorContent.value, saveFilename)
+  }, 'Failed to validate diagram')
 }
 </script>
 
