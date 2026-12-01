@@ -43,9 +43,10 @@ const OVERLAY_TITLES = {
   critical: 'Critical nodes',
   inversions: 'Inversions',
   cycles: 'Cycles',
-  chains: 'Cross-layer chains'
+  chains: 'Cross-layer chains',
+  state: 'States'
 }
-const NOT_OVERLAYS = new Set(['attack_paths', 'metrics', 'implied', 'entries', 'requires', 'threats', 'facet_labels'])
+const NOT_OVERLAYS = new Set(['attack_paths', 'metrics', 'implied', 'entries', 'requires', 'threats', 'facet_labels', 'worst_state'])
 
 // What-if actions per module: on node kinds, and on any edge
 const WHAT_IF_ACTIONS = {

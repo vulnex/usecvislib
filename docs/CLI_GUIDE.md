@@ -106,7 +106,7 @@ usecvis [options]
 | `-i` | `--ifile <file>` | Input file path | Yes |
 | `-o` | `--ofile <file>` | Output file path (without extension) | Yes |
 | `-f` | `--format <format>` | Output format: `png`, `pdf`, `svg`, `dot`, `html` (interactive page; needs `--render-engine svg`) | No (default: `png`) |
-| `-m` | `--mode <mode>` | Visualization mode (0-12) | No (default: `0`) |
+| `-m` | `--mode <mode>` | Visualization mode (0-13) | No (default: `0`) |
 | `-s` | `--styleid <id>` | Style identifier from config | No |
 | `-S` | `--stylefile <file>` | Custom style file path | No |
 | `-v` | `--visualization <type>` | Binary visualization type | No (mode 2 only) |
