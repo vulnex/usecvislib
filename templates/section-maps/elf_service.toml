@@ -1,0 +1,86 @@
+#
+# VULNEX -Universal Security Visualization Library-
+#
+# Section map template: a small ELF service binary, not packed. Load
+# segments in bold; regions of 512 B to 4 KiB measured on a small sample
+# (lighter bar, value marked *); .init too small to measure.
+# The entropy values are measured by your tool; the library never reads the binary.
+#
+
+[sections]
+title = "Sections and entropy: svc-agent (x86_64)"
+max_rows = 60
+size_format = "bytes"
+verdict = { text = "not packed · file entropy 4.812 bits/byte", status = "ok", tooltip = "No packer signature; file entropy below 7.0 bits/byte" }
+
+[sections.notes]
+small_sample = "small sample (512 B to 4 KiB): approximate, not used for the packing verdict"
+too_small = "under 512 bytes"
+
+[[regions]]
+name = "LOAD[0]"
+kind = "segment"
+offset = 0
+size = 3496
+flags = "r"
+entropy = 2.37
+small_sample = true
+
+[[regions]]
+name = "LOAD[1]"
+kind = "segment"
+offset = 4096
+size = 61273
+flags = "rx"
+entropy = 6.02
+
+[[regions]]
+name = "LOAD[2]"
+kind = "segment"
+offset = 69632
+size = 21810
+flags = "r"
+entropy = 4.66
+
+[[regions]]
+name = ".init"
+offset = 4096
+size = 27
+flags = "rx"
+
+[[regions]]
+name = ".plt"
+offset = 4128
+size = 1456
+flags = "rx"
+entropy = 3.88
+small_sample = true
+
+[[regions]]
+name = ".text"
+offset = 5600
+size = 59705
+flags = "rx"
+entropy = 6.04
+
+[[regions]]
+name = ".rodata"
+offset = 69632
+size = 14420
+flags = "r"
+entropy = 4.91
+
+[[regions]]
+name = ".eh_frame"
+offset = 84052
+size = 6112
+flags = "r"
+entropy = 3.12
+
+[[regions]]
+name = ".data"
+offset = 94208
+size = 2208
+flags = "rw"
+entropy = 1.74
+small_sample = true

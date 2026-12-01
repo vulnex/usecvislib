@@ -700,6 +700,41 @@ class VulnTreeStats(BaseModel):
     metadata: Optional[TemplateMetadata] = Field(default=None, description="Template metadata")
 
 
+class SectionMapStyle(str, Enum):
+    """Section map styles (SVG engine only)."""
+
+    DEFAULT = "sv_default"
+    DARK = "sv_dark"
+    PRINT = "sv_print"
+    CORPORATE = "sv_corporate"
+    MINIMAL = "sv_minimal"
+
+
+class SectionMapMaxEntropy(BaseModel):
+    """The region with the highest entropy."""
+
+    region: str
+    entropy: float
+
+
+class SectionMapStats(BaseModel):
+    """Section map statistics response."""
+
+    title: str
+    verdict: str = ""
+    regions: int
+    sections: int
+    segments: int
+    per_band: dict[str, int] = Field(default_factory=dict, description="Regions per entropy band, in band order")
+    small_sample: int = Field(default=0, description="Regions measured on a small sample")
+    too_small: int = Field(default=0, description="Regions too small to measure (no entropy)")
+    max_entropy: Optional[SectionMapMaxEntropy] = None
+    top_band: str = ""
+    top_band_regions: list[str] = Field(default_factory=list, description="Regions in the highest band")
+    warnings: list[str] = Field(default_factory=list)
+    metadata: Optional[TemplateMetadata] = Field(default=None, description="Template metadata")
+
+
 class AttackGraphGroupStats(BaseModel):
     """Counts for one group of hosts in an attack graph."""
 

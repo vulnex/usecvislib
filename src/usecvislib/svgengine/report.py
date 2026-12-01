@@ -420,6 +420,28 @@ def _attack_tree(model: dict) -> list[dict]:
     return [_section("Steps by CVSS", ["Step", "CVSS", "Severity"], rows)] if rows else []
 
 
+def _section_map(model: dict) -> list[dict]:
+    views = model.get("views") or {}
+    top = views.get("top_band")
+    rows = [
+        (
+            _node(node_id),
+            [
+                str(model["nodes"][node_id].get("label") or node_id),
+                _field(model["nodes"][node_id], "Kind"),
+                _field(model["nodes"][node_id], "Offset"),
+                _field(model["nodes"][node_id], "Size"),
+                _field(model["nodes"][node_id], "Entropy"),
+            ],
+        )
+        for node_id in ((views.get("band") or {}).get(top) or [])
+        if node_id in model["nodes"]
+    ]
+    rows.sort(key=lambda r: -float(r[1][4].rstrip("*") or 0))
+    title = f"Regions in the top entropy band ({top})"
+    return [_section(title, ["Region", "Kind", "Offset", "Size", "Entropy"], rows)] if rows else []
+
+
 _FINDINGS = {
     "dfd": _threat_model,
     "attackgraph": _attack_graph,
@@ -430,6 +452,7 @@ _FINDINGS = {
     "timeline": _timeline,
     "maestro": _maestro,
     "attacktrees": _attack_tree,
+    "sectionmap": _section_map,
 }
 
 

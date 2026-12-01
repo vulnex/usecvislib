@@ -38,9 +38,18 @@ def test_batch_uses_the_table():
 
 
 def test_every_painter_belongs_to_a_module():
-    """A painter for a class the table does not know would be unreachable from the CLI."""
+    """A painter for a class the table does not know would be unreachable from the CLI
+    (library-only views are listed apart, on purpose)."""
     painted = set(svgengine.supported_modules())
-    assert painted == {m.class_name for m in registry.svg_modules()}
+    assert painted == {m.class_name for m in registry.svg_modules()} | set(registry.LIBRARY_VIEWS)
+
+
+@pytest.mark.parametrize("name", sorted(registry.LIBRARY_VIEWS))
+def test_library_views_import(name):
+    import importlib
+
+    module_path, _, cls_name = registry.LIBRARY_VIEWS[name].partition(":")
+    assert cls_name == name and getattr(importlib.import_module(module_path), name).__name__ == name
 
 
 def test_file_modules_are_visualizations():

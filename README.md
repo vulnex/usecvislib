@@ -622,7 +622,7 @@ The FastAPI-based REST API provides programmatic access to all features.
 
 ### Endpoints
 
-112 routes in all; the main ones by module (each `visualize` route takes an uploaded file plus `format`, `style` and, where supported, `render_engine`; on the ten SVG-engine modules, `format=html` also takes `details` and the report options `report`, `report_title`, `classification`, `report_footer`, `redact`, `findings` and a `logo` upload):
+116 routes in all; the main ones by module (each `visualize` route takes an uploaded file plus `format`, `style` and, where supported, `render_engine`; on the SVG-engine views, `format=html` also takes `details` and the report options `report`, `report_title`, `classification`, `report_footer`, `redact`, `findings` and a `logo` upload):
 
 | Category | Endpoints |
 |----------|-----------|
@@ -637,6 +637,7 @@ The FastAPI-based REST API provides programmatic access to all features.
 | **Privilege Gradient** | `POST /visualize/privilege-gradient`, `/analyze/privilege-gradient`, `/analyze/inversions`, `/validate/privilege-gradient` |
 | **Architecture** | `POST /visualize/component-diagram`, `/analyze/component-diagram`, `/validate/component-diagram`, `/visualize/dependency-graph`, `/analyze/dependency-graph`, `/validate/dependency-graph` |
 | **Binary** | `POST /visualize/binary`, `/analyze/binary` |
+| **Section Map** | `POST /visualize/section-map`, `/analyze/section-map`, `/validate/section-map`, `/interactive/section-map` (a binary's sections with the entropy you measured; SVG engine) |
 | **Custom Diagrams** | `POST /custom-diagrams/visualize`, `/custom-diagrams/validate`, `/custom-diagrams/stats`, `/custom-diagrams/import`, `/custom-diagrams/from-template`; `GET /custom-diagrams/shapes`, `/custom-diagrams/templates`, `/custom-diagrams/layouts`, `/custom-diagrams/styles` |
 | **Mermaid** | `POST /visualize/mermaid`, `/analyze/mermaid`; `GET /mermaid/templates`, `/mermaid/template/{category}/{name}`, `/mermaid/themes`, `/mermaid/types` |
 | **Cloud** | `POST /visualize/cloud`, `/analyze/cloud`, `/cloud/generate-code`; `GET /cloud/templates`, `/cloud/template/{category}/{name}`, `/cloud/icons`, `/cloud/providers` |

@@ -23,6 +23,7 @@ Complete Python API reference for the Universal Security Visualization Library.
    - [PrivilegeGradient](#privilegegradient)
    - [KillChain](#killchain)
    - [IncidentTimeline](#incidenttimeline)
+   - [SectionMap](#sectionmap)
    - [CVSS Module](#cvss-module)
    - [Settings Module](#settings-module)
    - [Templates](#templates)
@@ -2254,6 +2255,55 @@ attrs = { "data-record" = "s-run-0001" }
 ```
 
 (`TimelineBuilder.add_event(..., attrs={"data-record": "s-run-0001"})`.) The names must be `data-` followed by lower-case letters, digits and dashes, and the values strings or numbers (at most 1024 characters); ElementTree escapes them. Names the picture uses itself are refused with a `validate()` warning: the interactivity contract's (`data-node-id`, `data-from`, `data-kind`, `data-label`, …, listed in `svgengine.shapes.USER_ATTR_DENY`), anything starting `data-usv-`, and the event's own `data-lane`, `data-timestamp` and `data-technique*`. The attributes do not enter the interactive model.
+
+---
+
+### SectionMap
+
+A binary's sections and load segments with their entropy: name (segments in bold), file offset, size, flags and a 0-8 bits/byte bar colored by band, under a verdict line. You supply the entropy (measured by your own tool, for example in a sandbox); the library never reads the binary. SVG engine only (`render_engine="graphviz"` is accepted and drawn the same way); library and API, no CLI mode. Examples: `templates/section-maps/`.
+
+```python
+from usecvislib import SectionMap, SectionMapBuilder
+
+sm = SectionMap("elf_service.toml", "sections", format="svg")
+sm.build()
+sm.get_stats()["top_band_regions"]      # regions in the highest band, e.g. ["UPX1"]
+
+b = SectionMapBuilder(verdict="not packed · file entropy 2.239 bits/byte", status="ok")
+b.add_region(".text", offset=4432, size=852, flags="rx", entropy=5.63, small_sample=True,
+             attrs={"data-record": "s-sec-0014"})
+b.add_region(".init", offset=4096, size=27, flags="rx")          # no entropy: "too small"
+b.to_section_map("sections").build()
+```
+
+```toml
+[sections]
+title = "Sections and entropy"
+verdict = { text = "PACKED (signature): UPX", status = "bad", tooltip = "UPX magic" }   # or a plain string
+max_rows = 60                   # rows drawn; "+N more" past it (0: all)
+size_format = "bytes"           # or "human" (85.9 KiB)
+[sections.notes]                # footnote wording
+small_sample = "small sample (512 B to 4 KiB): approximate"
+too_small = "under 512 bytes"
+
+bands = [[4.0, "padding, tables, strings", "#93c5fd"], [6.5, "code and data", "#2563eb"],
+         [7.2, "near-compressed", "#d97706"], [8.0, "compressed or encrypted", "#b91c1c"]]   # the defaults
+
+[[regions]]
+name = ".text"
+kind = "section"                # "segment" is drawn bold
+offset = 4432
+size = 852
+flags = "rx"
+entropy = 5.63                  # leave out: "too small", no bar
+small_sample = true             # lighter bar, value marked *
+```
+
+- `status` colors the verdict: `ok` (green), `warn` (amber), `bad` (red), `info` (text color).
+- Bands are `[upper bound, label, color]`, ascending, the last one 8.0; a value below a bound falls in that band. Other bands fall back to the defaults with a `validate()` warning. The legend lists the bands shown.
+- Each row has a tooltip (built from the fields, or `tooltip`) and takes `attrs` (your own `data-*`, see IncidentTimeline). A repeated name (a Mach-O `__text` in two segments) is kept as `__text#2`.
+- `validate()` reports bad bands, entropy outside 0-8 (clamped), non-numeric entropy, negative or non-integer offsets and sizes, and refused `attrs`.
+- Interactive model: region details (kind, offset, size, flags, entropy, band), a band filter and an **Entropy bands** overlay; the HTML report lists the regions in the top band.
 
 ---
 

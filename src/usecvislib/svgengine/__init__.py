@@ -52,6 +52,7 @@ _PAINTERS: dict[str, str] = {
     "VulnDependencyTree": "usecvislib.svgengine.painters.vulntree",
     "IncidentTimeline": "usecvislib.svgengine.painters.timeline",
     "MatrixChart": "usecvislib.svgengine.painters.matrix",
+    "SectionMap": "usecvislib.svgengine.painters.sectionmap",
 }
 
 

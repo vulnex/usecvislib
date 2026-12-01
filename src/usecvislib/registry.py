@@ -68,6 +68,12 @@ MODULES: tuple[ModuleInfo, ...] = (
     ModuleInfo(13, "Matrix / Scorecard", "matrix", "usecvislib.matrix:MatrixChart"),
 )
 
+# SVG-engine views with no CLI mode: reached from the library and the API only
+# ("class name": "package.module:ClassName")
+LIBRARY_VIEWS: dict[str, str] = {
+    "SectionMap": "usecvislib.sectionmap:SectionMap",
+}
+
 _BY_MODE = {m.mode: m for m in MODULES}
 _BY_KEY = {m.key: m for m in MODULES if m.key}
 
