@@ -17,7 +17,7 @@
  * text (textContent); only http(s) values become links.
  */
 
-import { attach, formatHash, linkify, parseHash, safeHref } from './usv_interactive.js'
+import { attach, facetLabel, formatHash, linkify, parseHash, safeHref } from './usv_interactive.js'
 
 const STRIDE_TITLES = {
   S: 'Spoofing',
@@ -231,7 +231,7 @@ export function mountPage({ stage, viewport, bar, details, tip, model, findings 
     const title = FACET_TITLES[name] || name.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())
     line.append(el('span', 'line-title', overlayNames.has(name) ? `${title} filter` : title))
     for (const value of values) {
-      const label = name === 'group' ? (model.groups[value] || {}).label || value : value
+      const label = facetLabel(model, name, value)
       const chip = button(label, () => {
         const current = new Set(ctl.state().filters[name] || [])
         if (current.has(value)) current.delete(value)

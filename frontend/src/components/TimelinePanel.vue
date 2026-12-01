@@ -92,6 +92,23 @@
             </select>
           </div>
           <div class="option-group">
+            <label title="Offsets from the first event suit runs of milliseconds to minutes">Time axis</label>
+            <select v-model="axis">
+              <option value="">From file</option>
+              <option value="time">Clock time</option>
+              <option value="relative">Relative (offsets)</option>
+            </select>
+          </div>
+          <div class="option-group">
+            <label>Time labels</label>
+            <select v-model="timeFormat">
+              <option value="">From file</option>
+              <option value="clock">Clock</option>
+              <option value="relative">Relative (+0.42 s)</option>
+              <option value="none">None</option>
+            </select>
+          </div>
+          <div class="option-group">
             <label>Style</label>
             <select v-model="style">
               <option v-for="s in availableStyles" :key="s" :value="s">{{ formatStyleName(s) }}</option>
@@ -228,6 +245,10 @@ const props = defineProps({
 })
 
 const mode = ref('swimlane')
+// '' = the file's [incident] axis / time_format
+const axis = ref('')
+const timeFormat = ref('')
+const timeOptions = () => ({ axis: axis.value || null, time_format: timeFormat.value || null })
 
 const {
   editorContent, fileName, fileFormat, format, style, renderEngine, loading, error, imageUrl,
@@ -237,12 +258,15 @@ const {
   run, generateVisualization, downloadImage, saveTemplate
 } = useVisualization({
   route: 'timeline',
-  fetchPicture: (p) => visualizeTimelineFromContent(p.content, p.format, p.style, p.fileFormat, mode.value, p.renderEngine),
-  interactiveParams: () => ({ mode: mode.value }),
+  fetchPicture: (p) =>
+    visualizeTimelineFromContent(p.content, p.format, p.style, p.fileFormat, mode.value, p.renderEngine, timeOptions()),
+  interactiveParams: () => ({ mode: mode.value, ...timeOptions() }),
   templateType: TemplateType.TIMELINE,
   downloadName: 'timeline',
   onReset: () => {
     mode.value = 'swimlane'
+    axis.value = ''
+    timeFormat.value = ''
   }
 })
 

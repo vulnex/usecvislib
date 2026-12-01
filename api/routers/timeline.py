@@ -38,9 +38,11 @@ from ..schemas import (
     OutputFormat,
     RenderEngine,
     TemplateMetadata,
+    TimelineAxis,
     TimelineMode,
     TimelineStats,
     TimelineStyle,
+    TimelineTimeFormat,
 )
 
 logger = logging.getLogger("usecvislib.api")
@@ -72,6 +74,15 @@ async def visualize_timeline(
     format: OutputFormat = Query(default=OutputFormat.PNG, description="Output format"),
     style: TimelineStyle = Query(default=TimelineStyle.DEFAULT, description="Style preset"),
     mode: TimelineMode = Query(default=TimelineMode.SWIMLANE, description="Render mode"),
+    axis: Optional[TimelineAxis] = Query(
+        default=None,
+        description="Time axis: time (clock), or relative (offsets from the first event, for runs of "
+        "milliseconds to minutes). Overrides [incident] axis in the file",
+    ),
+    time_format: Optional[TimelineTimeFormat] = Query(
+        default=None,
+        description="Time labels: clock, relative (+0.42 s) or none. Overrides [incident] time_format in the file",
+    ),
     render_engine: RenderEngine = Query(
         default=RenderEngine.GRAPHVIZ,
         description="Rendering engine: graphviz (Matplotlib, default) or svg (modern, sv_* styles)",
@@ -103,6 +114,8 @@ async def visualize_timeline(
             operation="timeline visualization",
             filename="timeline",
             mode=mode.value,
+            axis=axis.value if axis else None,
+            time_format=time_format.value if time_format else None,
         )
 
 
@@ -172,6 +185,15 @@ async def interactive_timeline(
         default=TimelineStyle.DEFAULT, description="SVG engine style preset (sv_*); default sv_default"
     ),
     mode: TimelineMode = Query(default=TimelineMode.SWIMLANE, description="Render mode"),
+    axis: Optional[TimelineAxis] = Query(
+        default=None,
+        description="Time axis: time (clock), or relative (offsets from the first event, for runs of "
+        "milliseconds to minutes). Overrides [incident] axis in the file",
+    ),
+    time_format: Optional[TimelineTimeFormat] = Query(
+        default=None,
+        description="Time labels: clock, relative (+0.42 s) or none. Overrides [incident] time_format in the file",
+    ),
     details: DetailLevel = Query(
         default=DetailLevel.FULL, description="full, or minimal: labels, kinds, severity and structure only"
     ),
@@ -192,4 +214,6 @@ async def interactive_timeline(
             details=details,
             operation="incident timeline interactive view",
             mode=mode.value,
+            axis=axis.value if axis else None,
+            time_format=time_format.value if time_format else None,
         )

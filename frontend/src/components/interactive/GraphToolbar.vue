@@ -96,6 +96,7 @@
 
 <script setup>
 import { computed, ref } from 'vue'
+import { facetLabel } from '../../interactive/usv_interactive.js'
 
 const props = defineProps({
   model: { type: Object, default: null },
@@ -122,7 +123,7 @@ const dimensions = computed(() => {
       title: TITLES[name] || name.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase()),
       values: values.map((value) => ({
         value,
-        label: name === 'group' ? (props.model.groups[value] || {}).label || value : value
+        label: facetLabel(props.model, name, value)
       }))
     }))
 })

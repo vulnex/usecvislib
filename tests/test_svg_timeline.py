@@ -328,3 +328,37 @@ def test_format_offset_units():
     assert format_offset(125, "m") == "+2:05"
     assert format_offset(3725, "h") == "+1:02:05"
     assert format_offset(-0.01, "ms") == "-10 ms"
+
+
+class TestShortRunDetails:
+    def _model(self, tmp_path, extra=""):
+        tl = IncidentTimeline(_run_file(tmp_path, extra), str(tmp_path / "m"), format="svg", render_engine="svg")
+        tl.build()
+        return tl, tl.interactive_model()
+
+    @staticmethod
+    def _fields(node):
+        return {f["label"]: f["value"] for f in node.get("fields", [])}
+
+    def test_offset_field_and_report_on_relative_axis(self, tmp_path):
+        from usecvislib.svgengine import report
+
+        _tl, model = self._model(tmp_path, 'axis = "relative"')
+        assert self._fields(model["nodes"]["e2"])["Offset"] == "+90 ms"
+        events = next(s for s in report.findings(model) if s["title"] == "Events")
+        assert events["columns"][0] == "Offset"
+        assert [r["cells"][0] for r in events["rows"]][:3] == ["+0 ms", "+45 ms", "+90 ms"]
+
+    def test_clock_timeline_has_no_offset(self, tmp_path):
+        from usecvislib.svgengine import report
+
+        _tl, model = self._model(tmp_path)
+        assert "Offset" not in self._fields(model["nodes"]["e2"])
+        events = next(s for s in report.findings(model) if s["title"] == "Events")
+        assert events["columns"][0] == "Time"
+
+    def test_relative_axis_with_clock_labels_warns(self, tmp_path):
+        tl, _model = self._model(tmp_path, 'axis = "relative"\ntime_format = "clock"')
+        assert any("relative axis" in w for w in tl.validate())
+        tl, _model = self._model(tmp_path, 'axis = "relative"')
+        assert not any("relative axis" in w for w in tl.validate())

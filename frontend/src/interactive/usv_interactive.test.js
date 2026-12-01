@@ -16,7 +16,17 @@
  */
 
 import { afterEach, beforeEach, describe as group, expect, it } from 'vitest'
-import { MODEL_VERSION, attach, crossReferences, describe, formatHash, linkify, parseHash, safeHref } from './usv_interactive.js'
+import {
+  MODEL_VERSION,
+  attach,
+  crossReferences,
+  describe,
+  facetLabel,
+  formatHash,
+  linkify,
+  parseHash,
+  safeHref
+} from './usv_interactive.js'
 
 // The canvas paints groups, edges, nodes, badges, labels as direct children
 const SVG = `
@@ -899,5 +909,24 @@ group('engagement cross-references [IV7.11]', () => {
     ])
     expect(crossReferences(links, 'a', { type: 'edge', id: 'x' })).toEqual([])
     expect(crossReferences(null, 'a', { type: 'node', id: 'x' })).toEqual([])
+  })
+})
+
+group('facetLabel', () => {
+  const model = {
+    groups: { lan: { label: 'Internal LAN' } },
+    views: { facet_labels: { coverage: { gap: 'not observed' } } }
+  }
+
+  it('uses the model wording, group labels, or the raw value', () => {
+    expect(facetLabel(model, 'coverage', 'gap')).toBe('not observed')
+    expect(facetLabel(model, 'coverage', 'covered')).toBe('covered')
+    expect(facetLabel(model, 'group', 'lan')).toBe('Internal LAN')
+    expect(facetLabel(model, 'zone', 'dmz')).toBe('dmz')
+    expect(facetLabel({ groups: {}, views: {} }, 'coverage', 'gap')).toBe('gap')
+  })
+
+  it('does not read inherited keys', () => {
+    expect(facetLabel(model, 'coverage', 'toString')).toBe('toString')
   })
 })

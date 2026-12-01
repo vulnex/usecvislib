@@ -731,6 +731,15 @@ class KillChain(VisualizationBase):
                 coverage["gap"].append(node.id)
         model.add_facet("coverage", [s for s in ("covered", "partial", "gap") if s in states])  # display order
         model.views["coverage"] = coverage
+        if self.legend != DEFAULT_LEGEND:
+            # The legend's wording for the coverage values (filters, details, report)
+            model.views["facet_labels"] = {
+                "coverage": {
+                    "covered": self.legend["full"],
+                    "partial": self.legend["partial"],
+                    "gap": self.legend["none"],
+                }
+            }
         # Incident connectors: one per consecutive technique pair of each incident
         for incident in self.incidents:
             for src, dst in pairwise(t for t in incident.techniques if t in self.techniques):

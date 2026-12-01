@@ -615,6 +615,21 @@ class TimelineMode(str, Enum):
     COMPACT = "compact"
 
 
+class TimelineAxis(str, Enum):
+    """Incident timeline time axis: clock time, or offsets from the first event."""
+
+    TIME = "time"
+    RELATIVE = "relative"
+
+
+class TimelineTimeFormat(str, Enum):
+    """Incident timeline time labels (a strftime pattern is set in the file instead)."""
+
+    CLOCK = "clock"
+    RELATIVE = "relative"
+    NONE = "none"
+
+
 class TimelineResponseMetrics(BaseModel):
     """Response-time deltas derived from IR phase boundaries."""
 

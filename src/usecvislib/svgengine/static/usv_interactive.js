@@ -45,7 +45,7 @@ const OVERLAY_TITLES = {
   cycles: 'Cycles',
   chains: 'Cross-layer chains'
 }
-const NOT_OVERLAYS = new Set(['attack_paths', 'metrics', 'implied', 'entries', 'requires', 'threats'])
+const NOT_OVERLAYS = new Set(['attack_paths', 'metrics', 'implied', 'entries', 'requires', 'threats', 'facet_labels'])
 
 // What-if actions per module: on node kinds, and on any edge
 const WHAT_IF_ACTIONS = {
@@ -1180,7 +1180,13 @@ export function describe(model, r) {
     fields: (entry.fields || []).map((f) => ({ label: String(f.label), value: String(f.value) })),
     lists: (entry.lists || []).map((l) => ({ label: String(l.label), items: l.items.map(String) })),
     tags: (entry.tags || []).map(String),
-    facets: { ...(entry.facets || {}) },
+    // As shown: a module's own wording (views.facet_labels) replaces the raw values
+    facets: Object.fromEntries(
+      Object.entries(entry.facets || {}).map(([k, v]) => [
+        k,
+        Array.isArray(v) ? v.map((x) => facetLabel(model, k, x)) : facetLabel(model, k, v)
+      ])
+    ),
     from: r.type === 'edge' ? label(entry.from) : null,
     to: r.type === 'edge' ? label(entry.to) : null,
     members: r.type === 'group' ? (entry.members || []).length : null,
@@ -1202,6 +1208,17 @@ function refUrl(atlas, cve, cwe, attack) {
   if (cwe) return `https://cwe.mitre.org/data/definitions/${cwe.slice(4)}.html`
   const [technique, sub] = attack.split('.')
   return `https://attack.mitre.org/techniques/${technique}/${sub ? `${sub}/` : ''}`
+}
+
+/**
+ * A facet value as shown: a group's label, the model's own wording
+ * (`views.facet_labels`, e.g. a kill chain's legend) or the value itself.
+ */
+export function facetLabel(model, name, value) {
+  if (!model) return value
+  if (name === 'group') return (model.groups[value] || {}).label || value
+  const labels = ((model.views || {}).facet_labels || {})[name] || {}
+  return Object.prototype.hasOwnProperty.call(labels, value) ? String(labels[value]) : value
 }
 
 /**
