@@ -499,7 +499,7 @@ def compare_files(old_file: str, new_file: str, visualization_type: str) -> Diff
         visualization_type: Type of visualization.
             Options: "attack_tree", "attack_graph", "threat_model",
             "privilege_gradient", "component_diagram", "dependency_graph",
-            "kill_chain", "incident_timeline", "vuln_tree", "maestro"
+            "kill_chain", "incident_timeline", "vuln_tree", "maestro", "matrix"
 
     Returns:
         DiffResult with changes.

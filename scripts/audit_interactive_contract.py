@@ -67,6 +67,7 @@ MODULES = {
     "kill_chain": ("kill-chains/*", [{}]),
     "incident_timeline": ("timelines/*", [{"mode": m} for m in ("swimlane", "gantt", "vertical", "compact")]),
     "vuln_tree": ("vuln-trees/*", [{"mode": m} for m in ("tree", "vulnerable_only", "critical_path")]),
+    "matrix": ("matrices/*", [{}]),
     "maestro": ("maestro/*", [{"view": "graph"}]),
 }
 

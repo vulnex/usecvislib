@@ -36,8 +36,10 @@ ALL = sorted(
     if p.suffix in FORMATS
     and p.name not in ("binvis_config.toml", "engagement.toml")  # engagement manifests list pictures
     and "trends" not in p.relative_to(TEMPLATES).parts
-    # a table of a binary's sections has no diagram to convert (left out on purpose)
+    # a table of a binary's sections and a matrix of states have no diagram to convert
+    # (left out on purpose: Mermaid export falls back to the generic flowchart)
     and "section-maps" not in p.relative_to(TEMPLATES).parts
+    and "matrices" not in p.relative_to(TEMPLATES).parts
 )
 
 

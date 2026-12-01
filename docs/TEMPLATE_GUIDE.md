@@ -13,11 +13,13 @@ A comprehensive guide for creating configuration templates for USecVisLib visual
 7. [Component Diagrams](#component-diagrams)
 8. [Dependency Graphs](#dependency-graphs)
 9. [Privilege Gradients](#privilege-gradients)
-10. [Common Elements](#common-elements)
-11. [CVSS Integration](#cvss-integration)
-12. [Icons and Images](#icons-and-images)
-13. [Available Styles](#available-styles)
-14. [Best Practices](#best-practices)
+10. [Matrix / Scorecard](#matrix--scorecard)
+11. [Section Map](#section-map)
+12. [Common Elements](#common-elements)
+13. [CVSS Integration](#cvss-integration)
+14. [Icons and Images](#icons-and-images)
+15. [Available Styles](#available-styles)
+16. [Best Practices](#best-practices)
 
 ---
 
@@ -36,6 +38,8 @@ USecVisLib supports multiple configuration formats for defining security visuali
 | Custom Diagrams | N/A | `diagram` | Schema-driven custom diagrams |
 | Component Diagrams | `-m 7` | `title` + `layers` | Layered architecture visualization |
 | Dependency Graphs | `-m 8` | `title` + `modules` | Module dependency analysis |
+| Matrix / Scorecard | `-m 13` | `matrix` + `rows` | Rows by columns of named states |
+| Section Map | N/A (library, API) | `sections` + `regions` | A binary's sections with their entropy |
 
 Every template in `templates/` is rendered with each engine and style preset in the [render gallery](https://vulnex.github.io/usecvislib-gallery/), so you can see what a config produces before you edit it.
 
@@ -2489,6 +2493,49 @@ keep_ids = ["ws_0103", "srv_jump1"]  # plus these components
 Example: `templates/privilege-gradient/ad_tiers_grouped.tml` (WS-0103 kept with `keep_ids`).
 
 ---
+
+## Matrix / Scorecard
+
+Rows by columns, each cell in one of a few named states (mode 13, SVG engine only). Templates: `templates/matrices/`.
+
+```toml
+[matrix]
+name = "Control coverage by system"
+row_header = "system"                  # heading over the row labels
+columns = ["mfa", "edr", "backup"]     # optional order; default: the rows' cells, first seen first
+default_state = "na"                   # optional: a cell a row leaves out (default: empty)
+worst_state = "missing"                # optional: what findings count (default: the last state not unknown / n/a)
+cell_text = "label"                    # label | letter (compact cells) | none
+
+[matrix.column_labels]
+mfa = "MFA"
+[matrix.column_tooltips]
+backup = "Offline, tested quarterly"
+
+[states.full]                          # optional; listed best to worst
+label = "full"
+color = "#166534"
+text_color = "#ffffff"                 # optional: default, the more readable of white / dark
+
+[states.missing]
+label = "missing"
+color = "#991b1b"
+
+[[rows]]
+id = "erp"
+label = "ERP"
+tooltip = "Finance IT"
+attrs = { "data-record" = "sys-001" }  # optional: your own data-* on the row
+[rows.cells]
+mfa = "full"                           # a state, or a table:
+backup = { state = "missing", tooltip = "No offline copy", attrs = { "data-record" = "f-12" } }
+```
+
+Without `[states]` the hardening-scorecard states apply: present, partial, absent, unknown, n/a (id `na`; `"n/a"` is accepted in cells). Column headers wider than a cell turn -45 degrees; long row labels are cut, the full text in the row's tooltip.
+
+## Section Map
+
+A binary's sections and segments with the entropy you measured (library and API only; no CLI mode). Templates: `templates/section-maps/`; the schema is under SectionMap in the [Python API](PYTHON_API.md#sectionmap).
 
 ## Common Elements
 

@@ -12,7 +12,7 @@
 -->
 <!--
   Module overlays for an interactive picture [IV3.2-IV3.7]: STRIDE letters,
-  kill chain coverage, vuln tree impact, critical nodes, inversions, cycles,
+  kill chain coverage, matrix states, vuln tree impact, critical nodes, inversions, cycles,
   MAESTRO cross-layer chains (whatever the model's views offer), the
   timeline's response metrics, and folding for attack trees. One overlay at
   a time; stateless like GraphToolbar (InteractiveSvg applies it).

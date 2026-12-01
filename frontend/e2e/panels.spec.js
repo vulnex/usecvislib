@@ -48,21 +48,22 @@ async function mockApi (page) {
   return unmatched
 }
 
-// tab, sub-tab, template, Generate button, has a Validate button
+// tab, sub-tab, template, Generate button, has a Validate button, offers the Graphviz engine
 const PANELS = [
-  ['Attack Trees', null, 'attack-trees/insider_threat.tml', 'Generate Visualization', true],
-  ['Attack Graphs', null, 'attack-graphs/simple_network.tml', 'Generate Visualization', true],
-  ['Threat Modeling', null, 'threat-models/web_app.toml', 'Generate DFD', false],
-  ['Threat Modeling', 'Agentic AI (MAESTRO)', 'maestro/multi-agent-support.toml', 'Generate Visualization', true],
-  ['Privilege Gradient', null, 'privilege-gradient/corporate_network.tml', 'Generate Visualization', true],
-  ['Architecture', 'Component Diagram', 'architecture/component-diagram-example.json', 'Generate Visualization', true],
-  ['Architecture', 'Dependency Graph', 'architecture/dependency-graph-example.json', 'Generate Visualization', true],
-  ['Kill Chain', null, 'kill-chains/apt_intrusion.tml', 'Generate Visualization', true],
-  ['Timeline', null, 'timelines/ransomware_incident.tml', 'Generate Visualization', true],
-  ['Vuln Tree', null, 'vuln-trees/java_log4shell.tml', 'Generate Visualization', true]
+  ['Attack Trees', null, 'attack-trees/insider_threat.tml', 'Generate Visualization', true, true],
+  ['Attack Graphs', null, 'attack-graphs/simple_network.tml', 'Generate Visualization', true, true],
+  ['Threat Modeling', null, 'threat-models/web_app.toml', 'Generate DFD', false, true],
+  ['Threat Modeling', 'Agentic AI (MAESTRO)', 'maestro/multi-agent-support.toml', 'Generate Visualization', true, true],
+  ['Privilege Gradient', null, 'privilege-gradient/corporate_network.tml', 'Generate Visualization', true, true],
+  ['Architecture', 'Component Diagram', 'architecture/component-diagram-example.json', 'Generate Visualization', true, true],
+  ['Architecture', 'Dependency Graph', 'architecture/dependency-graph-example.json', 'Generate Visualization', true, true],
+  ['Kill Chain', null, 'kill-chains/apt_intrusion.tml', 'Generate Visualization', true, true],
+  ['Timeline', null, 'timelines/ransomware_incident.tml', 'Generate Visualization', true, true],
+  ['Vuln Tree', null, 'vuln-trees/java_log4shell.tml', 'Generate Visualization', true, true],
+  ['Matrix', null, 'matrices/control_coverage.toml', 'Generate Visualization', true, false]
 ]
 
-for (const [tab, subTab, template, generate, validates] of PANELS) {
+for (const [tab, subTab, template, generate, validates, graphviz] of PANELS) {
   test(`${subTab || tab}: template, interactive picture, validation`, async ({ page }) => {
     const unmatched = await mockApi(page)
     // A template naming something its script does not define only warns: fail on it
@@ -88,23 +89,29 @@ for (const [tab, subTab, template, generate, validates] of PANELS) {
       await expect(panel.locator('.error-message')).toHaveCount(0)
     }
 
-    // Graphviz: a plain picture, and the style list switches to the module's Graphviz presets
-    const engine = panel.locator('select:has(option[value="graphviz"])') // the render engine (threat models also pick pytm)
-    await engine.selectOption('graphviz')
-    await expect(panel.locator('.option-group', { hasText: 'Style' }).locator('select')).not.toHaveValue(/^sv_/)
-    await panel.getByRole('button', { name: generate }).click()
-    const picture = panel.locator('img[src^="blob:"]')
-    await expect(picture).toBeVisible()
-    await expect(svg).toHaveCount(0)
+    if (graphviz) {
+      // Graphviz: a plain picture, and the style list switches to the module's Graphviz presets
+      const engine = panel.locator('select:has(option[value="graphviz"])') // the render engine (threat models also pick pytm)
+      await engine.selectOption('graphviz')
+      await expect(panel.locator('.option-group', { hasText: 'Style' }).locator('select')).not.toHaveValue(/^sv_/)
+      await panel.getByRole('button', { name: generate }).click()
+      const picture = panel.locator('img[src^="blob:"]')
+      await expect(picture).toBeVisible()
+      await expect(svg).toHaveCount(0)
 
-    // Change File clears the results; the header's Clean resets the panel (engine back to SVG)
-    await panel.getByRole('button', { name: 'Change File' }).click()
-    await expect(picture).toHaveCount(0)
-    await panel.locator('input[type=file]').first().setInputFiles(path.join(root, 'templates', template))
-    await expect(engine).toHaveValue('graphviz')
-    await page.getByRole('button', { name: /Clean/ }).click()
-    await panel.locator('input[type=file]').first().setInputFiles(path.join(root, 'templates', template))
-    await expect(engine).toHaveValue('svg')
+      // Change File clears the results; the header's Clean resets the panel (engine back to SVG)
+      await panel.getByRole('button', { name: 'Change File' }).click()
+      await expect(picture).toHaveCount(0)
+      await panel.locator('input[type=file]').first().setInputFiles(path.join(root, 'templates', template))
+      await expect(engine).toHaveValue('graphviz')
+      await page.getByRole('button', { name: /Clean/ }).click()
+      await panel.locator('input[type=file]').first().setInputFiles(path.join(root, 'templates', template))
+      await expect(engine).toHaveValue('svg')
+    } else {
+      // SVG engine only (the matrix): no engine to switch; Change File clears the picture
+      await panel.getByRole('button', { name: 'Change File' }).click()
+      await expect(svg).toHaveCount(0)
+    }
     expect(unmatched).toEqual([])
     expect(warnings).toEqual([])
   })

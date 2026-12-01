@@ -93,7 +93,9 @@ def render_svg(viz) -> str:
 
     # Cells are wide enough for the longest state label they show
     shown = [_cell_text(viz, s) for s in viz.used_states()]
-    cell_w = max([float(mt["cell_width"])] + [metrics.measure_text(t, family, size) + 14.0 for t in shown])
+    # (letters or no text: compact, near-square cells)
+    base_w = float(mt["cell_width"]) if viz.cell_text == "label" else cell_h * 1.25
+    cell_w = max([base_w] + [metrics.measure_text(t, family, size) + 14.0 for t in shown])
 
     # Row-label column: the widest label (or the heading), capped; longer labels are cut
     label_max = float(mt["row_label_width"])

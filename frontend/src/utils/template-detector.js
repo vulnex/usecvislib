@@ -30,6 +30,7 @@ export const TemplateType = {
   KILL_CHAIN: 'kill-chain',
   TIMELINE: 'timeline',
   VULN_TREE: 'vuln-tree',
+  MATRIX: 'matrix',
   UNKNOWN: 'unknown'
 }
 
@@ -47,6 +48,7 @@ export const TemplateTypeNames = {
   [TemplateType.KILL_CHAIN]: 'Kill Chain',
   [TemplateType.TIMELINE]: 'Incident Timeline',
   [TemplateType.VULN_TREE]: 'Vulnerability Tree',
+  [TemplateType.MATRIX]: 'Matrix / Scorecard',
   [TemplateType.UNKNOWN]: 'Unknown'
 }
 
@@ -64,6 +66,7 @@ export const TemplateTypePanels = {
   [TemplateType.KILL_CHAIN]: 'Kill Chain',
   [TemplateType.TIMELINE]: 'Timeline',
   [TemplateType.VULN_TREE]: 'Vuln Tree',
+  [TemplateType.MATRIX]: 'Matrix',
   [TemplateType.UNKNOWN]: null
 }
 
@@ -135,6 +138,11 @@ function isKillChain(obj) {
 function isTimeline(obj) {
   // Incident timelines have an [incident] section and an events list
   return Boolean(obj.incident && Array.isArray(obj.events))
+}
+
+function isMatrix(obj) {
+  // Matrices have a [matrix] table and a rows list
+  return Boolean(obj.matrix && typeof obj.matrix === 'object' && !Array.isArray(obj.matrix) && Array.isArray(obj.rows))
 }
 
 function isVulnTree(obj) {
@@ -331,6 +339,11 @@ export function detectTemplateType(content, format = null) {
   // Incident Timeline is very specific (has incident + events[])
   if (isTimeline(obj)) {
     return { type: TemplateType.TIMELINE, confidence: 'high', detectedFormat }
+  }
+
+  // Matrix is very specific (has a [matrix] table + rows[])
+  if (isMatrix(obj)) {
+    return { type: TemplateType.MATRIX, confidence: 'high', detectedFormat }
   }
 
   // Vulnerability Tree is very specific (has a [dependencies] package table)

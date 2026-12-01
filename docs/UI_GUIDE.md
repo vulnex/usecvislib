@@ -57,6 +57,7 @@ The main navigation tabs for visualization modules:
 | **Cloud** | ☁️ | Cloud architecture diagrams with provider icons |
 | **Architecture** | 🏗️ | Component diagrams and dependency graphs |
 | **Privilege Gradient** | 🛡️ | Trust zone visualization with inversion detection |
+| **Matrix** | ▦ | Scorecards and coverage grids: rows by columns, each cell in a named state (SVG engine only) |
 | **Binary Analysis** | 📊 | Analyze binary file patterns |
 
 ### Tools Dropdown
@@ -326,8 +327,8 @@ Each visualization panel contains:
 
 ## Interactive View (SVG Engine)
 
-With **Engine** set to *SVG (modern)*, the preview of the ten SVG-engine
-modules is interactive, whatever the **Output Format** (which only decides
+With **Engine** set to *SVG (modern)*, the preview of the SVG-engine
+modules is interactive (the Matrix tab always uses it), whatever the **Output Format** (which only decides
 what **Download** saves):
 
 - **Details**: hover for a tooltip, click a node, connection or group for the

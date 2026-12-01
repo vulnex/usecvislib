@@ -58,6 +58,7 @@ from .routers import (
     images,
     killchain,
     maestro,
+    matrix,
     mermaid,
     privilege_gradient,
     sectionmap,
@@ -245,6 +246,7 @@ app.include_router(killchain.router)
 app.include_router(timeline.router)
 app.include_router(vulntree.router)
 app.include_router(sectionmap.router)
+app.include_router(matrix.router)
 
 
 # =============================================================================

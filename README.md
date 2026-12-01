@@ -32,12 +32,14 @@ A comprehensive Python library, REST API and web application for creating securi
 | **Kill Chain / MITRE ATT&CK** | Attack progression through a standardized framework | Cyber Kill Chain / ATT&CK / MITRE ATLAS / custom axes, detection-gap coverage heat, incident paths, Graphviz + SVG engines, 8 style presets |
 | **Incident Timeline** | Chronology of a security incident for IR | Swimlane / gantt / vertical / compact modes, severity markers, response-phase bands, MTTD/MTTC/MTTR metrics, ATT&CK tagging, 11 style presets |
 | **Vulnerability Dependency Tree** | Software supply-chain / SCA analysis | Dependency tree with CVE annotations, severity heat, exploited-edge highlighting, tree / vulnerable-only / critical-path modes, impact propagation + remediation, 10 style presets |
+| **Matrix / Scorecard** | Rows by columns, each cell in a named state | Hardening scorecards, control coverage, ATT&CK mitigations by asset; your own states and colors, rotated headers, label / letter cells, tooltips and your own `data-*`, SVG engine, 5 style presets |
+| **Section Map** | A binary's sections with their entropy (library, API) | Sections and segments, offset, size, flags, entropy bars by band, small-sample and too-small marks, verdict line, SVG engine, 5 style presets |
 | **Binary Analysis** | Binary file pattern visualization | Entropy, byte distribution, wind rose, heatmap, byte-pair digraph, 12 style presets |
 | **Trend Chart** | Metrics over time (library) | Small multiples on a shared time axis, line / area / step / bar and stacked panels, per-series statistics, 6 style presets |
 
 ### Platform Features
 
-- **Two rendering engines** - Graphviz, or the built-in SVG engine (`--render-engine svg`) for attack trees, attack graphs, threat-model DFDs, privilege gradients, component and dependency diagrams, kill chains, timelines, vulnerability trees and the MAESTRO agent graph: crisp output, legends, and `data-*` attributes on every element for interactive use
+- **Two rendering engines** - Graphviz, or the built-in SVG engine (`--render-engine svg`) for attack trees, attack graphs, threat-model DFDs, privilege gradients, component and dependency diagrams, kill chains, timelines, vulnerability trees, the MAESTRO agent graph, and (SVG engine only) matrices and section maps: crisp output, legends, and `data-*` attributes on every element for interactive use
 - **Interactive visualizations** - SVG-engine pictures are explorable in the web UI and as a single offline HTML file (`-f html`): details on click, search, filters, neighbours, overlays (STRIDE, coverage, critical nodes, attack paths...), attack-tree folding, keyboard navigation, reachability with hop counts, what-if scenarios (patch a vulnerability, block a connection, remove an influence, mitigate a threat), drift pictures, engagements linking several pictures, and reports with findings, branding and redaction. Each picture also has a JSON interactive model (`interactive_model()`, `POST /interactive/<module>`). See the [Interactive Guide](docs/INTERACTIVE_GUIDE.md)
 - **Drift and comparison** - `render_diff()` draws what changed between two versions of an attack graph or privilege gradient (added / removed / modified, new and fixed inversions); `compare_files()` and `compare_series()` diff any module
 - **Batch processing** - Render many files at once, from the library, CLI, API or web UI
@@ -109,7 +111,7 @@ The images live in a separate repository, [vulnex/usecvislib-gallery](https://gi
 The web interface provides an intuitive way to create visualizations:
 
 ### Navigation
-- **Primary Tabs**: Attack Trees, Attack Graphs, Threat Modeling (with MAESTRO), Kill Chain, Timeline, Vuln Tree, Custom Diagrams, Mermaid, Cloud, Architecture (Component Diagrams & Dependency Graphs), Privilege Gradient, Binary Analysis
+- **Primary Tabs**: Attack Trees, Attack Graphs, Threat Modeling (with MAESTRO), Kill Chain, Timeline, Vuln Tree, Matrix, Custom Diagrams, Mermaid, Cloud, Architecture (Component Diagrams & Dependency Graphs), Privilege Gradient, Binary Analysis
 - **Tools Menu**: CVSS Calculator, Format Converter, Batch Processing, Data Export, File Compare
 - **Header Actions**: Documentation, Settings, Clean/Reset
 
@@ -607,6 +609,9 @@ Presets prefixed `sv_` belong to the built-in SVG engine (`--render-engine svg`)
 ### MAESTRO (10 styles)
 `ma_default`, `ma_dark`, `ma_blueprint`, `ma_severity`, `ma_compact`, `sv_default`, `sv_dark`, `sv_security`, `sv_corporate`, `sv_minimal`
 
+### Matrix / Scorecard and Section Map (5 styles each, SVG engine)
+`sv_default`, `sv_dark`, `sv_print`, `sv_corporate`, `sv_minimal`
+
 ### Binary Visualization (12 styles)
 `bv_default`, `bv_dark`, `bv_security`, `bv_ocean`, `bv_forest`, `bv_sunset`, `bv_cyber`, `bv_minimal`, `bv_corporate`, `bv_fire`, `bv_purple`, `bv_rainbow`
 
@@ -622,7 +627,7 @@ The FastAPI-based REST API provides programmatic access to all features.
 
 ### Endpoints
 
-116 routes in all; the main ones by module (each `visualize` route takes an uploaded file plus `format`, `style` and, where supported, `render_engine`; on the SVG-engine views, `format=html` also takes `details` and the report options `report`, `report_title`, `classification`, `report_footer`, `redact`, `findings` and a `logo` upload):
+120 routes in all; the main ones by module (each `visualize` route takes an uploaded file plus `format`, `style` and, where supported, `render_engine`; on the SVG-engine views, `format=html` also takes `details` and the report options `report`, `report_title`, `classification`, `report_footer`, `redact`, `findings` and a `logo` upload):
 
 | Category | Endpoints |
 |----------|-----------|
@@ -637,6 +642,7 @@ The FastAPI-based REST API provides programmatic access to all features.
 | **Privilege Gradient** | `POST /visualize/privilege-gradient`, `/analyze/privilege-gradient`, `/analyze/inversions`, `/validate/privilege-gradient` |
 | **Architecture** | `POST /visualize/component-diagram`, `/analyze/component-diagram`, `/validate/component-diagram`, `/visualize/dependency-graph`, `/analyze/dependency-graph`, `/validate/dependency-graph` |
 | **Binary** | `POST /visualize/binary`, `/analyze/binary` |
+| **Matrix** | `POST /visualize/matrix`, `/analyze/matrix`, `/validate/matrix`, `/interactive/matrix` (SVG engine) |
 | **Section Map** | `POST /visualize/section-map`, `/analyze/section-map`, `/validate/section-map`, `/interactive/section-map` (a binary's sections with the entropy you measured; SVG engine) |
 | **Custom Diagrams** | `POST /custom-diagrams/visualize`, `/custom-diagrams/validate`, `/custom-diagrams/stats`, `/custom-diagrams/import`, `/custom-diagrams/from-template`; `GET /custom-diagrams/shapes`, `/custom-diagrams/templates`, `/custom-diagrams/layouts`, `/custom-diagrams/styles` |
 | **Mermaid** | `POST /visualize/mermaid`, `/analyze/mermaid`; `GET /mermaid/templates`, `/mermaid/template/{category}/{name}`, `/mermaid/themes`, `/mermaid/types` |
@@ -708,6 +714,8 @@ usecvislib/
 │   ├── kill-chains/          # Kill chain and ATLAS templates
 │   ├── timelines/            # Incident timeline templates
 │   ├── vuln-trees/           # Vulnerability dependency tree templates
+│   ├── matrices/             # Matrix / scorecard templates
+│   ├── section-maps/         # Section map templates (library and API)
 │   ├── maestro/              # MAESTRO agentic threat model templates
 │   ├── drift/                # Two versions each, for drift pictures
 │   ├── engagements/          # Engagement manifests linking several pictures

@@ -54,8 +54,8 @@ AT, TM, BV, AG = "01 Attack Trees", "02 Threat Modeling", "03 Binary Visualizati
 CD, CL, MM, PG = "05 Custom Diagrams", "06 Cloud Diagrams", "07 Mermaid", "08 Privilege Gradient"
 CO, DG, KC, TL = "09 Component Diagram", "10 Dependency Graph", "11 Kill Chain", "12 Incident Timeline"
 VT, MA, SH = "13 Vulnerability Tree", "14 MAESTRO", "15 Shine Pack"
-DR, TR = "16 Drift", "17 Trend Chart"
-CATEGORIES = (AT, TM, BV, AG, CD, CL, MM, PG, CO, DG, KC, TL, VT, MA, SH, DR, TR)
+DR, TR, MX = "16 Drift", "17 Trend Chart", "18 Matrix"
+CATEGORIES = (AT, TM, BV, AG, CD, CL, MM, PG, CO, DG, KC, TL, VT, MA, SH, DR, TR, MX)
 STYLES_DIR = "_styles (all presets)"
 
 # category, CLI mode, template glob, SVG engine?, views (-v), style module, style template
@@ -178,6 +178,16 @@ def build_jobs(out: Path) -> list[tuple]:
                     style,
                     *engine,
                 )
+            )
+
+    # Matrix / scorecard (mode 13): the SVG engine only, so no Graphviz formats
+    for tpl in templates("matrices/*"):
+        d = out / MX / template_dir(tpl)
+        jobs += [cli(d / "svg-engine", tpl, 13, f) for f in SVG_ENGINE_FORMATS]
+    for style in presets("matrix"):
+        for f in ("png", "svg"):
+            jobs.append(
+                cli(out / MX / STYLES_DIR / style, TEMPLATES / "matrices/hardening_scorecard.toml", 13, f, "-s", style)
             )
 
     # MAESTRO: layered (Graphviz), graph (Graphviz + SVG engine), heatmap (Matplotlib)

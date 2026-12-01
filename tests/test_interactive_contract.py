@@ -158,7 +158,10 @@ def test_model_matches_picture(key, template, variant, tmp_path):
     assert not any({"description", "fields", "lists", "tags"} & set(n) for n in minimal["nodes"].values())
 
     known = drawn_nodes | edge_ids | set(full["groups"])
-    loose = {s for s in _strings(full["views"]) if s not in known and len(s) > VIEW_ENUM_MAX}
+    # facet_labels repeats wording the picture draws (legend entries, column headers), so
+    # keeping it with details="minimal" shows nothing the shared picture does not
+    checked = {k: v for k, v in full["views"].items() if k != "facet_labels"}
+    loose = {s for s in _strings(checked) if s not in known and len(s) > VIEW_ENUM_MAX}
     assert not loose, f"views hold free text (keep ids, numbers, short enums): {sorted(loose)[:3]}"
 
 
