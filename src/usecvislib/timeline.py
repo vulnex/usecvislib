@@ -55,6 +55,7 @@ Input schema (TOML/JSON/YAML)::
     technique_inferred = false     # true (or technique_confidence = "hypothesis"):
                                    # the tag is inferred, shown "T1566.001 (inferred)"
     duration = "2m"
+    attrs = { "data-record" = "evt-001" }   # optional: your own data-* on the drawn event
 """
 
 import contextlib
@@ -67,6 +68,7 @@ from typing import Any, Optional
 
 from . import utils
 from .base import VisualizationBase
+from .svgengine.shapes import clean_user_attrs
 
 
 @contextlib.contextmanager
@@ -111,6 +113,15 @@ SUPPORTED_MODES = ("swimlane", "gantt", "vertical", "compact")
 SUPPORTED_AXES = ("time", "relative")
 # Time labels (ticks, vertical-mode stamps); a value containing "%" is a strftime pattern
 SUPPORTED_TIME_FORMATS = ("clock", "relative", "none")
+
+# data-* names the SVG painter sets on an event (users' attrs may not reuse them)
+EVENT_DATA_KEYS = (
+    "lane",
+    "timestamp",
+    "technique",
+    "technique-inferred",
+    "technique-confidence",
+)
 
 _DURATION_UNITS = {"s": "seconds", "m": "minutes", "h": "hours", "d": "days"}
 _DURATION_RE = re.compile(r"(\d+(?:\.\d+)?)\s*([smhd])", re.IGNORECASE)
@@ -212,6 +223,7 @@ class TimelineEvent:
     indicators: list[str] = field(default_factory=list)
     technique_inferred: bool = False  # the technique tag is a hypothesis (e.g. AI-inferred mapping)
     technique_confidence: Optional[str] = None
+    attrs: dict[str, str] = field(default_factory=dict)  # a host application's own data-* on the drawn event
 
     @property
     def technique_label(self) -> Optional[str]:
@@ -328,6 +340,8 @@ class IncidentTimeline(VisualizationBase):
             if lane not in lanes_seen:
                 lanes_seen.append(lane)
             indicators = ev.get("indicators", [])
+            attrs, attr_warnings = clean_user_attrs(ev.get("attrs"), EVENT_DATA_KEYS)
+            self.warnings.extend(f"Event '{ev.get('id', idx + 1)}': {w}" for w in attr_warnings)
             self.events.append(
                 TimelineEvent(
                     id=str(ev.get("id", f"EVT-{idx + 1}")),
@@ -342,6 +356,7 @@ class IncidentTimeline(VisualizationBase):
                     technique_confidence=utils.inferred_state(ev, "technique_")[1],
                     source=ev.get("source"),
                     indicators=[str(i) for i in indicators] if isinstance(indicators, list) else [],
+                    attrs=attrs,
                 )
             )
 
@@ -918,7 +933,7 @@ class IncidentTimeline(VisualizationBase):
     def _model_extras(self) -> list[tuple[Any, dict, frozenset]]:
         known = frozenset(
             {"timestamp", "severity", "lane", "technique", "duration", "source", "technique_inferred",
-             "technique_confidence", "confidence"}
+             "technique_confidence", "confidence", "attrs"}
         )  # fmt: skip
         return [(i, e, known) for i, e in utils.section_items(self.inputdata.get("events", []))]
 
