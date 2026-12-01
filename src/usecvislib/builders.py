@@ -1403,6 +1403,16 @@ class KillChainBuilder:
         }
         return self
 
+    def set_legend(self, **labels: str) -> KillChainBuilder:
+        """Override the coverage legend wording (keys as in ``[killchain.legend]``:
+        full, partial, none, detected, mitigated, chip_detected, chip_mitigated).
+
+        Returns:
+            Self for method chaining.
+        """
+        self._data["killchain"].setdefault("legend", {}).update(labels)
+        return self
+
     def add_incident(
         self,
         incident_id: str,
