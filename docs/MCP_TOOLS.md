@@ -1,6 +1,6 @@
 # MCP Tools Reference
 
-Reference for the 66 tools, 19 resources (16 fixed URIs and 3 URI templates) and 10 prompt templates provided by the `usecvislib-mcp` server (v0.6.0, requires usecvislib 0.7.0).
+Reference for the 72 tools, 21 resources (18 fixed URIs and 3 URI templates) and 10 prompt templates provided by the `usecvislib-mcp` server (v0.6.0, requires usecvislib 0.7.0).
 
 To see what each visualization looks like before picking one, browse the [render gallery](https://vulnex.github.io/usecvislib-gallery/): every bundled template rendered with every engine, view and style preset.
 
@@ -21,13 +21,15 @@ To see what each visualization looks like before picking one, browse the [render
 - [Incident Timeline (3)](#incident-timeline)
 - [Vulnerability Dependency Tree (3)](#vulnerability-dependency-tree)
 - [MAESTRO (4)](#maestro)
+- [Matrix / Scorecard (3)](#matrix--scorecard)
+- [Section Map (3)](#section-map)
 - [Utilities (4)](#utilities)
 - [Batch (1)](#batch)
 - [Export (2)](#export)
 - [Analysis (3)](#analysis)
 - [Drift (1)](#drift)
 - [Interactive Model (1)](#interactive-model)
-- [Resources Reference (19)](#resources-reference)
+- [Resources Reference (21)](#resources-reference)
 - [Prompt Templates (10)](#prompt-templates)
 
 ---
@@ -571,6 +573,7 @@ Lay techniques out in phase columns, color them by detection and mitigation cove
 - **Frameworks:** `kill_chain` (Lockheed Martin Cyber Kill Chain), `attack` (MITRE ATT&CK tactics), `atlas` (MITRE ATLAS tactics for AI systems), or `custom` (your own `phases`).
 - **Techniques:** `name`, `phase`, `severity`, `detected`, `mitigated`. `inferred = true` marks a hypothesis, drawn faded and dashed; `sources` / `source_count` add a "confirmed by N sources" badge.
 - **Incidents:** `id`, `name`, and `techniques` in order.
+- **Legend wording:** an optional `killchain.legend` table (`full`, `partial`, `none`, `detected`, `mitigated`, `chip_detected`, `chip_mitigated`) renames the coverage wording, e.g. `detected = "observed"` when the techniques are those a sample was seen using. It renames the legend, the chip key and letters, the details fields, the coverage filter and the report's gap section; colors and layout do not change.
 
 ### `validate_kill_chain`
 
@@ -610,11 +613,16 @@ Plot events with severity markers, lanes, durations, ATT&CK technique tags and r
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `config` | dict | *(required)* | Config with `incident` (`name`, `id`, `analyst`), `events` (`id`, ISO-8601 `timestamp`, `title`, `severity` critical/high/medium/low/info, `lane`, optional `duration`, `technique`, `source`) and optional `phases` (`name`, `start`, `end`, `color`) |
+| `config` | dict | *(required)* | Config with `incident` (`name`, `id`, `analyst`, optional `axis` and `time_format`), `events` (`id`, ISO-8601 `timestamp`, `title`, `severity` critical/high/medium/low/info, `lane`, optional `duration`, `technique`, `source`, `attrs`) and optional `phases` (`name`, `start`, `end`, `color`) |
 | `format` | str | `"png"` | Output format: `png`, `pdf`, `svg` (no `dot`: the timeline is a chart) |
 | `style` | str | `"tl_default"` | Style preset (`tl_default`, `tl_light`, `tl_dark`, `tl_print`, `tl_minimal`, `tl_corporate`; `sv_default`, `sv_dark`, `sv_print`, `sv_corporate`, `sv_minimal` with the SVG engine) |
 | `mode` | str | `"swimlane"` | Layout: `swimlane`, `gantt`, `vertical`, `compact` |
 | `render_engine` | str | `"graphviz"` | `graphviz` (the default path, drawn with Matplotlib) or `svg` |
+| `axis` | str | `""` | `time` (clock), `relative` (offsets from the first event, ticks from 1 ms up: `+0 ms`, `+200 ms`, `+5 s`, `+2:05`) or `ordinal` (one slot per event in time order, for bursts in a long run; SVG engine, Matplotlib draws relative). `""` keeps the config's `incident.axis` |
+| `time_format` | str | `""` | Tick and vertical-mode labels: `clock`, `relative` (`+0.42 s`), `none`, or a strftime pattern. `""` keeps the config's value (default `clock`, `relative` on a relative or ordinal axis) |
+
+- **Short runs:** for a program run of milliseconds to minutes, use `axis="relative"`; the details then gain an **Offset** field and the HTML report lists events by offset.
+- **Your own attributes:** an event's `attrs` (e.g. `{"data-record": "r-1"}`) land on its drawn element; names are `data-` plus lower-case letters, digits and dashes, and the picture's own names are refused.
 
 ### `validate_incident_timeline`
 
@@ -665,6 +673,82 @@ Validate a vulnerability dependency tree configuration.
 ### `get_vuln_tree_stats`
 
 Get direct/transitive and vulnerable package counts, CVE severity distribution, exploited CVEs, max CVSS, root packages exposed through transitive CVEs (impact propagation) and remediation hints (fixed versions).
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `config` | dict | *(required)* | Configuration to analyze |
+
+---
+
+## Matrix / Scorecard
+
+Tools for grids of named states: rows by columns, each cell in one state with its own color (CLI mode 13). Always drawn by the SVG engine.
+
+### `generate_matrix`
+
+Draw a hardening scorecard, control-coverage or compliance grid. Column headers turn -45 degrees when wider than a cell; long row labels are cut, with the full text in the tooltip; a legend lists the states used.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `config` | dict | *(required)* | Config with `matrix` (`name`, `row_header`, optional `columns` order, `column_labels`, `column_tooltips`, `default_state`, `worst_state`, `cell_text` label/letter/none), optional `states` keyed by id (`label`, `color`, `text_color`; best to worst) and `rows` (`id`, `label`, `tooltip`, `attrs`, `cells`: column id → a state or `{state, tooltip, attrs}`) |
+| `format` | str | `"png"` | `png`, `pdf`, `svg` or `html` (no `dot`) |
+| `style` | str | `"sv_default"` | `sv_default`, `sv_dark`, `sv_print`, `sv_corporate`, `sv_minimal` |
+| `details` | str | `"full"` | `format="html"` only: `full` or `minimal` |
+
+- **Default states:** present, partial, absent, unknown, `na` (label "n/a"; cells may say `"n/a"`).
+- **Missing cells:** `default_state` fills cells a row leaves out; without it they are drawn empty.
+
+### `validate_matrix`
+
+Validate a matrix configuration: unknown states or columns, duplicate rows, colliding cell ids, refused `attrs`.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `config` | dict | *(required)* | Configuration to validate |
+
+**Response:** `{"valid": true/false, "errors": [...]}`
+
+### `get_matrix_stats`
+
+Get rows, columns, cells, cells per state, per column and per row, the worst state, its cell count and the weakest columns (most cells in the worst state).
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `config` | dict | *(required)* | Configuration to analyze |
+
+---
+
+## Section Map
+
+Tools for a binary's sections and segments with their entropy. The caller measures the entropy; the binary is never read. Always drawn by the SVG engine; no CLI mode.
+
+### `generate_section_map`
+
+One row per region: name (segments bold), offset (hex), size, flags and a 0-8 bits/byte bar colored by entropy band, under a verdict line.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `config` | dict | *(required)* | Config with `sections` (`title`, `verdict` as a string or `{text, status, tooltip, attrs}`, `max_rows`, `size_format` bytes/human, `notes` with `small_sample` / `too_small` footnote wording), optional `bands` (`[upper bound, label, color]`, ascending to 8.0) and `regions` (`name`, `kind` section/segment, `offset`, `size`, `flags`, `entropy` or null, `small_sample`, `tooltip`, `attrs`) |
+| `format` | str | `"png"` | `png`, `pdf`, `svg` or `html` (no `dot`) |
+| `style` | str | `"sv_default"` | `sv_default`, `sv_dark`, `sv_print`, `sv_corporate`, `sv_minimal` |
+| `details` | str | `"full"` | `format="html"` only: `full` or `minimal` |
+
+- **Bands (default):** below 4.0 padding, tables, strings; below 6.5 code and data; below 7.2 near-compressed; up to 8.0 compressed or encrypted.
+- **Marks:** `small_sample: true` draws a lighter bar with the value marked `*`; `entropy: null` reads "too small". The verdict `status` is `ok` (green), `warn` (amber), `bad` (red) or `info`.
+
+### `validate_section_map`
+
+Validate a section map configuration: bands (ascending, ending at 8.0), entropy outside 0-8, offsets and sizes, refused `attrs`.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `config` | dict | *(required)* | Configuration to validate |
+
+**Response:** `{"valid": true/false, "errors": [...]}`
+
+### `get_section_map_stats`
+
+Get regions, sections, segments, regions per entropy band, small-sample and too-small counts, the highest entropy and the regions in the top band (a packing hint).
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
@@ -749,7 +833,7 @@ Detect the visualization type from a configuration dictionary, with usecvislib's
 |-----------|------|---------|-------------|
 | `config` | dict | *(required)* | Configuration to analyze |
 
-**Response:** `{"type": "attack_tree", "confidence": "high"}`. Types: `attack_tree`, `attack_graph`, `threat_model`, `privilege_gradient`, `component_diagram`, `dependency_graph`, `kill_chain`, `incident_timeline`, `vuln_tree`, `maestro`, `cloud_diagram`, `custom_diagram`, `access_graph`, `mermaid`, or `unknown`; confidence `high`, `medium` or `low`.
+**Response:** `{"type": "attack_tree", "confidence": "high"}`. Types: `attack_tree`, `attack_graph`, `threat_model`, `privilege_gradient`, `component_diagram`, `dependency_graph`, `kill_chain`, `incident_timeline`, `vuln_tree`, `maestro`, `matrix`, `cloud_diagram`, `custom_diagram`, `access_graph`, `mermaid`, or `unknown`; confidence `high`, `medium` or `low`.
 
 ### `list_shapes`
 
@@ -769,7 +853,7 @@ Batch-process multiple visualization configs in parallel.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `module_type` | str | *(required)* | `attack_tree`, `attack_graph`, `threat_model`, `privilege_gradient`, `component_diagram`, `dependency_graph`, `kill_chain`, `incident_timeline`, `vuln_tree`, or `maestro` |
+| `module_type` | str | *(required)* | `attack_tree`, `attack_graph`, `threat_model`, `privilege_gradient`, `component_diagram`, `dependency_graph`, `kill_chain`, `incident_timeline`, `vuln_tree`, `maestro`, or `matrix` (always the SVG engine) |
 | `configs` | list[dict] | *(required)* | Configuration dictionaries (max 100) |
 | `format` | str | `"png"` | Output format |
 | `style` | str | `""` | Style ID (empty for the module's default) |
@@ -800,7 +884,7 @@ Generate a multi-format report from a visualization config.
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `config` | dict | *(required)* | Visualization configuration |
-| `viz_type` | str | *(required)* | `attack_tree`, `attack_graph`, `threat_model`, `privilege_gradient`, `component_diagram`, `dependency_graph`, `kill_chain`, `incident_timeline`, `vuln_tree`, or `maestro` |
+| `viz_type` | str | *(required)* | `attack_tree`, `attack_graph`, `threat_model`, `privilege_gradient`, `component_diagram`, `dependency_graph`, `kill_chain`, `incident_timeline`, `vuln_tree`, `maestro`, or `matrix` |
 | `formats` | list[str] or null | `null` | Output formats: `json`, `csv`, `yaml`, `md` (defaults to `["json", "csv", "md"]`) |
 
 **Response:** JSON mapping format names to the files written.
@@ -841,7 +925,7 @@ Compare two visualization configs and return a structural diff.
 |-----------|------|---------|-------------|
 | `old_config` | dict | *(required)* | Previous version |
 | `new_config` | dict | *(required)* | New version |
-| `viz_type` | str | *(required)* | `attack_tree`, `attack_graph`, `threat_model`, `privilege_gradient`, `component_diagram`, `dependency_graph`, `kill_chain`, `incident_timeline`, `vuln_tree`, or `maestro` |
+| `viz_type` | str | *(required)* | `attack_tree`, `attack_graph`, `threat_model`, `privilege_gradient`, `component_diagram`, `dependency_graph`, `kill_chain`, `incident_timeline`, `vuln_tree`, `maestro`, or `matrix` |
 
 **Response:** JSON with change summary (added, removed, modified counts) and detailed changes list. To see the changes as a picture, use [`render_drift`](#render_drift).
 
@@ -879,13 +963,13 @@ The interactive model of an SVG-engine picture as JSON: every node, edge and gro
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `module` | str | *(required)* | `attack_tree`, `threat_model`, `attack_graph`, `privilege_gradient`, `component_diagram`, `dependency_graph`, `kill_chain`, `incident_timeline`, `vuln_tree` or `maestro` |
+| `module` | str | *(required)* | `attack_tree`, `threat_model`, `attack_graph`, `privilege_gradient`, `component_diagram`, `dependency_graph`, `kill_chain`, `incident_timeline`, `vuln_tree`, `maestro`, `matrix` or `section_map` |
 | `config` | dict | *(required)* | The module's configuration |
 | `style` | str | `""` | SVG engine preset (`sv_*`); `""` for the default |
 | `details` | str | `"full"` | `full` or `minimal` |
-| `options` | dict | `null` | Drawing options: `mode` (timeline, vuln tree), `group_by`, `collapse`, `max_nodes` (attack graph, privilege gradient), `keep`, `keep_ids` (privilege gradient). MAESTRO is always the graph view |
+| `options` | dict | `null` | Drawing options: `mode` (timeline, vuln tree), `axis`, `time_format` (timeline), `group_by`, `collapse`, `max_nodes` (attack graph, privilege gradient), `keep`, `keep_ids` (privilege gradient). MAESTRO is always the graph view |
 
-Returns JSON with `nodes`, `edges`, `groups`, `facets` and `views` (`attack_paths`, `critical`, `stride`, `coverage`, `impact`, `inversions`, `cycles`, `chains`, `metrics`, depending on the module). Schema: `usecvislib/models/interactive_model.schema.json`.
+Returns JSON with `nodes`, `edges`, `groups`, `facets` and `views` (`attack_paths`, `critical`, `stride`, `coverage`, `impact`, `inversions`, `cycles`, `chains`, `metrics`, `state` / `worst_state` for matrices, `band` / `top_band` for section maps, and `facet_labels`, the wording of filter values, depending on the module). Schema: `usecvislib/models/interactive_model.schema.json`.
 
 ---
 
@@ -906,7 +990,7 @@ Returns JSON with `nodes`, `edges`, `groups`, `facets` and `views` (`attack_path
 | `usecvislib://styles/list` | All style presets grouped by visualization type |
 | `usecvislib://styles/{visualization_type}` | Styles for a specific type |
 
-Style types: `attack-trees`, `attack-graphs`, `threat-models`, `custom-diagrams`, `cloud-diagrams`, `privilege-gradient`, `component-diagram`, `dependency-graph`, `binary-visualization`, `kill-chain`, `incident-timeline`, `vuln-tree`, `maestro`. The lists are read from usecvislib's own preset files, so they include the `sv_*` presets of each SVG-engine module.
+Style types: `attack-trees`, `attack-graphs`, `threat-models`, `custom-diagrams`, `cloud-diagrams`, `privilege-gradient`, `component-diagram`, `dependency-graph`, `binary-visualization`, `kill-chain`, `incident-timeline`, `vuln-tree`, `maestro`, `matrix`, `section-map`. The lists are read from usecvislib's own preset files, so they include the `sv_*` presets of each SVG-engine module.
 
 ### Configuration Schemas
 
@@ -922,10 +1006,12 @@ Style types: `attack-trees`, `attack-graphs`, `threat-models`, `custom-diagrams`
 | `usecvislib://schemas/custom-diagram` | Custom diagram config schema |
 | `usecvislib://schemas/component-diagram` | Component diagram config schema |
 | `usecvislib://schemas/dependency-graph` | Dependency graph config schema |
-| `usecvislib://schemas/kill-chain` | Kill chain / MITRE ATT&CK / ATLAS config schema |
-| `usecvislib://schemas/incident-timeline` | Incident timeline config schema |
+| `usecvislib://schemas/kill-chain` | Kill chain / MITRE ATT&CK / ATLAS config schema (including `killchain.legend`) |
+| `usecvislib://schemas/incident-timeline` | Incident timeline config schema (including `axis`, `time_format`, event `attrs`) |
 | `usecvislib://schemas/vuln-tree` | Vulnerability dependency tree config schema |
 | `usecvislib://schemas/maestro` | MAESTRO agentic-AI threat model config schema |
+| `usecvislib://schemas/matrix` | Matrix / scorecard config schema |
+| `usecvislib://schemas/section-map` | Section map config schema |
 
 Each schema resource returns JSON with description, format, field definitions, and examples.
 
