@@ -82,7 +82,7 @@
     </main>
 
     <footer class="footer">
-      <p>USecVisLib v0.6.1 |
+      <p>USecVisLib v0.7.0 |
         <a href="http://localhost:8000/docs" target="_blank">API Docs</a> |
         <a href="https://github.com/vulnex/usecvislib" target="_blank">GitHub</a>
       </p>
@@ -104,6 +104,7 @@ import ConvertPanel from './components/ConvertPanel.vue'
 import BatchPanel from './components/BatchPanel.vue'
 import ExportPanel from './components/ExportPanel.vue'
 import ComparePanel from './components/ComparePanel.vue'
+import EngagementPanel from './components/EngagementPanel.vue'
 import CVSSCalculatorPanel from './components/CVSSCalculatorPanel.vue'
 import CustomDiagramPanel from './components/CustomDiagramPanel.vue'
 import MermaidDiagramPanel from './components/MermaidDiagramPanel.vue'
@@ -112,6 +113,7 @@ import PrivilegeGradientPanel from './components/PrivilegeGradientPanel.vue'
 import KillChainPanel from './components/KillChainPanel.vue'
 import TimelinePanel from './components/TimelinePanel.vue'
 import VulnTreePanel from './components/VulnTreePanel.vue'
+import MatrixPanel from './components/MatrixPanel.vue'
 import ArchitecturePanel from './components/ArchitecturePanel.vue'
 import ThreatModelsPanel from './components/ThreatModelsPanel.vue'
 import DocumentationPanel from './components/DocumentationPanel.vue'
@@ -160,6 +162,7 @@ const primaryTabs = [
   { id: 'kill-chain', name: 'Kill Chain', icon: '⛓️' },
   { id: 'timeline', name: 'Timeline', icon: '📅' },
   { id: 'vuln-tree', name: 'Vuln Tree', icon: '🔗' },
+  { id: 'matrix', name: 'Matrix', icon: '▦' },
   { id: 'custom-diagram', name: 'Custom Diagrams', icon: '🎨' },
   { id: 'mermaid', name: 'Mermaid', icon: '🧜' },
   { id: 'cloud', name: 'Cloud', icon: '☁️' },
@@ -174,7 +177,8 @@ const toolTabs = [
   { id: 'convert', name: 'Format Converter', icon: '🔄' },
   { id: 'batch', name: 'Batch Processing', icon: '📦' },
   { id: 'export', name: 'Data Export', icon: '📤' },
-  { id: 'compare', name: 'File Compare', icon: '🔀' }
+  { id: 'compare', name: 'File Compare', icon: '🔀' },
+  { id: 'engagement', name: 'Engagement', icon: '🧭' }
 ]
 
 // Tools dropdown state
@@ -210,6 +214,7 @@ const componentMap = {
   'kill-chain': KillChainPanel,
   'timeline': TimelinePanel,
   'vuln-tree': VulnTreePanel,
+  'matrix': MatrixPanel,
   'custom-diagram': CustomDiagramPanel,
   'mermaid': MermaidDiagramPanel,
   'cloud': CloudDiagramPanel,
@@ -221,6 +226,7 @@ const componentMap = {
   'batch': BatchPanel,
   'export': ExportPanel,
   'compare': ComparePanel,
+  'engagement': EngagementPanel,
   'docs': DocumentationPanel,
   'settings': SettingsPanel
 }
@@ -274,6 +280,12 @@ const currentProps = computed(() => {
       return {
         ...baseProps,
         styles: styles.value.vuln_tree || [],
+        formats: formats.value
+      }
+    case 'matrix':
+      return {
+        ...baseProps,
+        styles: styles.value.matrix || [],
         formats: formats.value
       }
     case 'custom-diagram':

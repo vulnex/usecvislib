@@ -1,0 +1,69 @@
+#
+# VULNEX -Universal Security Visualization Library-
+#
+# File: config_matrix.tml
+# Author: Simon Roses Femerling
+# Created: 2026-12-01
+# Last Modified: 2026-12-01
+# Version: 0.7.0
+# License: Apache-2.0
+# Copyright (c) 2026 VULNEX. All rights reserved.
+# https://www.vulnex.com
+#
+# Matrix / scorecard chart (mode 13): SVG-engine presets only. Cell colors
+# come from the input's [states]; these presets set the page, text and grid.
+
+# SVG Default - clean light board
+[sv_default]
+meta = {engine = "svg"}
+title = {show = true, size = 15}
+page = {background = "#f8fafc", padding = 36, text = "#1e293b"}
+font = {family = "Helvetica Neue, Helvetica, Arial, sans-serif", size = 13, root_size = 16}
+card = {radius = 4, padding_x = 10, padding_y = 6, border_width = 0.8, min_width = 80, max_label_width = 240}
+legend = {show = true}
+effects = {shadow = false, shadow_blur = 0, hover_glow = true}
+matrix = {cell_width = 92, cell_height = 32, gap = 4, radius = 4, row_label_width = 240, header_text = "#475569", empty_fill = "#f1f5f9", empty_border = "#cbd5e1"}
+
+# SVG Dark - slate night-ops board
+[sv_dark]
+meta = {engine = "svg"}
+title = {show = true, size = 15}
+page = {background = "#0f172a", padding = 36, text = "#e2e8f0"}
+font = {family = "Helvetica Neue, Helvetica, Arial, sans-serif", size = 13, root_size = 16}
+card = {radius = 4, padding_x = 10, padding_y = 6, border_width = 0.8, min_width = 80, max_label_width = 240}
+legend = {show = true}
+effects = {shadow = false, shadow_blur = 0, hover_glow = true}
+matrix = {cell_width = 92, cell_height = 32, gap = 4, radius = 4, row_label_width = 240, header_text = "#94a3b8", empty_fill = "#1e293b", empty_border = "#334155"}
+
+# SVG Print - high-contrast for report export
+[sv_print]
+meta = {engine = "svg"}
+title = {show = true, size = 16}
+page = {background = "#ffffff", padding = 36, text = "#111827"}
+font = {family = "Helvetica Neue, Helvetica, Arial, sans-serif", size = 13, root_size = 16}
+card = {radius = 2, padding_x = 10, padding_y = 6, border_width = 0.8, min_width = 80, max_label_width = 240}
+legend = {show = true}
+effects = {shadow = false, shadow_blur = 0, hover_glow = false}
+matrix = {cell_width = 92, cell_height = 32, gap = 3, radius = 2, row_label_width = 240, header_text = "#111827", empty_fill = "#ffffff", empty_border = "#9ca3af"}
+
+# SVG Corporate - professional blue-on-white for stakeholders
+[sv_corporate]
+meta = {engine = "svg"}
+title = {show = true, size = 15}
+page = {background = "#ffffff", padding = 40, text = "#16324f"}
+font = {family = "Calibri, Carlito, Segoe UI, Arial, sans-serif", size = 13, root_size = 16}
+card = {radius = 3, padding_x = 10, padding_y = 6, border_width = 1.0, min_width = 80, max_label_width = 240}
+legend = {show = true}
+effects = {shadow = false, shadow_blur = 0, hover_glow = false}
+matrix = {cell_width = 96, cell_height = 32, gap = 4, radius = 3, row_label_width = 240, header_text = "#3d5a80", empty_fill = "#f4f7fa", empty_border = "#c3d0de"}
+
+# SVG Minimal - flat, small cells
+[sv_minimal]
+meta = {engine = "svg"}
+title = {show = true, size = 14}
+page = {background = "#ffffff", padding = 30, text = "#475569"}
+font = {family = "Helvetica Neue, Helvetica, Arial, sans-serif", size = 12, root_size = 15}
+card = {radius = 2, padding_x = 8, padding_y = 5, border_width = 0.6, min_width = 70, max_label_width = 200}
+legend = {show = true}
+effects = {shadow = false, shadow_blur = 0, hover_glow = true}
+matrix = {cell_width = 80, cell_height = 26, gap = 3, radius = 2, row_label_width = 200, header_text = "#94a3b8", empty_fill = "#f8fafc", empty_border = "#e2e8f0"}

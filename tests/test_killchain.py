@@ -26,12 +26,18 @@ from usecvislib.killchain import (
     ATLAS_TACTIC_IDS,
     ATLAS_TACTIC_ORDER,
     ATTACK_TACTIC_ORDER,
+    DEFAULT_LEGEND,
     KILL_CHAIN_ORDER,
     IncidentMapping,
     KillChain,
     KillChainError,
     Technique,
 )
+
+try:
+    from graphviz import Digraph
+except ImportError:  # pragma: no cover
+    Digraph = None
 
 TESTS_DIR = Path(__file__).parent
 TEMPLATES = sorted(glob.glob(str(TESTS_DIR.parent / "templates" / "kill-chains" / "*")))
@@ -449,20 +455,120 @@ def test_single_technique_legend_fits_viewbox(tmp_path):
     """Regression: a narrow (single-technique) kill chain must size its SVG canvas to
     contain the coverage legend row, not clip it at the technique-box width."""
     import re
+
     from usecvislib import KillChainBuilder
     from usecvislib.svgengine import themes
     from usecvislib.svgengine.painters.killchain import _legend_width
+
     b = KillChainBuilder("KC legend fit", framework="attack")
     b.add_technique("T1190", "Exploit Public-Facing Application", "initial-access")
     kc = b.to_kill_chain(str(tmp_path / "kc"), format="svg", render_engine="svg")
-    kc.render(); kc.draw()
+    kc.render()
+    kc.draw()
     svg = (tmp_path / "kc.svg").read_text()
     m = re.search(r'viewBox="[-\d.]+ [-\d.]+ ([-\d.]+) [-\d.]+"', svg)
     assert m, "no viewBox in rendered SVG"
     vb_w = float(m.group(1))
     theme = themes.resolve(getattr(kc, "style", None))
     pad = float(theme["page"]["padding"])
-    assert vb_w >= _legend_width(theme) + 2 * pad - 1, (
-        f"viewBox width {vb_w:.0f} too narrow for legend "
-        f"{_legend_width(theme):.0f} — the legend is clipped")
+    assert vb_w >= _legend_width(theme, kc.legend) + 2 * pad - 1, (
+        f"viewBox width {vb_w:.0f} too narrow for legend {_legend_width(theme, kc.legend):.0f} — the legend is clipped"
+    )
     assert "Partial coverage" in svg and "Chips:" in svg
+
+
+OBSERVED_LEGEND = {
+    "detected": "observed",
+    "mitigated": "mitigated",
+    "full": "observed, mitigated",
+    "partial": "observed",
+    "none": "not observed",
+    "chip_detected": "O",
+}
+
+
+def _legend_chain(tmp_path, render_engine="svg", legend=None):
+    from usecvislib import KillChainBuilder
+
+    b = KillChainBuilder("Sample run", framework="attack")
+    b.add_technique("T1059", "Command and Scripting Interpreter", "execution", detected=True, mitigated=True)
+    b.add_technique("T1071", "Application Layer Protocol", "command-and-control", detected=True)
+    b.add_technique("T1027", "Obfuscated Files or Information", "defense-evasion")
+    if legend:
+        b.set_legend(**legend)
+    kc = b.to_kill_chain(str(tmp_path / "kc"), format="svg", render_engine=render_engine)
+    kc.load()
+    return kc
+
+
+class TestLegendLabels:
+    def test_svg_legend_and_chip_key_use_the_labels(self, tmp_path):
+        kc = _legend_chain(tmp_path, legend=OBSERVED_LEGEND)
+        kc.render()
+        kc.draw()
+        svg = (tmp_path / "kc.svg").read_text()
+        for label in ("observed, mitigated", "not observed", "Chips: O = observed, M = mitigated"):
+            assert label in svg
+        assert "No coverage" not in svg and "Detected + Mitigated" not in svg
+        assert ">OM<" in svg and ">O·<" in svg  # chip letters follow chip_detected
+
+    def test_svg_output_unchanged_without_legend(self, tmp_path):
+        default = _legend_chain(tmp_path / "a")
+        default.render()
+        default.draw()
+        explicit = _legend_chain(tmp_path / "b", legend=dict(DEFAULT_LEGEND))
+        explicit.render()
+        explicit.draw()
+        assert (tmp_path / "a" / "kc.svg").read_text() == (tmp_path / "b" / "kc.svg").read_text()
+
+    def test_graphviz_coverage_lines_use_the_labels(self, tmp_path):
+        if Digraph is None:
+            pytest.skip("graphviz package not installed")
+        kc = _legend_chain(tmp_path, render_engine="graphviz", legend=OBSERVED_LEGEND)
+        kc.render()
+        src = kc.dot.source
+        assert "observed, mitigated" in src and "not observed" in src
+        assert ">Observed<" in src  # partial: the capitalized detected label
+        assert "Detected + Mitigated" not in src
+
+    def test_model_fields_follow_the_labels(self, tmp_path):
+        kc = _legend_chain(tmp_path, legend=OBSERVED_LEGEND)
+        kc.render()
+        kc.draw()
+        nodes = kc.interactive_model()["nodes"]
+        fields = {f["label"] for n in nodes.values() for f in n.get("fields", [])}
+        assert "Observed" in fields and "Detected" not in fields
+
+    def test_bad_legend_entries_warn_and_keep_defaults(self, tmp_path):
+        kc = _legend_chain(tmp_path, legend={"partial": "", "colour": "x"})
+        assert kc.legend["partial"] == DEFAULT_LEGEND["partial"]
+        errors = kc.validate()
+        assert any("unknown key 'colour'" in e for e in errors)
+        assert any("legend.partial" in e for e in errors)
+
+
+class TestLegendInModel:
+    def test_default_model_has_no_facet_labels(self, tmp_path):
+        kc = _legend_chain(tmp_path)
+        kc.render()
+        kc.draw()
+        assert "facet_labels" not in kc.interactive_model()["views"]
+
+    def test_legend_wording_reaches_model_and_report(self, tmp_path):
+        from usecvislib.svgengine import report
+
+        kc = _legend_chain(tmp_path, legend=OBSERVED_LEGEND)
+        kc.render()
+        kc.draw()
+        model = kc.interactive_model()
+        assert model["views"]["facet_labels"] == {
+            "coverage": {"covered": "observed, mitigated", "partial": "observed", "gap": "not observed"}
+        }
+        titles = [s["title"] for s in report.findings(model)]
+        assert titles == ["Not observed"]
+        default = _legend_chain(tmp_path / "d")
+        default.render()
+        default.draw()
+        assert [s["title"] for s in report.findings(default.interactive_model())] == [
+            "Coverage gaps (neither detected nor mitigated)"
+        ]

@@ -57,6 +57,13 @@ class VisualizationBase(ABC, Generic[T]):
         style: Style configuration dictionary.
     """
 
+    # Detail level of the interactive model in html output ("full" | "minimal");
+    # set per instance (API) or as the class default (CLI --details).
+    interactive_details: str = "full"
+    # Report options for html output (svgengine.report.ReportOptions): title,
+    # logo, classification banner, footer, findings, redacted fields
+    report_options: Any = None
+
     # Override in subclasses
     STYLE_FILE: str = ""
     DEFAULT_STYLE_ID: str = ""
@@ -109,10 +116,14 @@ class VisualizationBase(ABC, Generic[T]):
                     f"render_engine='svg' does not support {self.__class__.__name__} yet. "
                     f"Supported: {', '.join(svgengine.supported_modules())}"
                 )
-            if (format or "png") not in ("svg", "png", "pdf"):
+            if (format or "png") not in ("svg", "png", "pdf", "html"):
                 raise svgengine.EngineNotSupportedError(
-                    f"Format '{format}' is not supported by render_engine='svg'. Use svg, png, or pdf."
+                    f"Format '{format}' is not supported by render_engine='svg'. Use svg, png, pdf, or html."
                 )
+        elif format == "html":
+            raise utils.ConfigError(
+                "Format 'html' is the interactive page of an SVG-engine picture: use render_engine='svg'."
+            )
 
         # Validate and store paths
         if validate_paths:
@@ -245,6 +256,61 @@ class VisualizationBase(ABC, Generic[T]):
         """
         pass
 
+    def interactive_model(self, svg: Optional[str] = None, details: str = "full") -> dict[str, Any]:
+        """The interactive model (JSON sidecar) of this visualization's SVG-engine picture.
+
+        Nodes, edges and groups exactly as drawn, plus the module's details
+        for each (fields, lists, group membership, overlay views). See
+        ``svgengine.model`` and ``models/interactive_model.schema.json``.
+
+        Args:
+            svg: The picture's SVG text when already rendered (the API and
+                HTML export pass it, so the picture is painted once). When
+                omitted, the picture is painted in memory.
+            details: "full" or "minimal" (labels, kinds, severity and
+                structure only).
+
+        Raises:
+            ValueError: If painting is needed and ``render_engine`` isn't "svg",
+                or ``details`` is unknown.
+            EngineNotSupportedError: If the module has no SVG painter.
+        """
+        from .svgengine import model
+
+        if not self._loaded:
+            self.load()
+        if svg is None and self.render_engine != "svg":
+            raise ValueError(
+                "interactive_model() paints with the SVG engine: create the object with render_engine='svg'"
+            )
+        return model.build(self, svg, details)
+
+    def _enrich_model(self, model: Any) -> None:
+        """Add this module's details to the model skeleton (``svgengine.model.InteractiveModel``).
+
+        Look drawn elements up by their original ids (``model.node(id)``,
+        ``model.edges_between(a, b)``, ``model.group(id)``) and add
+        descriptions, fields, lists, group membership, facets and views.
+        The default adds nothing.
+        """
+
+    def _model_extras(self) -> list[tuple[Any, dict, frozenset]]:
+        """``(id, config entry, keys the module reads)`` per element drawn as a node.
+
+        The interactive model shows the entry's other scalar keys (users' own
+        fields such as an owner or a ticket) as details. Default: none.
+        """
+        return []
+
+    def _node_ids(self) -> list[tuple[Any, str]]:
+        """``(id, kind)`` for every element the module draws as a node.
+
+        ``validate()`` checks these for ids that collide once sanitized
+        (``utils.find_id_collisions``). Modules drawing nodes override it;
+        the default (no nodes) skips the check.
+        """
+        return []
+
     @abstractmethod
     def _get_stats_impl(self) -> dict[str, Any]:
         """Implementation of statistics collection.
@@ -346,7 +412,7 @@ class VisualizationBase(ABC, Generic[T]):
         if not self._loaded:
             self.load()
 
-        return self._validate_impl()
+        return self._validate_impl() + utils.find_id_collisions(self._node_ids())
 
     def get_stats(self) -> dict[str, Any]:
         """Get statistical summary.

@@ -27,7 +27,7 @@ import os
 import re
 import sys
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from itertools import pairwise
 from pathlib import Path
 from typing import Any, Literal, Optional, TypeVar, Union
@@ -926,6 +926,30 @@ def process_node_image(
 # =============================================================================
 
 
+def escape_html_label(value: Any, max_length: int = 1000) -> str:
+    """Escape a value for use inside a Graphviz HTML-like label (``<...>``).
+
+    ``escape_dot_label`` is for quoted labels: its ``\\<`` is not valid inside
+    an HTML-like label, where ``<``, ``>`` and ``&`` must be entities, or
+    Graphviz rejects the label and the picture is not drawn.
+
+    Args:
+        value: The value to escape (will be converted to string).
+        max_length: Maximum allowed length (truncated if exceeded).
+
+    Returns:
+        Text safe inside an HTML-like label.
+    """
+    if value is None:
+        return ""
+    s = str(value)
+    if len(s) > max_length:
+        s = s[: max_length - 3] + "..."
+    s = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", s)
+    s = " ".join(s.split())  # a line break or tab would need <BR/>: one space instead
+    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+
+
 def escape_dot_label(value: Any, max_length: int = 1000) -> str:
     """Escape a value for safe use in Graphviz DOT labels.
 
@@ -1002,6 +1026,59 @@ def sanitize_node_id(node_id: Any) -> str:
         return "unnamed"
 
     return sanitized
+
+
+def section_items(section: Any) -> list[tuple[str, dict]]:
+    """``(id, entry)`` pairs of a config section given as a dict (keyed by id) or a list of tables with ``id``.
+
+    List items without an ``id`` get ``item_<n>``, as the painters name them;
+    non-table entries of a dict section come back as an empty dict.
+    """
+    if isinstance(section, dict):
+        return [(str(k), v if isinstance(v, dict) else {}) for k, v in section.items()]
+    if isinstance(section, list):
+        return [(str(item.get("id", f"item_{i}")), item) for i, item in enumerate(section) if isinstance(item, dict)]
+    return []
+
+
+def section_ids(section: Any) -> list[str]:
+    """Ids of a config section (see :func:`section_items`)."""
+    return [item_id for item_id, _ in section_items(section)]
+
+
+def find_id_collisions(items: Iterable[tuple[Any, str]]) -> list[str]:
+    """Find node ids that become the same id once sanitized.
+
+    Diagrams name nodes by ``sanitize_node_id(id)``, so ``web.01`` and
+    ``web_01`` (or one id used in two sections) end up as one node: Graphviz
+    merges them and the SVG engine draws two nodes with the same id.
+
+    Args:
+        items: ``(id, kind)`` pairs, one per element drawn as a node; kind
+            names its section (e.g. "host", "vulnerability").
+
+    Returns:
+        One validation error per colliding id, in first-seen order.
+    """
+    by_safe: dict[str, list[tuple[str, str]]] = {}
+    for raw, kind in dict.fromkeys((str(raw), kind) for raw, kind in items):  # same element listed twice is fine
+        by_safe.setdefault(sanitize_node_id(raw), []).append((raw, kind))
+
+    errors = []
+    for safe, members in by_safe.items():
+        if len(members) < 2:
+            continue
+        raws = list(dict.fromkeys(raw for raw, _ in members))
+        if len(raws) == 1:
+            kinds = ", ".join(dict.fromkeys(kind for _, kind in members))
+            errors.append(
+                f"ID '{raws[0]}' is used by {len(members)} elements ({kinds}); they would be drawn as one node"
+            )
+        else:
+            names = ", ".join(f"'{raw}'" for raw in raws)
+            both, fix = ("both", "rename one") if len(raws) == 2 else ("all", "rename all but one")
+            errors.append(f"IDs {names} {both} become '{safe}' in the diagram and would be drawn as one node; {fix}")
+    return errors
 
 
 # =============================================================================

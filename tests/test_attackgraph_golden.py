@@ -64,14 +64,18 @@ def _check(actual: str, golden: Path) -> None:
 
 
 def _dot_source(template: str, styleid: str) -> str:
-    ag = AttackGraphs(str(TEMPLATE_DIR / template), os.path.join(tempfile.gettempdir(), "golden"), format="png", styleid=styleid)
+    ag = AttackGraphs(
+        str(TEMPLATE_DIR / template), os.path.join(tempfile.gettempdir(), "golden"), format="png", styleid=styleid
+    )
     ag.load()
     ag.render()
     return _ICON_CACHE.sub("<ICON_CACHE>/<hash>", ag.graph.source)
 
 
 def _svg(template: str, styleid: str, tmp_path: Path) -> str:
-    ag = AttackGraphs(str(TEMPLATE_DIR / template), str(tmp_path / "out"), format="svg", styleid=styleid, render_engine="svg")
+    ag = AttackGraphs(
+        str(TEMPLATE_DIR / template), str(tmp_path / "out"), format="svg", styleid=styleid, render_engine="svg"
+    )
     ag.style.setdefault("font", {})["family"] = FAMILY
     ag.build()
     return (tmp_path / "out.svg").read_text(encoding="utf-8")

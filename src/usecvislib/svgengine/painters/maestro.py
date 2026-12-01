@@ -228,6 +228,7 @@ def _build_chain_edges(scene: Scene, viz) -> None:
                     color=color,
                     dashed=True,
                     label=f"{clt.id} ({len(clt.layers)} layers)",
+                    data={"chain": clt.id},
                 )
             )
             continue
@@ -238,7 +239,10 @@ def _build_chain_edges(scene: Scene, viz) -> None:
                 label = f"{clt.id}: {clt.name}"
             else:
                 label = clt.id if mode == "all" else None
-            scene.edges.append(SceneEdge(src=src, dst=dst, kind="chain", color=color, label=label))
+            # data-chain: chains sharing two agents draw parallel edges; this names each one's
+            scene.edges.append(
+                SceneEdge(src=src, dst=dst, kind="chain", color=color, label=label, data={"chain": clt.id})
+            )
 
 
 def render_svg(viz) -> str:

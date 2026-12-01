@@ -47,7 +47,9 @@ if TYPE_CHECKING:
     from .componentdiagram import ComponentDiagram
     from .dependencygraph import DependencyGraph
     from .killchain import KillChain
+    from .matrix import MatrixChart
     from .privilegegradient import PrivilegeGradient
+    from .sectionmap import SectionMap
     from .threatmodeling import ThreatModeling
     from .timeline import IncidentTimeline
     from .trend import TrendChart
@@ -1403,6 +1405,16 @@ class KillChainBuilder:
         }
         return self
 
+    def set_legend(self, **labels: str) -> KillChainBuilder:
+        """Override the coverage legend wording (keys as in ``[killchain.legend]``:
+        full, partial, none, detected, mitigated, chip_detected, chip_mitigated).
+
+        Returns:
+            Self for method chaining.
+        """
+        self._data["killchain"].setdefault("legend", {}).update(labels)
+        return self
+
     def add_incident(
         self,
         incident_id: str,
@@ -1507,6 +1519,19 @@ class TimelineBuilder:
             event["technique"] = technique
         event.update(attrs)
         self._data["events"].append(event)
+        return self
+
+    def set_time_display(self, axis: Optional[str] = None, time_format: Optional[str] = None) -> TimelineBuilder:
+        """Set the time axis ("time" | "relative") and time labels ("clock" | "relative" |
+        "none" | a strftime pattern) for runs of milliseconds to minutes.
+
+        Returns:
+            Self for method chaining.
+        """
+        if axis is not None:
+            self._data["incident"]["axis"] = axis
+        if time_format is not None:
+            self._data["incident"]["time_format"] = time_format
         return self
 
     def add_phase(
@@ -1669,6 +1694,160 @@ class VulnTreeBuilder:
             mode=mode,
             render_engine=render_engine,
         )
+
+
+class MatrixBuilder:
+    """Builder for matrix / scorecard charts.
+
+    Example:
+        >>> b = MatrixBuilder("Hardening scorecard", row_header="binary", default_state="na")
+        >>> b.add_column("pie", "PIE").add_column("nx", "NX")
+        >>> b.add_row("bin-1", "agent-a (x86_64)", cells={"pie": "present", "nx": {"state": "absent"}})
+        >>> b.to_matrix("scorecard", format="svg").build()
+    """
+
+    def __init__(
+        self,
+        name: str,
+        row_header: str = "",
+        default_state: Optional[str] = None,
+        cell_text: str = "label",
+        worst_state: Optional[str] = None,
+    ):
+        """Initialize the builder (states default to present / partial / absent / unknown / n/a)."""
+        matrix: dict[str, Any] = {"name": name, "row_header": row_header, "cell_text": cell_text}
+        if default_state is not None:
+            matrix["default_state"] = default_state
+        if worst_state is not None:
+            matrix["worst_state"] = worst_state
+        self._data: dict[str, Any] = {"matrix": matrix, "rows": []}
+
+    def add_state(
+        self, state_id: str, label: Optional[str] = None, color: str = "#9ca3af", text_color: Optional[str] = None
+    ) -> MatrixBuilder:
+        """Declare a state (best to worst); declaring any replaces the default states."""
+        state: dict[str, Any] = {"label": label or state_id, "color": color}
+        if text_color:
+            state["text_color"] = text_color
+        self._data.setdefault("states", {})[state_id] = state
+        return self
+
+    def add_column(self, column_id: str, label: Optional[str] = None, tooltip: Optional[str] = None) -> MatrixBuilder:
+        """Declare a column (fixes the column order; cells in other columns are then ignored)."""
+        matrix = self._data["matrix"]
+        matrix.setdefault("columns", []).append(column_id)
+        if label:
+            matrix.setdefault("column_labels", {})[column_id] = label
+        if tooltip:
+            matrix.setdefault("column_tooltips", {})[column_id] = tooltip
+        return self
+
+    def add_row(
+        self,
+        row_id: str,
+        label: Optional[str] = None,
+        cells: Optional[dict[str, Any]] = None,
+        tooltip: Optional[str] = None,
+        attrs: Optional[dict[str, Any]] = None,
+    ) -> MatrixBuilder:
+        """Add a row; ``cells`` maps column id to a state or ``{state, tooltip, attrs}``."""
+        row: dict[str, Any] = {"id": row_id, "label": label or row_id, "cells": dict(cells or {})}
+        if tooltip:
+            row["tooltip"] = tooltip
+        if attrs:
+            row["attrs"] = dict(attrs)
+        self._data["rows"].append(row)
+        return self
+
+    def build(self) -> dict[str, Any]:
+        """Return the matrix data as a dictionary."""
+        return self._data.copy()
+
+    def to_json(self, pretty: bool = True) -> str:
+        """Convert to a JSON string."""
+        return json.dumps(self._data, indent=2) if pretty else json.dumps(self._data)
+
+    def to_matrix(self, outputfile: str, format: str = "svg", styleid: str = "") -> MatrixChart:
+        """Create a MatrixChart instance from the builder data."""
+        from .matrix import MatrixChart
+
+        return _from_data(MatrixChart, self._data, outputfile, format=format, styleid=styleid)
+
+
+class SectionMapBuilder:
+    """Builder for section maps (a binary's sections and segments with their entropy).
+
+    Example:
+        >>> b = SectionMapBuilder(verdict="not packed", status="ok")
+        >>> b.add_region(".text", offset=4432, size=852, flags="rx", entropy=5.63, small_sample=True)
+        >>> b.to_section_map("sections", format="svg").build()
+    """
+
+    def __init__(
+        self,
+        title: str = "Sections and entropy",
+        verdict: Optional[str] = None,
+        status: str = "info",
+        max_rows: int = 0,
+        size_format: str = "bytes",
+    ):
+        sections: dict[str, Any] = {"title": title, "max_rows": max_rows, "size_format": size_format}
+        if verdict:
+            sections["verdict"] = {"text": verdict, "status": status}
+        self._data: dict[str, Any] = {"sections": sections, "regions": []}
+
+    def set_bands(self, bands: list[tuple[float, str, str]]) -> SectionMapBuilder:
+        """Entropy bands as (upper bound, label, color), ascending, the last one 8.0."""
+        self._data["bands"] = [list(b) for b in bands]
+        return self
+
+    def set_notes(self, small_sample: Optional[str] = None, too_small: Optional[str] = None) -> SectionMapBuilder:
+        """Footnote wording for small samples and regions too small to measure."""
+        notes = self._data["sections"].setdefault("notes", {})
+        if small_sample:
+            notes["small_sample"] = small_sample
+        if too_small:
+            notes["too_small"] = too_small
+        return self
+
+    def add_region(
+        self,
+        name: str,
+        kind: str = "section",
+        offset: int = 0,
+        size: int = 0,
+        flags: str = "",
+        entropy: Optional[float] = None,
+        small_sample: bool = False,
+        **extra: Any,
+    ) -> SectionMapBuilder:
+        """Add a region; ``extra`` takes ``id``, ``tooltip`` and ``attrs``."""
+        region: dict[str, Any] = {
+            "name": name,
+            "kind": kind,
+            "offset": offset,
+            "size": size,
+            "flags": flags,
+            "entropy": entropy,
+            "small_sample": small_sample,
+        }
+        region.update(extra)
+        self._data["regions"].append(region)
+        return self
+
+    def build(self) -> dict[str, Any]:
+        """Return the section map data as a dictionary."""
+        return self._data.copy()
+
+    def to_json(self, pretty: bool = True) -> str:
+        """Convert to a JSON string."""
+        return json.dumps(self._data, indent=2) if pretty else json.dumps(self._data)
+
+    def to_section_map(self, outputfile: str, format: str = "svg", styleid: str = "") -> SectionMap:
+        """Create a SectionMap instance from the builder data."""
+        from .sectionmap import SectionMap
+
+        return _from_data(SectionMap, self._data, outputfile, format=format, styleid=styleid)
 
 
 class TrendBuilder:

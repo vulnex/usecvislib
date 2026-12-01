@@ -239,12 +239,18 @@ class TestDagRoutingAndLayout:
     def test_one_collector_rail_and_one_arrow_per_sink(self, tmp_path):
         root = ET.fromstring(_render(self.INSIDER, tmp_path))
         merges = [g for g in root.iter(f"{SVG_NS}g") if "usv-rail--merge" in g.get("class", "").split()]
+        # Contract ids are sanitized like the sink's data-node-id
         assert sorted(g.get("data-to") for g in merges) == [
-            "Business Disruption",
-            "Competitor Advantage",
-            "Sell Data",
+            "Business_Disruption",
+            "Competitor_Advantage",
+            "Sell_Data",
         ]
+        node_ids = {g.get("data-node-id") for g in root.iter(f"{SVG_NS}g") if g.get("data-node-id")}
         for g in merges:
+            # Every edge the shared rail carries ends at its sink
+            carried = g.get("data-edges").split()
+            assert carried and all(e.split(">")[1] == g.get("data-to") for e in carried)
+            assert all(e.split(">")[0] in node_ids for e in carried)
             arrowed = [p for p in g.iter(f"{SVG_NS}path") if p.get("marker-end")]
             assert len(arrowed) == 1, "each sink gets exactly one arrowed stem"
         # Parents whose children all feed shared sinks must not keep private

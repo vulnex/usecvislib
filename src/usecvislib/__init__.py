@@ -56,7 +56,7 @@ Example usage:
     >>> cloud.render("output", format="png")
 """
 
-__version__ = "0.6.1"
+__version__ = "0.7.0"
 __author__ = "VULNEX"
 
 from .async_support import (
@@ -80,7 +80,9 @@ from .builders import (
     ComponentDiagramBuilder,
     DependencyGraphBuilder,
     KillChainBuilder,
+    MatrixBuilder,
     PrivilegeGradientBuilder,
+    SectionMapBuilder,
     ThreatModelBuilder,
     TimelineBuilder,
     TrendBuilder,
@@ -186,6 +188,7 @@ from .maestro import (
 from .maestro import (
     Threat as MaestroThreat,
 )
+from .matrix import MatrixCell, MatrixChart, MatrixError, MatrixRow, MatrixState
 from .mermaid import (
     MERMAID_FILE_EXTENSION,
     MermaidDiagramType,
@@ -223,6 +226,7 @@ from .results import (
     ValidationIssue,
     ValidationResult,
 )
+from .sectionmap import EntropyBand, SectionMap, SectionMapError
 from .settings import (
     DisplaySettings,
     get_cvss_display_settings,
@@ -340,6 +344,7 @@ __all__ = [
     # Settings
     "DisplaySettings",
     "ElementType",
+    "EntropyBand",
     # Export utilities
     "ExportMixin",
     "Exporter",
@@ -361,6 +366,12 @@ __all__ = [
     "MaestroMitigation",
     "MaestroThreat",
     "MaestroThreatModel",
+    "MatrixBuilder",
+    "MatrixCell",
+    "MatrixChart",
+    "MatrixError",
+    "MatrixRow",
+    "MatrixState",
     "MermaidCLINotFoundError",
     # Mermaid support classes
     "MermaidConfig",
@@ -386,6 +397,9 @@ __all__ = [
     "STRIDECategory",
     "STRIDEResult",
     "STRIDEThreat",
+    "SectionMap",
+    "SectionMapBuilder",
+    "SectionMapError",
     "SecurityError",
     "SeriesDiffResult",
     # Result Classes

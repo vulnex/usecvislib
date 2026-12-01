@@ -871,7 +871,7 @@ class PrivilegeGradient(DriftStylingMixin, VisualizationBase):
         # Build legend as a single HTML table node
         rows = []
         for type_id, inf_type in self._influence_types.items():
-            type_label = inf_type.get("label", inf_type.get("id", ""))
+            type_label = utils.escape_html_label(inf_type.get("label", inf_type.get("id", "")))
             type_color = inf_type.get("color", "#333333")
             # Match the drawn edges: dark presets keep their own type colors
             preset_style = self.style.get(f"{type_id}_influence", {})
@@ -925,6 +925,83 @@ class PrivilegeGradient(DriftStylingMixin, VisualizationBase):
         except Exception as e:
             self.logger.error(f"Failed to render graph to {outputfile}: {e}")
             raise PrivilegeGradientError(f"Failed to render graph: {e}") from e
+
+    def _model_extras(self) -> list[tuple[Any, dict, frozenset]]:
+        known = frozenset({"zone", "role", "type", "group", "trust_level"})
+        return [(i, e, known) for i, e in self._components.items() if isinstance(e, dict)]
+
+    def _node_ids(self) -> list[tuple[Any, str]]:
+        return [(comp_id, "component") for comp_id in self._components]
+
+    def _enrich_model(self, model: Any) -> None:
+        view = self.render_view()  # what is drawn: grouping, collapse and drift applied
+        for zone_id, zone in view.zones.items():
+            group = model.group(zone_id)
+            if group is not None:
+                group.set_description(zone.get("description"))
+                group.add_field("Trust level", zone.get("trust_level"))
+        for group_id, info in view.groups.items():
+            group = model.group(group_id)
+            if group is not None:
+                group.add_field("Components", len(info.members))
+                group.add_field("Collapsed", info.collapsed)
+
+        for comp_id, comp in view.components.items():
+            node = model.node(comp_id)
+            if node is None:
+                continue
+            zone = view.zones.get(comp.get("zone"), {})
+            node.set_description(comp.get("description"))
+            node.add_field("Zone", zone.get("label", comp.get("zone")))
+            node.add_field("Trust level", zone.get("trust_level"))
+            node.add_field("Role", comp.get("role"))
+            node.add_field("Type", comp.get("type"))
+            facts = view.summary_facts(comp_id)
+            if facts is not None:  # a collapsed group's card
+                node.add_field("Components", facts["members"])
+                node.add_field("Inversions", facts["inversions"])
+                node.add_field("Worst inversion", facts.get("max_severity"))
+            # Drawn in its group's frame when the group is (expanded, or kept members), else in the zone
+            group_id = view.group_of(comp_id)
+            model.assign(node, group_id if group_id and model.group(group_id) else comp.get("zone"))
+            if comp.get("role"):
+                model.set_facet(node, "role", comp["role"])
+
+        # Parallel influences between two components are drawn in view order
+        inversions = {(inv["from"], inv["to"]): inv for inv in view.inversions}
+        seen: dict[tuple, int] = {}
+        flagged = []
+        for influence in view.influences:
+            pair = (influence.get("from"), influence.get("to"))
+            index = seen[pair] = seen.get(pair, -1) + 1
+            edges = model.edges_between(*pair)
+            if index >= len(edges):
+                continue
+            edge = edges[index]
+            type_id = influence.get("type", "data")
+            edge.label = influence.get("label") or edge.label
+            edge.add_field("Type", self._influence_types.get(type_id, {}).get("label", type_id))
+            mark = view.influence_mark(influence)
+            if mark is not None and mark.count > 1:
+                edge.add_field("Merged influences", mark.count)
+            inversion = inversions.get(pair)
+            if inversion is not None and edge.kind == "inversion":
+                edge.severity = inversion["severity"]
+                edge.add_field("Inversion", inversion["severity"])
+                edge.add_field("Trust gap", inversion["trust_gap"])
+                flagged.append({"id": edge.id, "severity": inversion["severity"]})
+        if flagged:
+            model.views["inversions"] = flagged
+        # What-if: the components in the lowest trust zone are the entry points
+        levels = {}
+        for comp_id, comp in view.components.items():
+            node = model.node(comp_id)
+            level = view.zones.get(comp.get("zone"), {}).get("trust_level")
+            if node is not None and isinstance(level, int | float) and not isinstance(level, bool):
+                levels[node.id] = level
+        if len(set(levels.values())) > 1:
+            lowest = min(levels.values())
+            model.views["entries"] = [node_id for node_id, level in levels.items() if level == lowest]
 
     def _validate_impl(self) -> list[str]:
         errors = []

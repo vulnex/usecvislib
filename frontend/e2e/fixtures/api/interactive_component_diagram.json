@@ -1,0 +1,401 @@
+{
+ "model": {
+  "edges": [
+   {
+    "fields": [
+     {
+      "label": "Style",
+      "value": "sync"
+     }
+    ],
+    "from": "web_ui",
+    "id": "web_ui>api_gw#0",
+    "kind": "sync",
+    "label": "REST API",
+    "to": "api_gw"
+   },
+   {
+    "fields": [
+     {
+      "label": "Style",
+      "value": "sync"
+     }
+    ],
+    "from": "cli",
+    "id": "cli>api_gw#0",
+    "kind": "sync",
+    "label": "REST API",
+    "to": "api_gw"
+   },
+   {
+    "fields": [
+     {
+      "label": "Style",
+      "value": "sync"
+     }
+    ],
+    "from": "api_gw",
+    "id": "api_gw>viz_engine#0",
+    "kind": "sync",
+    "label": "generate()",
+    "to": "viz_engine"
+   },
+   {
+    "fields": [
+     {
+      "label": "Style",
+      "value": "sync"
+     }
+    ],
+    "from": "api_gw",
+    "id": "api_gw>analysis_svc#0",
+    "kind": "sync",
+    "label": "analyze()",
+    "to": "analysis_svc"
+   },
+   {
+    "fields": [
+     {
+      "label": "Style",
+      "value": "async"
+     }
+    ],
+    "from": "api_gw",
+    "id": "api_gw>codemap_svc#0",
+    "kind": "async",
+    "label": "map()",
+    "to": "codemap_svc"
+   },
+   {
+    "fields": [
+     {
+      "label": "Style",
+      "value": "sync"
+     }
+    ],
+    "from": "viz_engine",
+    "id": "viz_engine>template_db#0",
+    "kind": "sync",
+    "label": "read templates",
+    "to": "template_db"
+   },
+   {
+    "fields": [
+     {
+      "label": "Style",
+      "value": "sync"
+     }
+    ],
+    "from": "viz_engine",
+    "id": "viz_engine>file_store#0",
+    "kind": "sync",
+    "label": "write output",
+    "to": "file_store"
+   },
+   {
+    "fields": [
+     {
+      "label": "Style",
+      "value": "async"
+     }
+    ],
+    "from": "viz_engine",
+    "id": "viz_engine>cache#0",
+    "kind": "async",
+    "label": "cache result",
+    "to": "cache"
+   },
+   {
+    "fields": [
+     {
+      "label": "Style",
+      "value": "sync"
+     }
+    ],
+    "from": "analysis_svc",
+    "id": "analysis_svc>template_db#0",
+    "kind": "sync",
+    "label": "read configs",
+    "to": "template_db"
+   },
+   {
+    "fields": [
+     {
+      "label": "Style",
+      "value": "sync"
+     }
+    ],
+    "from": "codemap_svc",
+    "id": "codemap_svc>file_store#0",
+    "kind": "sync",
+    "label": "read source",
+    "to": "file_store"
+   }
+  ],
+  "facets": {
+   "group": [
+    "Presentation",
+    "API_Gateway",
+    "Services",
+    "Data"
+   ],
+   "kind": [
+    "frontend",
+    "cli",
+    "service",
+    "database",
+    "storage",
+    "cache"
+   ]
+  },
+  "groups": {
+   "API_Gateway": {
+    "kind": "cluster",
+    "label": "API Gateway",
+    "members": [
+     "api_gw"
+    ]
+   },
+   "Data": {
+    "kind": "cluster",
+    "label": "Data",
+    "members": [
+     "template_db",
+     "file_store",
+     "cache"
+    ]
+   },
+   "Presentation": {
+    "kind": "cluster",
+    "label": "Presentation",
+    "members": [
+     "web_ui",
+     "cli"
+    ]
+   },
+   "Services": {
+    "kind": "cluster",
+    "label": "Services",
+    "members": [
+     "viz_engine",
+     "analysis_svc",
+     "codemap_svc"
+    ]
+   }
+  },
+  "module": "componentdiagram",
+  "nodes": {
+   "analysis_svc": {
+    "fields": [
+     {
+      "label": "Name",
+      "value": "Analysis Service"
+     },
+     {
+      "label": "Type",
+      "value": "service"
+     },
+     {
+      "label": "Technology",
+      "value": "Python + NetworkX"
+     },
+     {
+      "label": "Layer",
+      "value": "Services"
+     }
+    ],
+    "group": "Services",
+    "kind": "service",
+    "label": "Analysis Service"
+   },
+   "api_gw": {
+    "fields": [
+     {
+      "label": "Name",
+      "value": "API Gateway"
+     },
+     {
+      "label": "Type",
+      "value": "service"
+     },
+     {
+      "label": "Technology",
+      "value": "FastAPI"
+     },
+     {
+      "label": "Layer",
+      "value": "API Gateway"
+     }
+    ],
+    "group": "API_Gateway",
+    "kind": "service",
+    "label": "API Gateway"
+   },
+   "cache": {
+    "fields": [
+     {
+      "label": "Name",
+      "value": "Result Cache"
+     },
+     {
+      "label": "Type",
+      "value": "cache"
+     },
+     {
+      "label": "Technology",
+      "value": "In-Memory"
+     },
+     {
+      "label": "Layer",
+      "value": "Data"
+     }
+    ],
+    "group": "Data",
+    "kind": "cache",
+    "label": "Result Cache"
+   },
+   "cli": {
+    "fields": [
+     {
+      "label": "Name",
+      "value": "CLI Tool"
+     },
+     {
+      "label": "Type",
+      "value": "cli"
+     },
+     {
+      "label": "Technology",
+      "value": "Python Click"
+     },
+     {
+      "label": "Layer",
+      "value": "Presentation"
+     }
+    ],
+    "group": "Presentation",
+    "kind": "cli",
+    "label": "CLI Tool"
+   },
+   "codemap_svc": {
+    "fields": [
+     {
+      "label": "Name",
+      "value": "CodeMap Service"
+     },
+     {
+      "label": "Type",
+      "value": "service"
+     },
+     {
+      "label": "Technology",
+      "value": "Python AST"
+     },
+     {
+      "label": "Layer",
+      "value": "Services"
+     }
+    ],
+    "group": "Services",
+    "kind": "service",
+    "label": "CodeMap Service"
+   },
+   "file_store": {
+    "fields": [
+     {
+      "label": "Name",
+      "value": "File Storage"
+     },
+     {
+      "label": "Type",
+      "value": "storage"
+     },
+     {
+      "label": "Technology",
+      "value": "Local FS"
+     },
+     {
+      "label": "Layer",
+      "value": "Data"
+     }
+    ],
+    "group": "Data",
+    "kind": "storage",
+    "label": "File Storage"
+   },
+   "template_db": {
+    "fields": [
+     {
+      "label": "Name",
+      "value": "Template Store"
+     },
+     {
+      "label": "Type",
+      "value": "database"
+     },
+     {
+      "label": "Technology",
+      "value": "SQLite"
+     },
+     {
+      "label": "Layer",
+      "value": "Data"
+     }
+    ],
+    "group": "Data",
+    "kind": "database",
+    "label": "Template Store"
+   },
+   "viz_engine": {
+    "fields": [
+     {
+      "label": "Name",
+      "value": "Visualization Engine"
+     },
+     {
+      "label": "Type",
+      "value": "service"
+     },
+     {
+      "label": "Technology",
+      "value": "USecVisLib"
+     },
+     {
+      "label": "Layer",
+      "value": "Services"
+     }
+    ],
+    "group": "Services",
+    "kind": "service",
+    "label": "Visualization Engine"
+   },
+   "web_ui": {
+    "fields": [
+     {
+      "label": "Name",
+      "value": "Web Dashboard"
+     },
+     {
+      "label": "Type",
+      "value": "frontend"
+     },
+     {
+      "label": "Technology",
+      "value": "Vue 3 + Vite"
+     },
+     {
+      "label": "Layer",
+      "value": "Presentation"
+     }
+    ],
+    "group": "Presentation",
+    "kind": "frontend",
+    "label": "Web Dashboard"
+   }
+  },
+  "title": "VibeSec Platform Architecture",
+  "version": 1,
+  "views": {}
+ },
+ "svg": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"644.1\" height=\"616\" viewBox=\"-36 -36 644.1 616\" preserveAspectRatio=\"xMidYMid meet\" class=\"usv-svg usv-componentdiagram\" data-usv-engine=\"svg\" data-usv-module=\"componentdiagram\" data-usv-theme=\"sv_default\"><defs><filter id=\"usv-shadow-0\" x=\"-20%\" y=\"-20%\" width=\"140%\" height=\"140%\"><feDropShadow dx=\"0\" dy=\"1.2\" stdDeviation=\"2.2\" flood-color=\"#0f172a\" flood-opacity=\"0.28\" /></filter><marker id=\"usv-arrow-1\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 9 5 L 0 9 z\" fill=\"#64748b\" /></marker></defs><style type=\"text/css\">\n.usv-componentdiagram text { font-family: Helvetica Neue, Helvetica, Arial, sans-serif; }\n.usv-componentdiagram .usv-node:hover rect, .usv-componentdiagram .usv-node:hover polygon { stroke-width: 2.2; }\n</style><rect x=\"-36\" y=\"-36\" width=\"644.1\" height=\"616\" rx=\"0\" fill=\"#f8fafc\" stroke=\"none\" stroke-width=\"0\" /><g class=\"usv-cluster\" data-cluster-id=\"Presentation\" data-group-id=\"Presentation\" data-label=\"Presentation\"><rect x=\"111\" y=\"8\" width=\"295\" height=\"99\" rx=\"10\" fill=\"#e3f2fd\" stroke=\"#cbd5e1\" stroke-width=\"1.2\" /></g><g class=\"usv-cluster\" data-cluster-id=\"API_Gateway\" data-group-id=\"API_Gateway\" data-label=\"API Gateway\"><rect x=\"204\" y=\"147\" width=\"132\" height=\"99\" rx=\"10\" fill=\"#f3e5f5\" stroke=\"#cbd5e1\" stroke-width=\"1.2\" /></g><g class=\"usv-cluster\" data-cluster-id=\"Services\" data-group-id=\"Services\" data-label=\"Services\"><rect x=\"8\" y=\"286\" width=\"538\" height=\"99\" rx=\"10\" fill=\"#e8f5e9\" stroke=\"#cbd5e1\" stroke-width=\"1.2\" /></g><g class=\"usv-cluster\" data-cluster-id=\"Data\" data-group-id=\"Data\" data-label=\"Data\"><rect x=\"59\" y=\"425\" width=\"436\" height=\"111\" rx=\"10\" fill=\"#fff3e0\" stroke=\"#cbd5e1\" stroke-width=\"1.2\" /></g><g class=\"usv-edge usv-edge--sync\" data-from=\"web_ui\" data-to=\"api_gw\"><path d=\"M 203.81 99.05 C 216.34 119.49 233.23 147.03 246.81 169.17 L 252.21 177.99\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--sync\" data-from=\"cli\" data-to=\"api_gw\"><path d=\"M 325.15 99.05 C 314.76 119.4 300.77 146.78 289.48 168.88 L 284.82 177.99\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--sync\" data-from=\"api_gw\" data-to=\"viz_engine\"><path d=\"M 270 238.05 C 270 258.12 270 285.05 270 306.99 L 270 316.99\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--sync\" data-from=\"api_gw\" data-to=\"analysis_svc\"><path d=\"M 312.1 238.23 C 323.47 246.2 335.74 254.88 347 263 C 368.57 278.55 392.25 296.04 412.26 310.94 L 420.31 316.94\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--async\" data-from=\"api_gw\" data-to=\"codemap_svc\"><path d=\"M 231.4 238.05 C 203.17 259.31 164.73 288.24 134.76 310.8 L 126.54 316.99\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-dasharray=\"4.8 4\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--sync\" data-from=\"viz_engine\" data-to=\"template_db\"><path d=\"M 318.94 377.08 C 329.98 384.59 341.29 393.08 351 402 C 365.74 415.53 379.93 432.28 391.69 447.59 L 397.97 455.92\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--sync\" data-from=\"viz_engine\" data-to=\"file_store\"><path d=\"M 211.11 377.16 C 199.71 384.35 188.4 392.69 179 402 C 164.37 416.49 152.07 435.7 142.92 452.57 L 138.17 461.65\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--async\" data-from=\"viz_engine\" data-to=\"cache\"><path d=\"M 268.72 377.14 C 268.42 385.19 268.15 393.93 268 402 C 267.7 418.2 267.98 436.05 268.42 451.49 L 268.74 461.74\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-dasharray=\"4.8 4\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--sync\" data-from=\"analysis_svc\" data-to=\"template_db\"><path d=\"M 477.59 377.29 C 483.11 389.59 486.6 404.03 482 417 C 478.15 427.85 471.96 438.27 464.99 447.7 L 458.69 455.7\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--sync\" data-from=\"codemap_svc\" data-to=\"file_store\"><path d=\"M 52.41 377.3 C 42.45 389.12 35.82 403.21 42 417 C 48.48 431.45 59.33 444.24 71.08 454.95 L 78.9 461.68\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-node usv-node--frontend\" data-kind=\"frontend\" data-label=\"Web Dashboard\" data-layer=\"Presentation\" data-node-id=\"web_ui\" data-tech=\"Vue 3 + Vite\"><rect x=\"119.31\" y=\"39.15\" width=\"133.39\" height=\"59.7\" rx=\"10\" fill=\"#4a90d9\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"186\" y=\"63.15\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Web Dashboard</text><text x=\"186\" y=\"82\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Vue 3 + Vite</text></g><g class=\"usv-node usv-node--cli\" data-kind=\"cli\" data-label=\"CLI Tool\" data-layer=\"Presentation\" data-node-id=\"cli\" data-tech=\"Python Click\"><rect x=\"282\" y=\"39.15\" width=\"116\" height=\"59.7\" rx=\"10\" fill=\"#4a90d9\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"340\" y=\"63.15\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">CLI Tool</text><text x=\"340\" y=\"82\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Python Click</text></g><g class=\"usv-node usv-node--service\" data-kind=\"service\" data-label=\"API Gateway\" data-layer=\"API Gateway\" data-node-id=\"api_gw\" data-tech=\"FastAPI\"><rect x=\"212\" y=\"178.15\" width=\"116\" height=\"59.7\" rx=\"10\" fill=\"#4a90d9\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"270\" y=\"202.15\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">API Gateway</text><text x=\"270\" y=\"221\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">FastAPI</text></g><g class=\"usv-node usv-node--service\" data-kind=\"service\" data-label=\"Visualization Engine\" data-layer=\"Services\" data-node-id=\"viz_engine\" data-tech=\"USecVisLib\"><rect x=\"189\" y=\"317.15\" width=\"162\" height=\"59.7\" rx=\"10\" fill=\"#4a90d9\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"270\" y=\"341.15\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Visualization Engine</text><text x=\"270\" y=\"360\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">USecVisLib</text></g><g class=\"usv-node usv-node--service\" data-kind=\"service\" data-label=\"Analysis Service\" data-layer=\"Services\" data-node-id=\"analysis_svc\" data-tech=\"Python + NetworkX\"><rect x=\"380.14\" y=\"317.15\" width=\"157.72\" height=\"59.7\" rx=\"10\" fill=\"#4a90d9\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"459\" y=\"341.15\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Analysis Service</text><text x=\"459\" y=\"360\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Python + NetworkX</text></g><g class=\"usv-node usv-node--service\" data-kind=\"service\" data-label=\"CodeMap Service\" data-layer=\"Services\" data-node-id=\"codemap_svc\" data-tech=\"Python AST\"><rect x=\"16.26\" y=\"317.15\" width=\"143.47\" height=\"59.7\" rx=\"10\" fill=\"#4a90d9\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"88\" y=\"341.15\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">CodeMap Service</text><text x=\"88\" y=\"360\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Python AST</text></g><g class=\"usv-node usv-node--database\" data-kind=\"database\" data-label=\"Template Store\" data-layer=\"Data\" data-node-id=\"template_db\" data-tech=\"SQLite\"><g class=\"usv-cylinder\"><path d=\"M 357.42 464.15 A 64.58 8 0 0 1 486.58 464.15 L 486.58 519.85 A 64.58 8 0 0 1 357.42 519.85 Z\" fill=\"#4a90d9\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><path d=\"M 357.42 464.15 A 64.58 8 0 0 0 486.58 464.15\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"1\" /></g><text x=\"422\" y=\"490.15\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Template Store</text><text x=\"422\" y=\"509\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">SQLite</text></g><g class=\"usv-node usv-node--storage\" data-kind=\"storage\" data-label=\"File Storage\" data-layer=\"Data\" data-node-id=\"file_store\" data-tech=\"Local FS\"><polygon points=\"79,462.15 171,462.15 183,474.15 183,509.85 171,521.85 79,521.85 67,509.85 67,474.15\" fill=\"#4a90d9\" stroke=\"#1e293b\" stroke-width=\"1\" stroke-linejoin=\"round\" filter=\"url(#usv-shadow-0)\" /><text x=\"125\" y=\"486.15\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">File Storage</text><text x=\"125\" y=\"505\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Local FS</text></g><g class=\"usv-node usv-node--cache\" data-kind=\"cache\" data-label=\"Result Cache\" data-layer=\"Data\" data-node-id=\"cache\" data-tech=\"In-Memory\"><rect x=\"212\" y=\"462.15\" width=\"116\" height=\"59.7\" rx=\"10\" fill=\"#4a90d9\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"270\" y=\"486.15\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Result Cache</text><text x=\"270\" y=\"505\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">In-Memory</text></g><g class=\"usv-label usv-label--cluster\" data-cluster-id=\"Presentation\"><text x=\"121\" y=\"22\" text-anchor=\"start\" font-size=\"12\" fill=\"#e3f2fd\" font-weight=\"bold\" stroke=\"#e3f2fd\" stroke-width=\"4.8\" stroke-linejoin=\"round\">Presentation</text><text x=\"121\" y=\"22\" text-anchor=\"start\" font-size=\"12\" fill=\"#334155\" font-weight=\"bold\">Presentation</text></g><g class=\"usv-label usv-label--cluster\" data-cluster-id=\"API_Gateway\"><text x=\"241.1\" y=\"161\" text-anchor=\"start\" font-size=\"12\" fill=\"#f3e5f5\" font-weight=\"bold\" stroke=\"#f3e5f5\" stroke-width=\"4.8\" stroke-linejoin=\"round\">API Gateway</text><text x=\"241.1\" y=\"161\" text-anchor=\"start\" font-size=\"12\" fill=\"#334155\" font-weight=\"bold\">API Gateway</text></g><g class=\"usv-label usv-label--cluster\" data-cluster-id=\"Services\"><text x=\"18\" y=\"300\" text-anchor=\"start\" font-size=\"12\" fill=\"#e8f5e9\" font-weight=\"bold\" stroke=\"#e8f5e9\" stroke-width=\"4.8\" stroke-linejoin=\"round\">Services</text><text x=\"18\" y=\"300\" text-anchor=\"start\" font-size=\"12\" fill=\"#334155\" font-weight=\"bold\">Services</text></g><g class=\"usv-label usv-label--cluster\" data-cluster-id=\"Data\"><text x=\"69\" y=\"439\" text-anchor=\"start\" font-size=\"12\" fill=\"#fff3e0\" font-weight=\"bold\" stroke=\"#fff3e0\" stroke-width=\"4.8\" stroke-linejoin=\"round\">Data</text><text x=\"69\" y=\"439\" text-anchor=\"start\" font-size=\"12\" fill=\"#334155\" font-weight=\"bold\">Data</text></g><text x=\"-14\" y=\"-11.8\" text-anchor=\"start\" font-size=\"15\" font-weight=\"600\" fill=\"#111827\" opacity=\"0.65\" letter-spacing=\"0.4\">VibeSec Platform Architecture</text><g class=\"usv-edge-label\" data-from=\"web_ui\" data-to=\"api_gw\"><text x=\"257.5\" y=\"135.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">REST API</text><text x=\"257.5\" y=\"135.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#64748b\">REST API</text></g><g class=\"usv-edge-label\" data-from=\"cli\" data-to=\"api_gw\"><text x=\"340.5\" y=\"135.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">REST API</text><text x=\"340.5\" y=\"135.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#64748b\">REST API</text></g><g class=\"usv-edge-label\" data-from=\"api_gw\" data-to=\"viz_engine\"><text x=\"305\" y=\"274.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">generate()</text><text x=\"305\" y=\"274.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#64748b\">generate()</text></g><g class=\"usv-edge-label\" data-from=\"api_gw\" data-to=\"analysis_svc\"><text x=\"396\" y=\"274.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">analyze()</text><text x=\"396\" y=\"274.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#64748b\">analyze()</text></g><g class=\"usv-edge-label\" data-from=\"api_gw\" data-to=\"codemap_svc\"><text x=\"215.5\" y=\"274.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">map()</text><text x=\"215.5\" y=\"274.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#64748b\">map()</text></g><g class=\"usv-edge-label\" data-from=\"viz_engine\" data-to=\"template_db\"><text x=\"412.5\" y=\"413.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">read templates</text><text x=\"412.5\" y=\"413.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#64748b\">read templates</text></g><g class=\"usv-edge-label\" data-from=\"viz_engine\" data-to=\"file_store\"><text x=\"219.5\" y=\"413.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">write output</text><text x=\"219.5\" y=\"413.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#64748b\">write output</text></g><g class=\"usv-edge-label\" data-from=\"viz_engine\" data-to=\"cache\"><text x=\"308\" y=\"413.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">cache result</text><text x=\"308\" y=\"413.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#64748b\">cache result</text></g><g class=\"usv-edge-label\" data-from=\"analysis_svc\" data-to=\"template_db\"><text x=\"524\" y=\"413.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">read configs</text><text x=\"524\" y=\"413.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#64748b\">read configs</text></g><g class=\"usv-edge-label\" data-from=\"codemap_svc\" data-to=\"file_store\"><text x=\"80.5\" y=\"413.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">read source</text><text x=\"80.5\" y=\"413.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#64748b\">read source</text></g></svg>"
+}

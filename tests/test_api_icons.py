@@ -14,12 +14,11 @@ Covers: GET /icons, /icons/categories, /icons/{icon_path}
 import os
 import sys
 
-import pytest
-
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'api'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "api"))
 os.environ["USECVISLIB_AUTH_ENABLED"] = "false"
 
 from fastapi.testclient import TestClient
+
 from api.main import app
 
 client = TestClient(app)
@@ -29,8 +28,8 @@ client = TestClient(app)
 # List Icons
 # =============================================================================
 
-class TestListIcons:
 
+class TestListIcons:
     def test_list_returns_paginated(self):
         response = client.get("/icons")
         assert response.status_code == 200
@@ -65,8 +64,8 @@ class TestListIcons:
 # Categories
 # =============================================================================
 
-class TestIconCategories:
 
+class TestIconCategories:
     def test_categories_returns_list(self):
         response = client.get("/icons/categories")
         assert response.status_code == 200
@@ -86,8 +85,8 @@ class TestIconCategories:
 # Get Specific Icon
 # =============================================================================
 
-class TestGetIcon:
 
+class TestGetIcon:
     def test_get_icon_path_traversal_blocked(self):
         """Path traversal in icon path should be rejected."""
         response = client.get("/icons/../../etc/passwd")

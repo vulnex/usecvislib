@@ -21,6 +21,10 @@ Complete Python API reference for the Universal Security Visualization Library.
    - [ComponentDiagram](#componentdiagram)
    - [DependencyGraph](#dependencygraph)
    - [PrivilegeGradient](#privilegegradient)
+   - [KillChain](#killchain)
+   - [IncidentTimeline](#incidenttimeline)
+   - [MatrixChart](#matrixchart)
+   - [SectionMap](#sectionmap)
    - [CVSS Module](#cvss-module)
    - [Settings Module](#settings-module)
    - [Templates](#templates)
@@ -31,11 +35,12 @@ Complete Python API reference for the Universal Security Visualization Library.
 8. [Export Functionality](#export-functionality)
 9. [Async Support](#async-support)
 10. [Diff and Comparison](#diff-and-comparison)
-11. [Constants and Enums](#constants-and-enums)
-12. [Utility Functions](#utility-functions)
-13. [Error Handling](#error-handling)
-14. [Advanced Usage](#advanced-usage)
-15. [Integration Examples](#integration-examples)
+11. [Engagements and Reports](#engagements-and-reports)
+12. [Constants and Enums](#constants-and-enums)
+13. [Utility Functions](#utility-functions)
+14. [Error Handling](#error-handling)
+15. [Advanced Usage](#advanced-usage)
+16. [Integration Examples](#integration-examples)
 
 ---
 
@@ -53,7 +58,7 @@ pip install -r requirements.txt
 
 ```python
 import usecvislib
-print(usecvislib.__version__)  # 0.6.1
+print(usecvislib.__version__)  # 0.7.0
 ```
 
 ---
@@ -158,6 +163,28 @@ async def main():
 
 stats = asyncio.run(main())
 ```
+
+### Interactive Model and HTML Export
+
+SVG-engine pictures (`render_engine="svg"`) have an interactive model: every
+drawn node, edge and group with its details, filter facets and overlay views.
+`format="html"` writes the interactive page (one offline file).
+
+```python
+from usecvislib import ThreatModeling
+
+tm = ThreatModeling("model.tml", "model", format="svg", render_engine="svg")
+model = tm.interactive_model()                     # dict; paints in memory
+minimal = tm.interactive_model(details="minimal")  # labels, kinds, severity, structure
+
+page = ThreatModeling("model.tml", "model", format="html", render_engine="svg")
+page.interactive_details = "full"  # or "minimal"
+page.build()                       # writes model.html
+```
+
+Schema: `usecvislib/models/interactive_model.schema.json`. See the
+[Interactive Guide](INTERACTIVE_GUIDE.md). For several linked pictures in one
+page, and for report pages, see [Engagements and Reports](#engagements-and-reports).
 
 ---
 
@@ -2150,9 +2177,168 @@ The grouping options are described in "Grouping and collapse" under Privilege Gr
 
 ---
 
+### KillChain
+
+Techniques placed on a kill chain, MITRE ATT&CK or ATLAS axis (or your own phases), colored by detection and mitigation coverage. Both engines.
+
+```python
+from usecvislib import KillChain, KillChainBuilder
+
+kc = KillChain("apt_intrusion.tml", "killchain", format="svg", render_engine="svg")
+kc.build()
+kc.analyze_coverage_gaps()      # {"undetected": [...], "unmitigated": [...], ...}
+```
+
+**Legend wording.** The legend says "Detected + Mitigated / Partial coverage / No coverage" and the chips "D = detected, M = mitigated". When `detected` means something else, for example that a run of a sample *observed* the technique, rename them in the file:
+
+```toml
+[killchain.legend]
+full = "observed, mitigated"
+partial = "observed"
+none = "not observed"
+detected = "observed"
+mitigated = "mitigated"
+chip_detected = "O"            # chip letters (default D and M)
+```
+
+or with `KillChainBuilder(...).set_legend(detected="observed", none="not observed", chip_detected="O")`. The wording also renames the Graphviz coverage line, the Detected / Mitigated details fields, the coverage filter values and the report's gap section. Colors and layout do not change.
+
+---
+
+### IncidentTimeline
+
+Events of an incident on a time axis, by lane (asset or actor), with response phase bands and MTTD / MTTC / MTTR. Both engines (`render_engine="graphviz"` is Matplotlib).
+
+```python
+from usecvislib import IncidentTimeline
+
+tl = IncidentTimeline("ransomware_incident.tml", "timeline", format="svg", render_engine="svg", mode="swimlane")
+tl.build()
+tl.response_metrics()           # {"time_to_detect": "1h 5m", ...}
+```
+
+#### Constructor Parameters
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `inputfile` | str | required | Path to configuration file (TOML, JSON, or YAML) |
+| `outputfile` | str | required | Output file path (without extension) |
+| `format` | str | `"png"` | `"png"`, `"svg"`, `"pdf"` (and `"html"` with the SVG engine) |
+| `styleid` | str | `None` | Style preset (`tl_*` for Matplotlib, `sv_*` for the SVG engine) |
+| `mode` | str | `"swimlane"` | `"swimlane"`, `"gantt"`, `"vertical"` or `"compact"` |
+| `render_engine` | str | `"graphviz"` | `"graphviz"` (Matplotlib) or `"svg"` |
+| `axis` | str | `None` | `"time"`, `"relative"` or `"ordinal"` (SVG engine); overrides `[incident] axis` |
+| `time_format` | str | `None` | `"clock"`, `"relative"`, `"none"` or a strftime pattern; overrides `[incident] time_format` |
+
+#### Timelines of short runs
+
+A program run lasts milliseconds to minutes, and its events are often less than a second apart. On the clock axis they all read `10:00`. Set a relative axis instead:
+
+```toml
+[incident]
+name = "Sample run"
+axis = "relative"              # ticks on offsets from the first event: +0 ms, +200 ms, +5 s, +2:05
+time_format = "relative"       # tick and vertical-mode labels: clock (default), relative, none, or "%H:%M:%S.%f"
+```
+
+Offsets are in ms for runs under a second, s under two minutes, then m:ss and h:mm:ss.
+
+A run of minutes with bursts of events milliseconds apart squashes each burst on a linear axis. `axis = "ordinal"` gives each event its own slot, in time order (events at the same time side by side), with its offset as the tick: the slots are equal whatever the time between events, so read the gaps from the labels, which carry just enough decimals to tell neighbours apart (`+0:05.00`, `+0:05.01`). Phase bands span the slots of the events in them; a duration ends at the slot of its end time, and an instant in gantt mode gets a half-slot bar. Ordinal is drawn by the SVG engine; Matplotlib draws a relative axis instead, with a `validate()` warning. With relative time the details gain an **Offset** field and the HTML report lists events by offset. `TimelineBuilder(...).set_time_display(axis="relative")` sets both keys. The API takes `axis` and `time_format` query parameters on `/visualize/timeline` and `/interactive/timeline`, and the web UI has **Time axis** and **Time labels** selects; both override the file.
+
+#### Your own attributes on events
+
+An application that embeds the SVG can tag each drawn event with its own `data-*` attributes, for example the id of the record to open on click:
+
+```toml
+[[events]]
+id = "e1"
+timestamp = "2026-11-30T10:00:00.420Z"
+title = "net.connect 94.154.43.46:1337"
+attrs = { "data-record" = "s-run-0001" }
+```
+
+(`TimelineBuilder.add_event(..., attrs={"data-record": "s-run-0001"})`.) The names must be `data-` followed by lower-case letters, digits and dashes, and the values strings or numbers (at most 1024 characters); ElementTree escapes them. Names the picture uses itself are refused with a `validate()` warning: the interactivity contract's (`data-node-id`, `data-from`, `data-kind`, `data-label`, …, listed in `svgengine.shapes.USER_ATTR_DENY`), anything starting `data-usv-`, and the event's own `data-lane`, `data-timestamp` and `data-technique*`. The attributes do not enter the interactive model.
+
+---
+
+### MatrixChart
+
+Rows by columns, each cell in one of a few named states with its own color: a hardening scorecard, control coverage, compliance or ATT&CK mitigations by asset (mode 13). Drawn by the SVG engine only; `render_engine="graphviz"` (the default of the CLI, API and batch) is accepted and drawn the same way. Input format: Matrix / Scorecard in the [Template Guide](TEMPLATE_GUIDE.md#matrix--scorecard).
+
+```python
+from usecvislib import MatrixChart, MatrixBuilder
+
+m = MatrixChart("control_coverage.toml", "coverage", format="svg", styleid="sv_default")
+m.build()
+m.get_stats()["weakest_columns"]        # [{"column": "patching", "count": 2}, ...]
+
+b = MatrixBuilder("Hardening scorecard", row_header="binary", default_state="na")
+b.add_column("pie", "PIE").add_column("nx", "NX")
+b.add_row("bin-1", "agent-a (x86_64)", cells={"pie": "present", "nx": {"state": "absent", "tooltip": "exec stack"}},
+          attrs={"data-record": "bin-1"})
+b.to_matrix("scorecard").build()
+```
+
+- `add_state(id, label, color, text_color=None)` declares your own states (best to worst); declaring any replaces the defaults.
+- `get_stats()`: `rows`, `columns`, `cells`, `state_counts`, `per_column`, `per_row`, `worst_state`, `worst_cells`, `weakest_columns`, `warnings`.
+- `validate()` reports unknown states and columns, duplicate row ids, colliding cell ids and refused `attrs`.
+- Interactive model: cell details (row, column, state, tooltip), `state` and `column` filters with their labels, a **States** overlay; the HTML report lists the cells in the worst state.
+- `compare_files(old, new, "matrix")` diffs two matrices' data; there is no drift picture for matrices.
+
+---
+
+### SectionMap
+
+A binary's sections and load segments with their entropy: name (segments in bold), file offset, size, flags and a 0-8 bits/byte bar colored by band, under a verdict line. You supply the entropy (measured by your own tool, for example in a sandbox); the library never reads the binary. SVG engine only (`render_engine="graphviz"` is accepted and drawn the same way); library and API, no CLI mode. Examples: `templates/section-maps/`.
+
+```python
+from usecvislib import SectionMap, SectionMapBuilder
+
+sm = SectionMap("elf_service.toml", "sections", format="svg")
+sm.build()
+sm.get_stats()["top_band_regions"]      # regions in the highest band, e.g. ["UPX1"]
+
+b = SectionMapBuilder(verdict="not packed · file entropy 2.239 bits/byte", status="ok")
+b.add_region(".text", offset=4432, size=852, flags="rx", entropy=5.63, small_sample=True,
+             attrs={"data-record": "s-sec-0014"})
+b.add_region(".init", offset=4096, size=27, flags="rx")          # no entropy: "too small"
+b.to_section_map("sections").build()
+```
+
+```toml
+[sections]
+title = "Sections and entropy"
+verdict = { text = "PACKED (signature): UPX", status = "bad", tooltip = "UPX magic" }   # or a plain string
+max_rows = 60                   # rows drawn; "+N more" past it (0: all)
+size_format = "bytes"           # or "human" (85.9 KiB)
+[sections.notes]                # footnote wording
+small_sample = "small sample (512 B to 4 KiB): approximate"
+too_small = "under 512 bytes"
+
+bands = [[4.0, "padding, tables, strings", "#93c5fd"], [6.5, "code and data", "#2563eb"],
+         [7.2, "near-compressed", "#d97706"], [8.0, "compressed or encrypted", "#b91c1c"]]   # the defaults
+
+[[regions]]
+name = ".text"
+kind = "section"                # "segment" is drawn bold
+offset = 4432
+size = 852
+flags = "rx"
+entropy = 5.63                  # leave out: "too small", no bar
+small_sample = true             # lighter bar, value marked *
+```
+
+- `status` colors the verdict: `ok` (green), `warn` (amber), `bad` (red), `info` (text color).
+- Bands are `[upper bound, label, color]`, ascending, the last one 8.0; a value below a bound falls in that band. Other bands fall back to the defaults with a `validate()` warning. The legend lists the bands shown.
+- Each row has a tooltip (built from the fields, or `tooltip`) and takes `attrs` (your own `data-*`, see IncidentTimeline). A repeated name (a Mach-O `__text` in two segments) is kept as `__text#2`.
+- `validate()` reports bad bands, entropy outside 0-8 (clamped), non-numeric entropy, negative or non-integer offsets and sizes, and refused `attrs`.
+- Interactive model: region details (kind, offset, size, flags, entropy, band), a band filter and an **Entropy bands** overlay; the HTML report lists the regions in the top band.
+
+---
+
 ### CVSS Module
 
-Calculate and parse CVSS scores. Supports both CVSS 3.1 and CVSS 4.0.
+Calculate and parse CVSS scores. Supports CVSS 3.0 and 3.1 (base and temporal metrics) and CVSS 4.0 (base, threat and environmental metrics), scored as the FIRST specifications define them. The parse, calculate and validate functions return a tuple with a success flag and an error message rather than raising.
 
 #### Unified Interface (Recommended)
 
@@ -2177,7 +2363,7 @@ if success:
 # Works with 3.1 vectors too
 success, vector, error = parse_cvss_vector_unified("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H")
 if success:
-    print(f"Score: {vector.base_score}")  # 9.8
+    print(f"Score: {vector.calculate_score()}")  # 9.8
 
 # Detect version from vector string
 version = detect_cvss_version("CVSS:4.0/AV:N/AC:L/...")  # "4.0"
@@ -2188,15 +2374,18 @@ is_cvss4_vector("CVSS:4.0/...")  # True
 is_cvss3_vector("CVSS:3.1/...")  # True
 
 # Calculate score from any version vector
-score = calculate_cvss_from_vector_unified("CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N")
+success, score, error = calculate_cvss_from_vector_unified(
+    "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"
+)  # (True, 9.3, None)
 
-# Get score from value or vector (version-agnostic)
-score, calculated = get_cvss_score_unified(None, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N")
+# Get score from value or vector (version-agnostic); a vector wins over a value
+score, error = get_cvss_score_unified(None, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N")
+score, error = get_cvss_score_unified(7.5, None)  # (7.5, None)
 ```
 
 #### CVSS 4.0 Module
 
-Full CVSS 4.0 implementation with MacroVector scoring:
+CVSS 4.0 scoring as the FIRST specification defines it (MacroVector lookup and severity-distance interpolation):
 
 ```python
 from usecvislib import (
@@ -2217,12 +2406,12 @@ if success:
     print(f"Vuln Confidentiality: {vector.vuln_conf}")    # ImpactMetric.HIGH
     print(f"Subseq Confidentiality: {vector.subseq_conf}")  # ImpactMetric.NONE
 
-    # Calculate score using MacroVector algorithm
+    # Calculate score (threat and environmental metrics included when present)
     score = vector.calculate_score()
     print(f"Score: {score}")  # 9.3
 
-    # Get severity
-    severity = vector.get_severity()  # "Critical"
+    # Severity label: see Severity Helpers below
+    severity = cvss_to_severity_label(score)  # "Critical"
 
     # Generate vector string
     vector_str = vector.to_vector_string()
@@ -2231,7 +2420,9 @@ if success:
 is_valid, error = validate_cvss4_vector("CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N")
 
 # Direct score calculation
-score = calculate_cvss4_from_vector("CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N")
+success, score, error = calculate_cvss4_from_vector(
+    "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/E:P"
+)  # (True, 8.9, None)
 ```
 
 **CVSS 4.0 Base Metrics (11 required):**
@@ -2256,9 +2447,11 @@ score = calculate_cvss4_from_vector("CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H
 |--------|--------|-------------|
 | E | X, A, P, U | Exploit Maturity |
 
-#### CVSS 3.1 Module
+**Optional Environmental Metrics:** CR, IR, AR (X, H, M, L: security requirements) and the modified base metrics MAV, MAC, MAT, MPR, MUI, MVC, MVI, MVA, MSC, MSI, MSA (MSI and MSA also take S, Safety).
 
-For direct CVSS 3.1 operations:
+#### CVSS 3.x Module
+
+For direct CVSS 3.0 / 3.1 operations:
 
 ```python
 from usecvislib.cvss import (
@@ -2270,20 +2463,32 @@ from usecvislib.cvss import (
     get_cvss_score
 )
 
-# Parse a CVSS 3.1 vector string
-vector = parse_cvss_vector("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H")
+# Parse a CVSS 3.1 vector string, with its optional temporal metrics
+success, vector, error = parse_cvss_vector("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H/E:P/RL:O/RC:C")
 
-print(f"Version: {vector.version}")      # CVSSVersion.V3_1
-print(f"Base Score: {vector.base_score}")  # 9.8
-print(f"Attack Vector: {vector.attack_vector}")  # AttackVector.NETWORK
-print(f"Scope: {vector.scope}")           # Scope.UNCHANGED
+print(f"Version: {vector.version}")                # CVSSVersion.V3_1
+print(f"Base Score: {vector.base_score()}")        # 9.8
+print(f"Temporal Score: {vector.temporal_score()}")  # 8.8
+print(f"Score: {vector.calculate_score()}")        # 8.8: the temporal score
+print(f"Attack Vector: {vector.attack_vector}")    # AttackVector.NETWORK
+print(f"Scope: {vector.scope}")                    # Scope.UNCHANGED
 
 # Calculate score
-score = calculate_cvss_from_vector("CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N")
+success, score, error = calculate_cvss_from_vector("CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N")  # (True, 6.1, None)
 
 # Validate
 is_valid, error = validate_cvss_vector("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H")
 ```
+
+A vector's score (the one attack trees, attack graphs and threat models use) is its temporal score: the base score when it has no temporal metrics. The temporal metrics follow the base metrics, each optional, in this order:
+
+| Metric | Values | Description |
+|--------|--------|-------------|
+| E | X, H, F, P, U | Exploit Code Maturity |
+| RL | X, U, W, T, O | Remediation Level |
+| RC | X, C, R, U | Report Confidence |
+
+Environmental metrics (CR, IR, AR, MAV...) are not supported for CVSS 3.x: such a vector is invalid.
 
 #### CVSS Enums
 
@@ -3254,6 +3459,134 @@ change = Change(
 print(str(change))  # "~ hosts.webserver.ip: 10.0.1.10 -> 10.0.1.20"
 ```
 
+### Interactive Drift
+
+`interactive_drift()` takes the same inputs as `render_diff()` (plus `details`) and returns the drift picture with its interactive model, from one SVG-engine render. This is what Tools > File Compare shows in the web UI.
+
+```python
+from usecvislib.diffrender import interactive_drift
+
+drift = interactive_drift("week1.tml", "week2.tml", "attack_graph", details="full")
+drift["svg"]                     # the drift picture
+drift["model"]["views"]["drift"] # added / removed / modified (and inversions for privilege gradients)
+drift["summary"]                 # {"added": ..., "removed": ..., "modified": ..., "total": ...}
+```
+
+---
+
+## Engagements and Reports
+
+Both build on the interactive HTML export (SVG engine). See the [Interactive Guide](INTERACTIVE_GUIDE.md#engagements-several-pictures-linked) for the manifest format and the findings each module reports.
+
+### Engagement
+
+An engagement manifest (TOML, JSON or YAML) lists the pictures of one assessment. Building it renders every picture with its interactive model and links what the pictures share: CVE, CWE, MITRE ATT&CK and ATLAS ids, and elements with the same name.
+
+#### Import
+
+```python
+from usecvislib.engagement import Engagement
+```
+
+#### Constructor
+
+```python
+# From a manifest file: config paths are relative to its folder
+engagement = Engagement("templates/engagements/log4shell_response/engagement.toml")
+
+# From manifest data: base_dir is required
+engagement = Engagement(data, base_dir="configs/")
+```
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `manifest` | `str \| Path \| dict` | Path to the manifest, or its data |
+| `base_dir` | `str \| Path` | Folder config paths are relative to (default: the manifest's folder; required with data) |
+
+Config paths must be relative and stay inside `base_dir`. A manifest lists at most 25 pictures.
+
+Elements with the same name in two pictures are linked unless the manifest's `[engagement]` section says otherwise: `ignore_labels = ["Internet", ...]` skips those names (any case), `link_labels = false` links by identifiers only. `validate()` reports other values.
+
+#### Attributes
+
+| Attribute | Description |
+|-----------|-------------|
+| `name` | `[engagement] name` (default `"Engagement"`) |
+| `description` | `[engagement] description` |
+| `link_labels` | `[engagement] link_labels` (default `True`): link same-named elements |
+| `ignore_labels` | `[engagement] ignore_labels` (default `[]`): names not to link |
+| `pictures` | The manifest's pictures, as a list of dicts |
+
+#### Methods
+
+##### `validate() -> List[str]`
+
+Problems with the manifest and with each picture's configuration (`[]` when valid). It checks the options each module takes:
+
+| Module | Options |
+|--------|---------|
+| Attack trees, threat models, component diagrams, dependency graphs | none |
+| Kill chain, MAESTRO | `view` |
+| Incident timeline, vuln tree | `mode` |
+| Attack graphs | `group_by`, `collapse`, `max_nodes` |
+| Privilege gradients | `group_by`, `collapse`, `max_nodes`, `keep`, `keep_ids` |
+
+##### `build(details: str = "full") -> Dict[str, Any]`
+
+Renders every picture with its interactive model. Returns `{"name", "description", "pictures": [{"id", "module", "title", "svg", "model"}], "links": [...]}`. `details="minimal"` keeps only labels, kinds, severity and structure. Raises `ValueError` if the manifest has problems.
+
+##### `build_html(details: str = "full") -> str`
+
+One offline interactive page: a tab per picture, with "Also in" links between them.
+
+```python
+engagement = Engagement("engagement.toml")
+problems = engagement.validate()
+if not problems:
+    with open("engagement.html", "w", encoding="utf-8") as f:
+        f.write(engagement.build_html())
+```
+
+### ReportOptions
+
+Turns the interactive HTML export into a report: the picture's findings tables, a title, a logo, a classification banner (top and bottom) and a footer. Set it on any SVG-engine visualization with `format="html"`.
+
+#### Import
+
+```python
+from usecvislib.svgengine.report import ReportOptions
+```
+
+#### Fields
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `title` | `str` | `None` | Report title (default: the picture's title) |
+| `logo` | `str` | `None` | Image file (PNG, JPEG, GIF, SVG or WebP; at most 512 KB) or a base64 `data:image/...` URI |
+| `classification` | `str` | `None` | Banner text at the top and bottom, e.g. `"CONFIDENTIAL"` |
+| `footer` | `str` | `None` | Footer text |
+| `redact` | `List[str]` | `[]` | Field and list labels to leave out (any case); `"description"` removes descriptions |
+| `findings` | `bool` | `True` | `False` leaves the findings tables out |
+
+Redaction removes the named fields from the details, the findings and the embedded model. It does not change the drawn picture.
+
+```python
+from usecvislib import AttackGraphs
+from usecvislib.svgengine.report import ReportOptions
+
+ag = AttackGraphs("network.tml", "review", format="html", render_engine="svg")
+ag.report_options = ReportOptions(
+    title="Perimeter review",
+    classification="CONFIDENTIAL",
+    footer="Q4 assessment",
+    logo="logo.png",
+    redact=["IP", "Owner"],
+)
+ag.build()  # writes review.html
+```
+
+`report_options` applies to `format="html"` with `render_engine="svg"`; other formats ignore it.
+
 ---
 
 ## Constants and Enums
@@ -3927,4 +4260,4 @@ generate_security_report("threat_model.toml", "./reports")
 
 ---
 
-**USecVisLib** v0.6.1 - Universal Security Visualization Library
+**USecVisLib** v0.7.0 - Universal Security Visualization Library

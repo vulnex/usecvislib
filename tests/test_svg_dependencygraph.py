@@ -75,12 +75,7 @@ def _edges(root):
 
 
 def _classes_with_prefix(root, prefix):
-    return {
-        cls
-        for g in root.iter(f"{SVG_NS}g")
-        for cls in g.get("class", "").split()
-        if cls.startswith(prefix)
-    }
+    return {cls for g in root.iter(f"{SVG_NS}g") for cls in g.get("class", "").split() if cls.startswith(prefix)}
 
 
 # A crafted graph exercising every semantic the template does not: an explicit
@@ -170,9 +165,7 @@ class TestSemantics:
         edge_kinds = {c.removeprefix("usv-edge--") for c in _classes_with_prefix(root, "usv-edge--")}
         assert "circular" in edge_kinds and "dependency" in edge_kinds
         # both directions of the a<->b cycle are flagged
-        circular = [
-            g for g in _edges(root) if "usv-edge--circular" in g.get("class", "").split()
-        ]
+        circular = [g for g in _edges(root) if "usv-edge--circular" in g.get("class", "").split()]
         assert len(circular) == 2
         text = _render(_write(tmp_path, _CRAFTED, "c2.json"), tmp_path, name="c2")
         assert "circular" in text  # the ⚠ circular edge label is painted
@@ -302,3 +295,8 @@ class TestCouplingPreset:
         coolest = min((m for m in dg._modules if m in degree), key=degree.get)
         assert dg._coupling_color(hottest) != dg._coupling_color(coolest)
         assert dg._coupling_color(hottest) == "#c01e1e"
+
+
+def test_stats_groups_in_configuration_order():
+    """Not a set's order, which changed from run to run."""
+    assert DependencyGraph(FIXTURE, "unused").get_stats()["groups"] == ["api", "core", "utils", "features", "external"]

@@ -13,6 +13,7 @@ import base64
 import json
 import logging
 import os
+import re
 import shutil
 import time
 import uuid
@@ -20,7 +21,7 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Query, Request, UploadFile
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 
 from usecvislib import BinVis, CustomDiagrams, ThreatModeling
 from usecvislib import __version__ as lib_version
@@ -31,7 +32,7 @@ from usecvislib.threatmodeling import PyTMWrapper
 from usecvislib.utils import ConfigError, FileError, ReadConfigFile, USecVisLibError, detect_format
 from usecvislib.utils import convert_format as utils_convert_format
 
-from ..auth import issue_job_token
+from ..auth import issue_job_token, request_api_key
 from ..config import (
     ENABLE_TRACEBACK_LOGGING,
     FORMAT_EXTENSIONS,
@@ -39,6 +40,7 @@ from ..config import (
     RATE_LIMIT_ANALYZE,
     RATE_LIMIT_DEFAULT,
     RATE_LIMIT_VISUALIZE,
+    REQUEST_TIMEOUT_BATCH,
     REQUEST_TIMEOUT_VISUALIZE,
     TEMP_DIR,
     TEMPLATE_EXTENSIONS,
@@ -55,6 +57,7 @@ from ..helpers import (
     get_template_format,
     handle_errors,
     in_worker,
+    resolve_images_to_temp,
     run_sync_with_timeout,
     sanitize_filename_for_log,
     save_upload_file,
@@ -76,13 +79,17 @@ from ..schemas import (
     ConvertResponse,
     CustomDiagramStyle,
     DependencyGraphStyle,
+    DetailLevel,
     DiffResponse,
     DiffSummary,
     ExportFormat,
     ExportResponse,
     HealthResponse,
+    InteractiveDriftResponse,
+    InteractiveEngagementResponse,
     KillChainStyle,
     MaestroStyle,
+    MatrixStyle,
     OutputFormat,
     PrivilegeGradientStyle,
     RenderEngine,
@@ -214,6 +221,7 @@ async def get_available_styles(request: Request):
         "timeline": [s.value for s in TimelineStyle],
         "vuln_tree": [s.value for s in VulnTreeStyle],
         "maestro": [s.value for s in MaestroStyle],
+        "matrix": [s.value for s in MatrixStyle],
     }
 
 
@@ -483,7 +491,7 @@ async def batch_visualize(
 
     Supported modes: every config-file module (attack_tree, attack_graph,
     threat_model, privilege_gradient, component_diagram, dependency_graph,
-    kill_chain, incident_timeline, vuln_tree, maestro), custom_diagram, and
+    kill_chain, incident_timeline, vuln_tree, maestro, matrix), custom_diagram, and
     binary (any file type, one `visualization_type` chart per file).
     """
     if len(files) > 20:
@@ -797,6 +805,7 @@ _EXPORT_SECTIONS = {
     VisualizationMode.KILL_CHAIN: ["killchain", "techniques", "incidents"],
     VisualizationMode.INCIDENT_TIMELINE: ["incident", "events", "phases"],
     VisualizationMode.VULN_TREE: ["vulntree", "dependencies"],
+    VisualizationMode.MATRIX: ["matrix", "states", "rows"],
     VisualizationMode.MAESTRO: [
         "meta",
         "architecture",
@@ -1321,3 +1330,147 @@ async def start_demo_job(request: Request, background_tasks: BackgroundTasks):
     logger.info(f"Started demo job: {job_id}")
     token = issue_job_token(job_id)
     return {"job_id": job_id, "progress_url": f"/progress/{job_id}?token={token}", "progress_token": token}
+
+
+@router.post(
+    "/interactive/drift",
+    response_model=InteractiveDriftResponse,
+    response_model_exclude_none=True,
+    tags=["Comparison"],
+    summary="Drift picture and its interactive model",
+)
+@limiter.limit(RATE_LIMIT_VISUALIZE)
+async def interactive_drift_view(
+    request: Request,
+    old_file: UploadFile = File(..., description="Earlier version"),
+    new_file: UploadFile = File(..., description="Later version"),
+    mode: Optional[VisualizationMode] = Query(
+        default=None, description="Visualization mode (auto-detected): attack_graph or privilege_gradient"
+    ),
+    style: Optional[str] = Query(default=None, max_length=64, description="SVG engine style preset (sv_*)"),
+    show_unchanged: bool = Query(default=True, description="False: only changed elements and their neighbours"),
+    ignore_paths: Optional[str] = Query(default=None, max_length=1000, description="Comma-separated path prefixes"),
+    group_by: Optional[str] = Query(default=None, max_length=64, description="Group hosts (as /visualize)"),
+    collapse: Optional[str] = Query(default=None, max_length=1000, description="none, all, auto, or group ids"),
+    max_nodes: Optional[int] = Query(default=None, ge=1, le=10000, description="Node target for collapse=auto"),
+    keep: Optional[str] = Query(default=None, max_length=32, description="Privilege gradient: inversions"),
+    keep_ids: Optional[str] = Query(default=None, max_length=4000, description="Privilege gradient: component ids"),
+    details: DetailLevel = Query(default=DetailLevel.FULL, description="full, or minimal"),
+):
+    """
+    Draw what changed between two versions of an attack graph or privilege
+    gradient with the SVG engine and return the picture with its interactive
+    model: every element's change (facet ``change``), the changes in
+    ``views.drift`` (and new / fixed / changed inversions), the change summary.
+    """
+    from usecvislib.diffrender import SUPPORTED_TYPES, interactive_drift
+
+    temps = TempFiles()
+    with handle_errors(temps, (USecVisLibError, ValueError), internal_detail="Drift rendering failed"):
+        validate_config_file_extension(old_file.filename)
+        validate_config_file_extension(new_file.filename)
+        old_path = temps.add(save_upload_file(old_file))
+        new_path = temps.add(save_upload_file(new_file))
+        if mode is None:
+            mode = _detect_config_mode(ReadConfigFile(old_path))
+        if mode is None or mode.value not in SUPPORTED_TYPES:
+            name = mode.value if mode else "unknown"
+            raise HTTPException(
+                status_code=400,
+                detail=f"Drift rendering supports {', '.join(SUPPORTED_TYPES)}; got {name}",
+            )
+        styleid = style or ""
+        if styleid.startswith(("ag_", "pg_")):
+            styleid = ""  # a Graphviz preset: the SVG engine's default
+        return await run_sync_with_timeout(
+            lambda: interactive_drift(
+                old_path,
+                new_path,
+                visualization_type=mode.value,
+                style=styleid,
+                details=details.value,
+                ignore_paths=[p.strip() for p in ignore_paths.split(",") if p.strip()] if ignore_paths else None,
+                show_unchanged=show_unchanged,
+                group_by=group_by,
+                collapse=collapse_option(collapse),
+                max_nodes=max_nodes,
+                keep=keep,
+                keep_ids=[k.strip() for k in keep_ids.split(",") if k.strip()] if keep_ids else None,
+            ),
+            REQUEST_TIMEOUT_VISUALIZE,
+            "drift interactive view",
+            on_abandon=temps.cleanup,
+        )
+
+
+# A config file's name as an engagement manifest names it (no folders)
+_ENGAGEMENT_FILE_NAME = re.compile(r"^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$")
+
+
+@router.post(
+    "/interactive/engagement",
+    response_model=InteractiveEngagementResponse,
+    response_model_exclude_none=True,
+    tags=["Interactive"],
+    summary="An engagement's pictures, their interactive models and what they share",
+)
+@limiter.limit(RATE_LIMIT_VISUALIZE)
+async def interactive_engagement(
+    request: Request,
+    manifest: UploadFile = File(..., description="Engagement manifest (TOML, JSON or YAML)"),
+    files: list[UploadFile] = File(..., description="The pictures' config files, named as the manifest names them"),
+    details: DetailLevel = Query(default=DetailLevel.FULL, description="full, or minimal"),
+    format: str = Query(
+        default="json",
+        pattern="^(json|html)$",
+        description="json (pictures, models, links), or html: one offline interactive page with a tab per picture",
+    ),
+):
+    """
+    Build every picture an engagement manifest lists (SVG engine) with its
+    interactive model, and the links between them: CVE, CWE, MITRE ATT&CK and
+    ATLAS identifiers and labels that two or more pictures share.
+
+    The manifest names each config by its file name (``config = "network.tml"``);
+    upload those files in ``files``. See the engagement section of the
+    interactive visualizations guide.
+    """
+    from usecvislib.engagement import MAX_PICTURES, Engagement
+
+    temps = TempFiles()
+    with handle_errors(temps, (USecVisLibError, ValueError), internal_detail="Engagement rendering failed"):
+        if len(files) > MAX_PICTURES:
+            raise HTTPException(status_code=400, detail=f"At most {MAX_PICTURES} config files")
+        validate_config_file_extension(manifest.filename)
+        data = ReadConfigFile(temps.add(save_upload_file(manifest)))
+        # The configs, under their own names, in a folder of this request's
+        folder = temps.add_dir(os.path.join(TEMP_DIR, f"engagement_{uuid.uuid4().hex}"))
+        os.makedirs(folder)
+        for upload in files:
+            name = os.path.basename(upload.filename or "")
+            if not _ENGAGEMENT_FILE_NAME.match(name):
+                raise HTTPException(
+                    status_code=400, detail=f"Invalid config file name '{sanitize_filename_for_log(name)}'"
+                )
+            validate_config_file_extension(name)
+            target = os.path.join(folder, name)
+            if os.path.exists(target):
+                raise HTTPException(status_code=400, detail=f"Config file '{name}' uploaded twice")
+            # Image ids resolved as for a single picture (POST /images/upload, this key's namespace)
+            uploaded = temps.add(save_upload_file(upload))
+            shutil.move(resolve_images_to_temp(uploaded, temps, request_api_key(request)), target)
+        engagement = Engagement(data, base_dir=folder)
+        if format == "html":
+            page = await run_sync_with_timeout(
+                lambda: engagement.build_html(details=details.value),
+                REQUEST_TIMEOUT_BATCH,
+                "engagement",
+                on_abandon=temps.cleanup,
+            )
+            return HTMLResponse(page, headers={"Content-Disposition": 'attachment; filename="engagement.html"'})
+        return await run_sync_with_timeout(
+            lambda: engagement.build(details=details.value),
+            REQUEST_TIMEOUT_BATCH,
+            "engagement",
+            on_abandon=temps.cleanup,
+        )

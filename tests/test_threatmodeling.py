@@ -17,19 +17,20 @@ import os
 import shutil
 import sys
 import tempfile
+
 import pytest
 
 # Add src to path for testing
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from usecvislib.threatmodeling import ThreatModeling
 
 # Check if graphviz is installed
-GRAPHVIZ_INSTALLED = shutil.which('dot') is not None
+GRAPHVIZ_INSTALLED = shutil.which("dot") is not None
 
 
 # Sample valid threat model TOML content
-VALID_THREAT_MODEL = '''
+VALID_THREAT_MODEL = """
 [model]
 name = "Test Threat Model"
 description = "A test model"
@@ -69,9 +70,9 @@ label = "SQL Query"
 [boundaries.internal]
 label = "Internal Network"
 elements = ["api", "database"]
-'''
+"""
 
-MINIMAL_THREAT_MODEL = '''
+MINIMAL_THREAT_MODEL = """
 [model]
 name = "Minimal Model"
 
@@ -84,7 +85,7 @@ name = "Minimal Model"
 [dataflows]
 
 [boundaries]
-'''
+"""
 
 
 class TestThreatModelingInit:
@@ -114,7 +115,7 @@ class TestThreatModelingLoad:
 
     def test_load_valid_file(self):
         """Test loading a valid threat model file."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_THREAT_MODEL)
             f.flush()
             try:
@@ -136,7 +137,7 @@ class TestThreatModelingRender:
 
     def test_render_valid_model(self):
         """Test rendering a valid threat model."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_THREAT_MODEL)
             f.flush()
             try:
@@ -149,7 +150,7 @@ class TestThreatModelingRender:
 
     def test_render_minimal_model(self):
         """Test rendering a minimal threat model."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(MINIMAL_THREAT_MODEL)
             f.flush()
             try:
@@ -167,7 +168,7 @@ class TestThreatModelingDraw:
     @pytest.mark.skipif(not GRAPHVIZ_INSTALLED, reason="Graphviz not installed")
     def test_full_build(self):
         """Test complete build process."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_THREAT_MODEL)
             f.flush()
             try:
@@ -185,7 +186,7 @@ class TestThreatModelingStats:
 
     def test_get_model_stats(self):
         """Test getting model statistics."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_THREAT_MODEL)
             f.flush()
             try:
@@ -206,7 +207,7 @@ class TestThreatModelingSTRIDE:
 
     def test_analyze_stride(self):
         """Test STRIDE threat analysis."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_THREAT_MODEL)
             f.flush()
             try:
@@ -228,7 +229,7 @@ class TestThreatModelingSTRIDE:
 
     def test_generate_stride_report(self):
         """Test STRIDE report generation."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_THREAT_MODEL)
             f.flush()
             try:
@@ -244,7 +245,7 @@ class TestThreatModelingSTRIDE:
 
     def test_generate_stride_report_to_file(self):
         """Test STRIDE report file generation."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_THREAT_MODEL)
             f.flush()
             try:
@@ -254,7 +255,7 @@ class TestThreatModelingSTRIDE:
                     tm.load()
                     tm.generate_stride_report(report_file)
                     assert os.path.exists(report_file)
-                    with open(report_file, 'r') as rf:
+                    with open(report_file) as rf:
                         content = rf.read()
                         assert "STRIDE" in content
             finally:
@@ -262,7 +263,7 @@ class TestThreatModelingSTRIDE:
 
     def test_stride_boundary_crossing(self):
         """Test detection of flows crossing trust boundaries."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_THREAT_MODEL)
             f.flush()
             try:
@@ -282,7 +283,7 @@ class TestThreatModelingBoundaries:
 
     def test_elements_in_boundaries(self):
         """Test that elements are properly grouped in boundaries."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_THREAT_MODEL)
             f.flush()
             try:
@@ -297,7 +298,7 @@ class TestThreatModelingBoundaries:
 
 
 # Test data with comprehensive properties for PyTM testing
-PYTM_THREAT_MODEL = '''
+PYTM_THREAT_MODEL = """
 [model]
 name = "PyTM Test Model"
 description = "Test model with full PyTM properties"
@@ -388,7 +389,7 @@ trustLevel = 30
 label = "Internal Network"
 elements = ["api_service", "main_db", "cache"]
 trustLevel = 70
-'''
+"""
 
 
 class TestPyTMWrapper:
@@ -398,7 +399,7 @@ class TestPyTMWrapper:
         """Test PyTMWrapper initialization."""
         from usecvislib.threatmodeling import PyTMWrapper
 
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(VALID_THREAT_MODEL)
             f.flush()
             try:
@@ -441,7 +442,7 @@ class TestPyTMReportGeneration:
         """Test Markdown report generation structure."""
         from usecvislib.threatmodeling import PyTMWrapper
 
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(PYTM_THREAT_MODEL)
             f.flush()
             try:
@@ -472,7 +473,7 @@ class TestPyTMReportGeneration:
         """Test Markdown report contains model data."""
         from usecvislib.threatmodeling import PyTMWrapper
 
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(PYTM_THREAT_MODEL)
             f.flush()
             try:
@@ -496,7 +497,7 @@ class TestPyTMReportGeneration:
         """Test HTML report generation structure."""
         from usecvislib.threatmodeling import PyTMWrapper
 
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(PYTM_THREAT_MODEL)
             f.flush()
             try:
@@ -522,7 +523,7 @@ class TestPyTMReportGeneration:
         """Test HTML report includes styling."""
         from usecvislib.threatmodeling import PyTMWrapper
 
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(PYTM_THREAT_MODEL)
             f.flush()
             try:
@@ -577,7 +578,7 @@ class TestPyTMPropertyMapping:
         """Test that process properties are correctly mapped."""
         from usecvislib.threatmodeling import PyTMWrapper
 
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(PYTM_THREAT_MODEL)
             f.flush()
             try:
@@ -595,7 +596,7 @@ class TestPyTMPropertyMapping:
 
                     # Check web_server properties
                     web_server = wrapper.elements["web_server"]
-                    assert hasattr(web_server, 'name')
+                    assert hasattr(web_server, "name")
             finally:
                 os.unlink(f.name)
 
@@ -603,7 +604,7 @@ class TestPyTMPropertyMapping:
         """Test that datastore properties are correctly mapped."""
         from usecvislib.threatmodeling import PyTMWrapper
 
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(PYTM_THREAT_MODEL)
             f.flush()
             try:
@@ -625,7 +626,7 @@ class TestPyTMPropertyMapping:
         """Test that external entity properties are correctly mapped."""
         from usecvislib.threatmodeling import PyTMWrapper
 
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(PYTM_THREAT_MODEL)
             f.flush()
             try:
@@ -647,7 +648,7 @@ class TestPyTMPropertyMapping:
         """Test that elements are correctly assigned to boundaries."""
         from usecvislib.threatmodeling import PyTMWrapper
 
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.tml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tml", delete=False) as f:
             f.write(PYTM_THREAT_MODEL)
             f.flush()
             try:
@@ -661,7 +662,7 @@ class TestPyTMPropertyMapping:
 
                     # Check that elements have boundaries assigned
                     web_server = wrapper.elements.get("web_server")
-                    if web_server and hasattr(web_server, 'inBoundary'):
+                    if web_server and hasattr(web_server, "inBoundary"):
                         # Web server should be in DMZ
                         assert web_server.inBoundary is not None
             finally:

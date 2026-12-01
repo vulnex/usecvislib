@@ -19,11 +19,11 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
-from usecvislib import utils  # noqa: E402
-from usecvislib.binvis import BinVis  # noqa: E402
-from usecvislib.maestro import MaestroThreatModel  # noqa: E402
-from usecvislib.timeline import IncidentTimeline  # noqa: E402
-from usecvislib.trend import TrendChart  # noqa: E402
+from usecvislib import utils
+from usecvislib.binvis import BinVis
+from usecvislib.maestro import MaestroThreatModel
+from usecvislib.timeline import IncidentTimeline
+from usecvislib.trend import TrendChart
 
 TEMPLATES = Path(__file__).parent.parent / "templates"
 

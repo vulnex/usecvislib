@@ -6,7 +6,7 @@ pyyaml>=6.0
 numpy>=1.24.0
 # Pinned exactly: the SVG-engine golden test (tests/test_svgengine.py::TestGolden)
 # is byte-exact and matplotlib font metrics shift layout coordinates between
-# versions. 3.10.8 supports Python 3.10-3.13 (matplotlib 3.11 requires >=3.11),
+# versions. 3.10.9 supports Python 3.10-3.13 (matplotlib 3.11 requires >=3.11),
 # keeping the whole CI matrix on one metric-stable version.
 matplotlib==3.10.9
 scipy>=1.10.0

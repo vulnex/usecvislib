@@ -65,7 +65,14 @@ MODULES: tuple[ModuleInfo, ...] = (
     ModuleInfo(10, "Incident Timeline", "incident_timeline", "usecvislib.timeline:IncidentTimeline"),
     ModuleInfo(11, "Vulnerability Dependency Tree", "vuln_tree", "usecvislib.vulntree:VulnDependencyTree"),
     ModuleInfo(12, "MAESTRO Agentic Threat Model", "maestro", "usecvislib.maestro:MaestroThreatModel"),
+    ModuleInfo(13, "Matrix / Scorecard", "matrix", "usecvislib.matrix:MatrixChart"),
 )
+
+# SVG-engine views with no CLI mode: reached from the library and the API only
+# ("class name": "package.module:ClassName")
+LIBRARY_VIEWS: dict[str, str] = {
+    "SectionMap": "usecvislib.sectionmap:SectionMap",
+}
 
 _BY_MODE = {m.mode: m for m in MODULES}
 _BY_KEY = {m.key: m for m in MODULES if m.key}

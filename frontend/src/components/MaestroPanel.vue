@@ -123,15 +123,19 @@
           <h3>Generated Visualization</h3>
           <button class="btn btn-small" @click="downloadImage">Download</button>
         </div>
-        <div v-if="format === 'pdf'" class="pdf-notice">
+        <!-- SVG engine: interactive preview, whatever the download format -->
+        <InteractiveSvg v-if="svgText" :svg-text="svgText" :model="svgModel" :export-html="svgExport" />
+        <div v-else-if="format === 'pdf'" class="pdf-notice">
           <div class="pdf-icon">&#x1F4C4;</div>
           <p>PDF generated successfully</p>
           <p class="pdf-hint">Click "Download" to save the PDF file</p>
         </div>
         <!-- SVG-engine SVG is inlined (sanitized) for hover/click interactivity;
              Graphviz/Matplotlib output and rasters stay in an <img>. -->
-        <InteractiveSvg v-else-if="svgText" :svg-text="svgText" />
         <ZoomableImage v-else :src="imageUrl" alt="MAESTRO Threat Model" />
+        <p v-if="renderEngine !== 'svg' && imageUrl && format !== 'pdf'" class="interactive-hint">
+          Tip: choose Engine <strong>SVG (modern)</strong> for an interactive view (details on click, search, filters, export).
+        </p>
       </div>
 
       <!-- Stats -->
@@ -332,7 +336,8 @@
 </template>
 
 <script setup>
-import { ref, inject, watch, computed } from 'vue'
+import { ref, watch, computed } from 'vue'
+import { useVisualization } from '../composables/useVisualization.js'
 import ConfigEditor from './ConfigEditor.vue'
 import ZoomableImage from './ZoomableImage.vue'
 import InteractiveSvg from './InteractiveSvg.vue'
@@ -343,34 +348,36 @@ import {
   validateMaestroFromContent,
   listMaestroThreatsFromContent,
   getMaestroCatalog,
-  createImageUrl,
-  getTimestamp,
-  downloadBlob,
-  downloadTextFile
 } from '../services/api.js'
 
 defineProps({
   formats: { type: Array, default: () => ['png'] }
 })
 
-// Reset on global clean trigger
-const cleanTrigger = inject('cleanTrigger')
-watch(cleanTrigger, () => {
-  resetPanel()
-})
+const view = ref('graph') // the SVG engine (the default) draws the agent graph view
 
-// State
-const editorContent = ref(null)
-const fileName = ref('')
-const fileFormat = ref('toml')
-const format = ref('png')
-const style = ref('ma_default')
-const view = ref('layered')
-const renderEngine = ref('graphviz')
-const loading = ref(false)
-const error = ref(null)
-const imageUrl = ref(null)
-const svgText = ref(null)
+const {
+  editorContent, fileName, fileFormat, format, style, renderEngine, loading, error, imageUrl,
+  imageBlob, svgText, svgModel, svgExport, stats, validation, isDragging, fileInput, configEditor,
+  isConfigValid, canGenerate, handleFileSelect, handleDrop, changeFile, handleValidationChange,
+  handleFormatDetected, clearResults, resetPanel, run, generateVisualization, downloadImage,
+  saveTemplate
+} = useVisualization({
+  route: 'maestro',
+  fetchPicture: (p) => visualizeMaestroFromContent(p.content, p.format, p.style, p.fileFormat, view.value, p.renderEngine),
+  downloadName: 'maestro_threat_model',
+  templateName: 'maestro.toml',
+  onClear: () => {
+    threatList.value = null
+  },
+  onReset: () => {
+    view.value = 'graph'
+    catalogOpen.value = false
+    threatLayerFilter.value = ''
+    threatSeverityFilter.value = ''
+    threatStatusFilter.value = ''
+  }
+})
 
 // SVG-engine (sv_*) presets replace the ma_* list when that engine is chosen;
 // the two are not interchangeable, and SVG only renders the graph view.
@@ -399,13 +406,6 @@ watch(renderEngine, (eng) => {
   }
   clearResults()
 })
-const imageBlob = ref(null)
-const stats = ref(null)
-const validation = ref(null)
-const isDragging = ref(false)
-const fileInput = ref(null)
-const configEditor = ref(null)
-const isConfigValid = ref(false)
 const catalogOpen = ref(false)
 const catalog = ref(null)
 const activeCatalogLayer = ref(null)
@@ -413,11 +413,6 @@ const threatList = ref(null)
 const threatLayerFilter = ref('')
 const threatSeverityFilter = ref('')
 const threatStatusFilter = ref('')
-
-// Computed
-const canGenerate = computed(() => {
-  return editorContent.value && editorContent.value.trim() && isConfigValid.value
-})
 
 const maxLayerCount = computed(() => {
   if (!stats.value || !stats.value.threats_by_layer) return 1
@@ -430,105 +425,8 @@ const filteredCatalogThreats = computed(() => {
   return catalog.value.threats.filter(t => t.layer === activeCatalogLayer.value)
 })
 
-// Methods
-async function handleFileSelect(event) {
-  const files = event.target.files
-  if (files.length > 0) await loadFileContent(files[0])
-}
-
-async function handleDrop(event) {
-  isDragging.value = false
-  const files = event.dataTransfer.files
-  if (files.length > 0) await loadFileContent(files[0])
-}
-
-async function loadFileContent(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      editorContent.value = e.target.result
-      fileName.value = file.name
-      clearResults()
-      resolve()
-    }
-    reader.onerror = () => {
-      error.value = 'Failed to read file'
-      reject(new Error('Failed to read file'))
-    }
-    reader.readAsText(file)
-  })
-}
-
-function changeFile() {
-  editorContent.value = null
-  fileName.value = ''
-  fileFormat.value = 'toml'
-  isConfigValid.value = false
-  clearResults()
-  if (fileInput.value) fileInput.value.value = ''
-}
-
-function handleValidationChange({ errors }) {
-  isConfigValid.value = !errors.some(e => e.severity === 'error')
-}
-
-function handleFormatDetected(fmt) {
-  fileFormat.value = fmt
-}
-
-function clearResults() {
-  error.value = null
-  imageUrl.value = null
-  imageBlob.value = null
-  svgText.value = null
-  stats.value = null
-  validation.value = null
-  threatList.value = null
-}
-
-function resetPanel() {
-  editorContent.value = null
-  fileName.value = ''
-  fileFormat.value = 'toml'
-  format.value = 'png'
-  style.value = 'ma_default'
-  view.value = 'layered'
-  renderEngine.value = 'graphviz'
-  isConfigValid.value = false
-  catalogOpen.value = false
-  threatLayerFilter.value = ''
-  threatSeverityFilter.value = ''
-  threatStatusFilter.value = ''
-  clearResults()
-}
-
-async function generateVisualization() {
-  if (!editorContent.value) return
-  loading.value = true
-  error.value = null
-  stats.value = null
-  validation.value = null
-
-  try {
-    const blob = await visualizeMaestroFromContent(
-      editorContent.value, format.value, style.value, fileFormat.value, view.value, renderEngine.value
-    )
-    imageBlob.value = blob
-    imageUrl.value = createImageUrl(blob)
-    // Inline SVG-engine SVG output for interactivity; other output via <img>.
-    svgText.value = renderEngine.value === 'svg' && format.value === 'svg' ? await blob.text() : null
-  } catch (err) {
-    error.value = err.response?.data?.detail || err.message || 'Failed to generate visualization'
-  } finally {
-    loading.value = false
-  }
-}
-
 async function loadThreatList() {
-  if (!editorContent.value) return
-  loading.value = true
-  error.value = null
-  try {
+  await run(async () => {
     const filters = {
       layer: threatLayerFilter.value || undefined,
       severity: threatSeverityFilter.value || undefined,
@@ -537,11 +435,7 @@ async function loadThreatList() {
     threatList.value = await listMaestroThreatsFromContent(
       editorContent.value, filters, fileFormat.value
     )
-  } catch (err) {
-    error.value = err.response?.data?.detail || err.message || 'Failed to load threat list'
-  } finally {
-    loading.value = false
-  }
+  }, 'Failed to load threat list')
 }
 
 async function reloadThreatList() {
@@ -560,33 +454,17 @@ function clearThreatFilters() {
 }
 
 async function analyzeModel() {
-  if (!editorContent.value) return
-  loading.value = true
-  error.value = null
-  validation.value = null
-
-  try {
+  await run(async () => {
+    validation.value = null
     stats.value = await analyzeMaestroFromContent(editorContent.value, fileFormat.value)
-  } catch (err) {
-    error.value = err.response?.data?.detail || err.message || 'Failed to analyze model'
-  } finally {
-    loading.value = false
-  }
+  }, 'Failed to analyze model')
 }
 
 async function validateModel() {
-  if (!editorContent.value) return
-  loading.value = true
-  error.value = null
-  stats.value = null
-
-  try {
+  await run(async () => {
+    stats.value = null
     validation.value = await validateMaestroFromContent(editorContent.value, fileFormat.value)
-  } catch (err) {
-    error.value = err.response?.data?.detail || err.message || 'Failed to validate model'
-  } finally {
-    loading.value = false
-  }
+  }, 'Failed to validate model')
 }
 
 async function toggleCatalog() {
@@ -599,21 +477,6 @@ async function toggleCatalog() {
       catalogOpen.value = false
     }
   }
-}
-
-function downloadImage() {
-  if (imageBlob.value) {
-    downloadBlob(imageBlob.value, `maestro_threat_model_${getTimestamp()}.${format.value}`)
-  }
-}
-
-function saveTemplate() {
-  if (!editorContent.value) return
-  const name = fileName.value || 'maestro.toml'
-  const lastDot = name.lastIndexOf('.')
-  const baseName = lastDot > 0 ? name.substring(0, lastDot) : name
-  const extension = lastDot > 0 ? name.substring(lastDot) : '.toml'
-  downloadTextFile(editorContent.value, `${baseName}_${getTimestamp()}${extension}`)
 }
 </script>
 

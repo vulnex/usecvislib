@@ -47,13 +47,15 @@ MODELS = REPO / "src" / "usecvislib" / "models"
 
 GV_FORMATS = ("dot", "pdf", "png", "svg")
 SVG_FORMATS = ("pdf", "png", "svg")
+# SVG-engine renders also get the interactive page (format html)
+SVG_ENGINE_FORMATS = (*SVG_FORMATS, "html")
 
 AT, TM, BV, AG = "01 Attack Trees", "02 Threat Modeling", "03 Binary Visualization", "04 Attack Graphs"
 CD, CL, MM, PG = "05 Custom Diagrams", "06 Cloud Diagrams", "07 Mermaid", "08 Privilege Gradient"
 CO, DG, KC, TL = "09 Component Diagram", "10 Dependency Graph", "11 Kill Chain", "12 Incident Timeline"
 VT, MA, SH = "13 Vulnerability Tree", "14 MAESTRO", "15 Shine Pack"
-DR, TR = "16 Drift", "17 Trend Chart"
-CATEGORIES = (AT, TM, BV, AG, CD, CL, MM, PG, CO, DG, KC, TL, VT, MA, SH, DR, TR)
+DR, TR, MX = "16 Drift", "17 Trend Chart", "18 Matrix"
+CATEGORIES = (AT, TM, BV, AG, CD, CL, MM, PG, CO, DG, KC, TL, VT, MA, SH, DR, TR, MX)
 STYLES_DIR = "_styles (all presets)"
 
 # category, CLI mode, template glob, SVG engine?, views (-v), style module, style template
@@ -128,7 +130,8 @@ def build_jobs(out: Path) -> list[tuple]:
                 jobs += [cli(d / f"{pre}graphviz", tpl, mode, f, *vflag) for f in GV_FORMATS]
                 if svg:
                     jobs += [
-                        cli(d / f"{pre}svg-engine", tpl, mode, f, "--render-engine", "svg", *vflag) for f in SVG_FORMATS
+                        cli(d / f"{pre}svg-engine", tpl, mode, f, "--render-engine", "svg", *vflag)
+                        for f in SVG_ENGINE_FORMATS
                     ]
         view = f"__{views[0]}" if views else ""
         vflag = ("-v", views[0]) if views else ()
@@ -160,6 +163,7 @@ def build_jobs(out: Path) -> list[tuple]:
         for view in TIMELINE_VIEWS:
             for f in SVG_FORMATS:
                 jobs.append(cli(d / f"{view}__matplotlib", tpl, 10, f, "-v", view))
+            for f in SVG_ENGINE_FORMATS:
                 jobs.append(cli(d / f"{view}__svg-engine", tpl, 10, f, "-v", view, "--render-engine", "svg"))
     for style in presets("timeline"):
         engine = ("--render-engine", "svg") if style.startswith("sv_") else ()
@@ -176,12 +180,25 @@ def build_jobs(out: Path) -> list[tuple]:
                 )
             )
 
+    # Matrix / scorecard (mode 13): the SVG engine only, so no Graphviz formats
+    for tpl in templates("matrices/*"):
+        d = out / MX / template_dir(tpl)
+        jobs += [cli(d / "svg-engine", tpl, 13, f) for f in SVG_ENGINE_FORMATS]
+    for style in presets("matrix"):
+        for f in ("png", "svg"):
+            jobs.append(
+                cli(out / MX / STYLES_DIR / style, TEMPLATES / "matrices/hardening_scorecard.toml", 13, f, "-s", style)
+            )
+
     # MAESTRO: layered (Graphviz), graph (Graphviz + SVG engine), heatmap (Matplotlib)
     for tpl in templates("maestro/*"):
         d = out / MA / template_dir(tpl)
         jobs += [cli(d / "layered__graphviz", tpl, 12, f, "-v", "layered") for f in GV_FORMATS]
         jobs += [cli(d / "graph__graphviz", tpl, 12, f, "-v", "graph") for f in GV_FORMATS]
-        jobs += [cli(d / "graph__svg-engine", tpl, 12, f, "-v", "graph", "--render-engine", "svg") for f in SVG_FORMATS]
+        jobs += [
+            cli(d / "graph__svg-engine", tpl, 12, f, "-v", "graph", "--render-engine", "svg")
+            for f in SVG_ENGINE_FORMATS
+        ]
         jobs += [cli(d / "heatmap__matplotlib", tpl, 12, f, "-v", "heatmap") for f in SVG_FORMATS]
     for style in presets("maestro"):
         sv = style.startswith("sv_")
@@ -348,17 +365,18 @@ def write_index(out: Path, version: str, canonicals: dict[Path, Path]) -> int:
             title = group.relative_to(out / cat).as_posix()
             parts.append(f"<h3>{html.escape('' if title == '.' else title)}</h3><div class='grid'>")
             stems: dict[str, list[Path]] = {}
-            for f in sorted(group.iterdir()):
-                if f.is_file():
-                    stems.setdefault(f.stem, []).append(f)
+            # Deduplicated files still belong to their folder's cards (href() links the kept copy)
+            removed_here = [p for p in canonicals if p.parent == group]
+            for f in sorted([*(f for f in group.iterdir() if f.is_file()), *removed_here]):
+                stems.setdefault(f.stem, []).append(f)
             for stem, files in stems.items():
                 by_ext = {f.suffix[1:]: f for f in files}
                 preview = by_ext.get("png") or by_ext.get("svg")
                 if not preview:
                     continue
                 links = "".join(
-                    f"<a href='{href(by_ext[e])}' target='_blank'>{e}</a>"
-                    for e in ("png", "svg", "pdf", "dot")
+                    f"<a href='{href(by_ext[e])}' target='_blank'>{'interactive' if e == 'html' else e}</a>"
+                    for e in ("png", "svg", "pdf", "dot", "html")
                     if e in by_ext
                 )
                 parts.append(
@@ -466,7 +484,7 @@ def deduplicate_outputs(out: Path) -> tuple[dict[Path, Path], int]:
     for p in sorted(out.rglob("*")):
         if not p.is_file() or p.name in KEEP or any(part.startswith(".") for part in p.parts):
             continue
-        if p.suffix not in (".png", ".svg", ".pdf", ".dot"):
+        if p.suffix not in (".png", ".svg", ".pdf", ".dot", ".html"):
             continue
         h = file_hash(p)
         hash_to_files[h].append(p)

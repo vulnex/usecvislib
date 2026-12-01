@@ -237,7 +237,7 @@ class ComponentDiagram(VisualizationBase):
 
                     # Build HTML-like label with name + tech
                     if comp_tech:
-                        label = f"<<B>{utils.escape_dot_label(comp_name)}</B><BR/><FONT POINT-SIZE='9'><I>{utils.escape_dot_label(comp_tech)}</I></FONT>>"
+                        label = f"<<B>{utils.escape_html_label(comp_name)}</B><BR/><FONT POINT-SIZE='9'><I>{utils.escape_html_label(comp_tech)}</I></FONT>>"
                     else:
                         label = comp_name
 
@@ -285,6 +285,30 @@ class ComponentDiagram(VisualizationBase):
             self.logger.error(f"Failed to render graph to {outputfile}: {e}")
             raise ComponentDiagramError(f"Failed to render graph: {e}") from e
 
+    def _model_extras(self) -> list[tuple[Any, dict, frozenset]]:
+        known = frozenset({"type", "tech", "technology", "layer"})
+        return [(i, e, known) for i, e in self._components.items() if isinstance(e, dict)]
+
+    def _node_ids(self) -> list[tuple[Any, str]]:
+        return [(comp_id, "component") for comp_id in self._components]
+
+    def _enrich_model(self, model: Any) -> None:
+        for comp_id, comp in self._components.items():
+            node = model.node(comp_id)
+            if node is None:
+                continue
+            node.set_description(comp.get("description"))
+            node.add_field("Name", comp.get("name"))
+            node.add_field("Type", comp.get("type", "service"))
+            node.add_field("Technology", comp.get("tech") or comp.get("technology"))
+            node.add_field("Layer", comp.get("_layer"))
+            model.assign(node, comp.get("_layer"))
+        for conn in self._connections:
+            for edge in model.edges_between(conn.get("from"), conn.get("to")):
+                edge.label = edge.label or conn.get("label") or None
+                edge.add_field("Style", conn.get("style", "sync"))
+                edge.add_field("Protocol", conn.get("protocol"))
+
     def _validate_impl(self) -> list[str]:
         errors: list[str] = []
 
@@ -293,6 +317,12 @@ class ComponentDiagram(VisualizationBase):
 
         if not self._components:
             errors.append("No components defined in any layer")
+
+        # Both engines draw components by their id: one without is left out of the picture
+        for layer in self._layers:
+            for n, comp in enumerate(layer.get("components", [])):
+                if isinstance(comp, dict) and not comp.get("id"):
+                    errors.append(f"Component {n} of layer '{layer.get('name', 'Unknown')}' has no id: it is not drawn")
 
         # Check connection references
         all_comp_ids = set(self._components.keys())

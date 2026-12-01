@@ -29,19 +29,22 @@ A comprehensive Python library, REST API and web application for creating securi
 | **Component Diagrams** | Software component architecture diagrams | Layered architecture, connection types (sync/async/event), 9 style presets |
 | **Dependency Graphs** | Module/package dependency visualization | SLOC-based sizing, circular dependency detection, coupling heat map, 9 style presets |
 | **MAESTRO Agentic Threat Models** | Threat modeling for agentic AI systems ([guide](docs/MAESTRO_GUIDE.md)) | 7-layer MAESTRO framework, catalog of 55 threats, 6 cross-layer chains and 93 mitigations, layered / heatmap / agent-graph views, STRIDE / AttackGraph / PrivilegeGradient exports, 10 style presets |
-| **Kill Chain / MITRE ATT&CK** | Attack progression through a standardized framework | Cyber Kill Chain / ATT&CK / MITRE ATLAS / custom axes, detection-gap coverage heat, incident paths, Graphviz + SVG engines, 8 style presets |
-| **Incident Timeline** | Chronology of a security incident for IR | Swimlane / gantt / vertical / compact modes, severity markers, response-phase bands, MTTD/MTTC/MTTR metrics, ATT&CK tagging, 11 style presets |
+| **Kill Chain / MITRE ATT&CK** | Attack progression through a standardized framework | Cyber Kill Chain / ATT&CK / MITRE ATLAS / custom axes, detection-gap coverage heat, incident paths, your own legend wording (e.g. observed techniques), Graphviz + SVG engines, 8 style presets |
+| **Incident Timeline** | Chronology of a security incident for IR | Swimlane / gantt / vertical / compact modes, clock / relative / ordinal time axes for runs of milliseconds to minutes, severity markers, response-phase bands, MTTD/MTTC/MTTR metrics, ATT&CK tagging, 11 style presets |
 | **Vulnerability Dependency Tree** | Software supply-chain / SCA analysis | Dependency tree with CVE annotations, severity heat, exploited-edge highlighting, tree / vulnerable-only / critical-path modes, impact propagation + remediation, 10 style presets |
+| **Matrix / Scorecard** | Rows by columns, each cell in a named state | Hardening scorecards, control coverage, ATT&CK mitigations by asset; your own states and colors, rotated headers, label / letter cells, tooltips and your own `data-*`, SVG engine, 5 style presets |
+| **Section Map** | A binary's sections with their entropy (library, API) | Sections and segments, offset, size, flags, entropy bars by band, small-sample and too-small marks, verdict line, SVG engine, 5 style presets |
 | **Binary Analysis** | Binary file pattern visualization | Entropy, byte distribution, wind rose, heatmap, byte-pair digraph, 12 style presets |
 | **Trend Chart** | Metrics over time (library) | Small multiples on a shared time axis, line / area / step / bar and stacked panels, per-series statistics, 6 style presets |
 
 ### Platform Features
 
-- **Two rendering engines** - Graphviz, or the built-in SVG engine (`--render-engine svg`) for attack trees, attack graphs, threat-model DFDs, privilege gradients, component and dependency diagrams, kill chains, timelines, vulnerability trees and the MAESTRO agent graph: crisp output, legends, and `data-*` attributes on every element for interactive use
+- **Two rendering engines** - Graphviz, or the built-in SVG engine (`--render-engine svg`) for attack trees, attack graphs, threat-model DFDs, privilege gradients, component and dependency diagrams, kill chains, timelines, vulnerability trees, the MAESTRO agent graph, and (SVG engine only) matrices and section maps: crisp output, legends, and `data-*` attributes on every element for interactive use
+- **Interactive visualizations** - SVG-engine pictures are explorable in the web UI and as a single offline HTML file (`-f html`): details on click, search, filters, neighbours, overlays (STRIDE, coverage, critical nodes, attack paths...), attack-tree folding, keyboard navigation, reachability with hop counts, what-if scenarios (patch a vulnerability, block a connection, remove an influence, mitigate a threat), drift pictures, engagements linking several pictures, and reports with findings, branding and redaction. Each picture also has a JSON interactive model (`interactive_model()`, `POST /interactive/<module>`). See the [Interactive Guide](docs/INTERACTIVE_GUIDE.md)
 - **Drift and comparison** - `render_diff()` draws what changed between two versions of an attack graph or privilege gradient (added / removed / modified, new and fixed inversions); `compare_files()` and `compare_series()` diff any module
 - **Batch processing** - Render many files at once, from the library, CLI, API or web UI
-- **MCP server** - [usecvislib-mcp](https://github.com/vulnex/usecvislib-mcp) exposes the library to AI assistants (65 tools, see [MCP tools](docs/MCP_TOOLS.md))
-- **REST API** - FastAPI-based API (100 routes) with OpenAPI documentation
+- **MCP server** - [usecvislib-mcp](https://github.com/vulnex/usecvislib-mcp) exposes the library to AI assistants (66 tools, see [MCP tools](docs/MCP_TOOLS.md))
+- **REST API** - FastAPI-based API (112 routes) with OpenAPI documentation
 - **Web Frontend** - Vue.js 3 application with dark theme UI ([UI Guide](docs/UI_GUIDE.md))
 - **Multi-Format Support** - TOML, JSON, and YAML configuration files
 - **Format Conversion** - Convert between configuration formats (including Mermaid export)
@@ -108,7 +111,7 @@ The images live in a separate repository, [vulnex/usecvislib-gallery](https://gi
 The web interface provides an intuitive way to create visualizations:
 
 ### Navigation
-- **Primary Tabs**: Attack Trees, Attack Graphs, Threat Modeling (with MAESTRO), Kill Chain, Timeline, Vuln Tree, Custom Diagrams, Mermaid, Cloud, Architecture (Component Diagrams & Dependency Graphs), Privilege Gradient, Binary Analysis
+- **Primary Tabs**: Attack Trees, Attack Graphs, Threat Modeling (with MAESTRO), Kill Chain, Timeline, Vuln Tree, Matrix, Custom Diagrams, Mermaid, Cloud, Architecture (Component Diagrams & Dependency Graphs), Privilege Gradient, Binary Analysis
 - **Tools Menu**: CVSS Calculator, Format Converter, Batch Processing, Data Export, File Compare
 - **Header Actions**: Documentation, Settings, Clean/Reset
 
@@ -206,9 +209,8 @@ pip install pytm
 ### Web Application
 
 ```bash
-# Start the API server
-cd api
-uvicorn main:app --reload --port 8000
+# Start the API server (from the repository root)
+uvicorn api.main:app --reload --port 8000
 
 # In another terminal, start the frontend
 cd frontend
@@ -259,6 +261,13 @@ usecvis -m 3 -i week2.tml --diff week1.tml -o drift -f png --changes-only
 
 # Group a large attack graph by zone and collapse it
 usecvis -m 3 -i scan.toml -o graph -f png --group-by zone --collapse auto
+
+# Interactive HTML page, as a report with branding and redaction
+usecvis -m 3 -i network.toml -o review -f html --render-engine svg --html-report \
+        --report-title "Perimeter review" --classification CONFIDENTIAL --redact "IP,Owner"
+
+# An engagement: several linked pictures in one offline page
+usecvis -i templates/engagements/log4shell_response/engagement.toml -o log4shell --engagement
 
 # Format Conversion (including Mermaid export)
 usecvis -i attack.toml -o output --convert json
@@ -600,6 +609,9 @@ Presets prefixed `sv_` belong to the built-in SVG engine (`--render-engine svg`)
 ### MAESTRO (10 styles)
 `ma_default`, `ma_dark`, `ma_blueprint`, `ma_severity`, `ma_compact`, `sv_default`, `sv_dark`, `sv_security`, `sv_corporate`, `sv_minimal`
 
+### Matrix / Scorecard and Section Map (5 styles each, SVG engine)
+`sv_default`, `sv_dark`, `sv_print`, `sv_corporate`, `sv_minimal`
+
 ### Binary Visualization (12 styles)
 `bv_default`, `bv_dark`, `bv_security`, `bv_ocean`, `bv_forest`, `bv_sunset`, `bv_cyber`, `bv_minimal`, `bv_corporate`, `bv_fire`, `bv_purple`, `bv_rainbow`
 
@@ -615,7 +627,7 @@ The FastAPI-based REST API provides programmatic access to all features.
 
 ### Endpoints
 
-100 routes in all; the main ones by module (each `visualize` route takes an uploaded file plus `format`, `style` and, where supported, `render_engine`):
+120 routes in all; the main ones by module (each `visualize` route takes an uploaded file plus `format`, `style` and, where supported, `render_engine`; on the SVG-engine views, `format=html` also takes `details` and the report options `report`, `report_title`, `classification`, `report_footer`, `redact`, `findings` and a `logo` upload):
 
 | Category | Endpoints |
 |----------|-----------|
@@ -625,14 +637,17 @@ The FastAPI-based REST API provides programmatic access to all features.
 | **Threat Models** | `POST /visualize/threat-model`, `/analyze/threat-model`, `/analyze/stride`, `/report/threat-model`; `GET /threats/library`, `/threats/element-types` |
 | **MAESTRO** | `POST /visualize/maestro`, `/analyze/maestro`, `/analyze/maestro/threats`, `/validate/maestro`, `/maestro/export/{target}`; `GET /maestro/catalog`, `/maestro/catalog/{layer}` |
 | **Kill Chain** | `POST /visualize/kill-chain`, `/analyze/kill-chain`, `/validate/kill-chain` |
-| **Incident Timeline** | `POST /visualize/timeline`, `/analyze/timeline`, `/validate/timeline` |
+| **Incident Timeline** | `POST /visualize/timeline` (`mode`, `axis`, `time_format`), `/analyze/timeline`, `/validate/timeline` |
 | **Vulnerability Tree** | `POST /visualize/vuln-tree`, `/analyze/vuln-tree`, `/validate/vuln-tree` |
 | **Privilege Gradient** | `POST /visualize/privilege-gradient`, `/analyze/privilege-gradient`, `/analyze/inversions`, `/validate/privilege-gradient` |
 | **Architecture** | `POST /visualize/component-diagram`, `/analyze/component-diagram`, `/validate/component-diagram`, `/visualize/dependency-graph`, `/analyze/dependency-graph`, `/validate/dependency-graph` |
 | **Binary** | `POST /visualize/binary`, `/analyze/binary` |
+| **Matrix** | `POST /visualize/matrix`, `/analyze/matrix`, `/validate/matrix`, `/interactive/matrix` (SVG engine) |
+| **Section Map** | `POST /visualize/section-map`, `/analyze/section-map`, `/validate/section-map`, `/interactive/section-map` (a binary's sections with the entropy you measured; SVG engine) |
 | **Custom Diagrams** | `POST /custom-diagrams/visualize`, `/custom-diagrams/validate`, `/custom-diagrams/stats`, `/custom-diagrams/import`, `/custom-diagrams/from-template`; `GET /custom-diagrams/shapes`, `/custom-diagrams/templates`, `/custom-diagrams/layouts`, `/custom-diagrams/styles` |
 | **Mermaid** | `POST /visualize/mermaid`, `/analyze/mermaid`; `GET /mermaid/templates`, `/mermaid/template/{category}/{name}`, `/mermaid/themes`, `/mermaid/types` |
 | **Cloud** | `POST /visualize/cloud`, `/analyze/cloud`, `/cloud/generate-code`; `GET /cloud/templates`, `/cloud/template/{category}/{name}`, `/cloud/icons`, `/cloud/providers` |
+| **Interactive** | `POST /interactive/attack-tree`, `/interactive/threat-model`, `/interactive/attack-graph`, `/interactive/privilege-gradient`, `/interactive/component-diagram`, `/interactive/dependency-graph`, `/interactive/kill-chain`, `/interactive/timeline`, `/interactive/vuln-tree`, `/interactive/maestro` (picture and interactive model), `/interactive/drift` (drift picture and model), `/interactive/engagement` (manifest and its config files; `format=json` or `html`) |
 | **Drift and comparison** | `POST /diff/compare`, `/diff/render` (drift picture; summary in `X-Diff-Summary`, inversions in `X-Diff-Inversions`) |
 | **Batch, export, convert** | `POST /batch/visualize`, `/export/data`, `/export/sections`, `/convert` |
 | **Images and icons** | `POST /images/upload`; `GET /images`, `/images/{image_id}`, `/icons`, `/icons/categories` |
@@ -641,8 +656,8 @@ The FastAPI-based REST API provides programmatic access to all features.
 ### API Documentation
 
 Interactive API documentation is available at:
-- Swagger UI: `http://localhost:8000/docs`
-- ReDoc: `http://localhost:8000/redoc`
+- Swagger UI: `http://localhost:8003/docs` with Docker Compose, `http://localhost:8000/docs` when the API runs locally with uvicorn
+- ReDoc: `http://localhost:8003/redoc` with Docker Compose, `http://localhost:8000/redoc` locally
 
 ## Project Structure
 
@@ -699,13 +714,16 @@ usecvislib/
 │   ├── kill-chains/          # Kill chain and ATLAS templates
 │   ├── timelines/            # Incident timeline templates
 │   ├── vuln-trees/           # Vulnerability dependency tree templates
+│   ├── matrices/             # Matrix / scorecard templates
+│   ├── section-maps/         # Section map templates (library and API)
 │   ├── maestro/              # MAESTRO agentic threat model templates
 │   ├── drift/                # Two versions each, for drift pictures
+│   ├── engagements/          # Engagement manifests linking several pictures
 │   └── trends/               # Trend chart data
 ├── scripts/
 │   └── build_gallery.py      # Regenerates the render gallery (vulnex/usecvislib-gallery)
-├── docs/                     # Guides: CLI, Python API, templates, UI, MAESTRO, MCP tools
-├── tests/                    # Test suite (3,200+ tests, byte-exact SVG goldens)
+├── docs/                     # Guides: CLI, Python API, templates, UI, interactive views, MAESTRO, MCP tools
+├── tests/                    # Test suite (3,700+ tests, byte-exact SVG goldens)
 ├── docker-compose.yml        # Docker Compose config
 ├── Dockerfile                # Docker image
 ├── requirements.txt          # Python dependencies
@@ -787,7 +805,7 @@ USECVISLIB_AUTH_ENABLED=false python -m uvicorn api.main:app
 ### Making Requests
 
 ```bash
-curl -H "X-API-Key: your-key" http://localhost:8000/health
+curl -H "X-API-Key: your-key" http://localhost:8000/health   # with Docker Compose: localhost:8003
 ```
 
 ### Frontend Configuration
@@ -875,4 +893,4 @@ Projects and articles that use or mention USecVisLib:
 
 ---
 
-**VULNEX** - Universal Security Visualization Library v0.6.1
+**VULNEX** - Universal Security Visualization Library v0.7.0

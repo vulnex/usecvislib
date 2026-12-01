@@ -87,6 +87,7 @@ def _build_scene(viz, theme: dict[str, Any]) -> tuple[Scene, str]:
         node_data = {
             "node-id": utils.sanitize_node_id(dep_id),
             "label": dep.name,
+            "kind": "package",
             "direct": "true" if dep.direct else "false",
         }
         if dep.vulnerabilities:
@@ -310,6 +311,7 @@ def render_svg(viz) -> str:
                     text_color=theme["badges"]["text"],
                     size=badge_size,
                     ring=page["background"],
+                    ref=node.id,
                 ),
             )
 

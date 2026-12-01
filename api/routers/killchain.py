@@ -8,31 +8,33 @@
 #
 
 import logging
-import os
+from typing import Optional
 
-from fastapi import APIRouter, BackgroundTasks, File, Query, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 
 from usecvislib.killchain import KillChain, KillChainError
+from usecvislib.svgengine.report import ReportOptions
 from usecvislib.utils import ConfigError, FileError
 
 from ..config import (
     RATE_LIMIT_ANALYZE,
     RATE_LIMIT_VISUALIZE,
-    REQUEST_TIMEOUT_VISUALIZE,
-    TEMP_DIR,
     limiter,
 )
 from ..helpers import (
     TempFiles,
-    file_response,
     handle_errors,
     in_worker,
-    run_sync_with_timeout,
+    interactive_upload,
+    report_params,
     save_upload_file,
     validate_config_file_extension,
+    visualize_response,
 )
 from ..schemas import (
+    DetailLevel,
+    InteractiveResponse,
     KillChainStats,
     KillChainStyle,
     OutputFormat,
@@ -73,6 +75,11 @@ async def visualize_kill_chain(
         default=RenderEngine.GRAPHVIZ,
         description="Rendering engine: graphviz (default) or svg (modern swimlane, sv_* styles)",
     ),
+    report: Optional[ReportOptions] = Depends(report_params),
+    details: DetailLevel = Query(
+        default=DetailLevel.FULL,
+        description="format=html only: full, or minimal (labels, kinds, severity and structure, for sharing)",
+    ),
 ):
     """Generate a kill chain / MITRE ATT&CK visualization from an uploaded file.
 
@@ -82,21 +89,18 @@ async def visualize_kill_chain(
     """
     temps = TempFiles()
     with handle_errors(temps, _CLIENT_ERRORS):
-        validate_config_file_extension(file.filename)
-        input_path = temps.add(save_upload_file(file))
-        output_base = temps.add_prefix(os.path.join(TEMP_DIR, f"output_{os.urandom(8).hex()}"))
-
-        styleid = style.value
-        if render_engine == RenderEngine.SVG and style == KillChainStyle.DEFAULT:
-            styleid = ""  # let the engine pick sv_default
-
-        kc = KillChain(input_path, output_base, format=format.value, styleid=styleid, render_engine=render_engine.value)
-        await run_sync_with_timeout(
-            kc.build, REQUEST_TIMEOUT_VISUALIZE, "kill chain visualization", on_abandon=temps.cleanup
-        )
-
-        return file_response(
-            f"{output_base}.{format.value}", format, f"kill_chain.{format.value}", temps, background_tasks
+        return await visualize_response(
+            file,
+            temps,
+            background_tasks,
+            KillChain,
+            format=format,
+            style=style,
+            render_engine=render_engine,
+            details=details,
+            report=report,
+            operation="kill chain visualization",
+            filename="kill_chain",
         )
 
 
@@ -146,3 +150,38 @@ def validate_kill_chain(
         kc = KillChain(input_path, "unused")
         errors = kc.validate()
         return {"valid": len(errors) == 0, "errors": errors}
+
+
+@router.post(
+    "/interactive/kill-chain",
+    response_model=InteractiveResponse,
+    response_model_exclude_none=True,
+    summary="Kill chain picture and its interactive model",
+)
+@limiter.limit(RATE_LIMIT_VISUALIZE)
+async def interactive_kill_chain(
+    request: Request,
+    file: UploadFile = File(..., description="Kill chain definition (TOML, JSON or YAML)"),
+    style: KillChainStyle = Query(
+        default=KillChainStyle.DEFAULT, description="SVG engine style preset (sv_*); default sv_default"
+    ),
+    details: DetailLevel = Query(
+        default=DetailLevel.FULL, description="full, or minimal: labels, kinds, severity and structure only"
+    ),
+):
+    """
+    Render the kill chain with the SVG engine and return the picture
+    with its interactive model: every drawn node, edge and group by the ids the
+    SVG carries, with details, filter facets and overlay views. One render, so
+    the model always matches the picture.
+    """
+    temps = TempFiles()
+    with handle_errors(temps, _CLIENT_ERRORS):
+        return await interactive_upload(
+            file,
+            temps,
+            KillChain,
+            style=style,
+            details=details,
+            operation="kill chain interactive view",
+        )

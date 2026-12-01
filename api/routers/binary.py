@@ -33,6 +33,7 @@ from ..helpers import (
     get_content_type,
     handle_errors,
     in_worker,
+    reject_html,
     run_sync_with_timeout,
     save_upload_file,
 )
@@ -146,6 +147,7 @@ async def visualize_binary(
     **title**: optional name for the chart titles. Without it the titles carry
     no file name (the uploaded file's name is not sent back).
     """
+    reject_html(format, "binary visualization")
     temps = TempFiles()
     with handle_errors(temps, _VISUALIZE_CLIENT_ERRORS):
         # Save uploaded binary file (with larger size limit)

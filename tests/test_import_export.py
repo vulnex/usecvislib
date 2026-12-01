@@ -21,17 +21,14 @@ Tests cover:
 """
 
 import pytest
-import tempfile
-from pathlib import Path
 
 from usecvislib import CustomDiagrams
-
 
 # =============================================================================
 # Sample Data
 # =============================================================================
 
-SAMPLE_ATTACK_TREE = '''
+SAMPLE_ATTACK_TREE = """
 [tree]
 name = "Test Attack Tree"
 description = "Test tree for import"
@@ -56,9 +53,9 @@ parent = "attack1"
 [nodes.sub2]
 label = "Phishing"
 parent = "attack2"
-'''
+"""
 
-SAMPLE_ATTACK_GRAPH = '''
+SAMPLE_ATTACK_GRAPH = """
 [graph]
 name = "Test Attack Graph"
 description = "Test graph for import"
@@ -113,9 +110,9 @@ vulnerability = "vuln_rce"
 from = "attacker"
 to = "webserver"
 label = "Internet"
-'''
+"""
 
-SAMPLE_THREAT_MODEL = '''
+SAMPLE_THREAT_MODEL = """
 [model]
 name = "Test Threat Model"
 description = "Test DFD for import"
@@ -172,12 +169,13 @@ elements = ["api", "userdb", "cache"]
 [boundaries.dmz]
 label = "DMZ"
 elements = ["webapp"]
-'''
+"""
 
 
 # =============================================================================
 # Fixtures
 # =============================================================================
+
 
 @pytest.fixture
 def attack_tree_file(tmp_path):
@@ -206,6 +204,7 @@ def threat_model_file(tmp_path):
 # =============================================================================
 # Attack Tree Import Tests
 # =============================================================================
+
 
 class TestFromAttackTree:
     """Tests for importing from AttackTrees."""
@@ -270,6 +269,7 @@ class TestFromAttackTree:
 # =============================================================================
 # Attack Graph Import Tests
 # =============================================================================
+
 
 class TestFromAttackGraph:
     """Tests for importing from AttackGraphs."""
@@ -363,6 +363,7 @@ class TestFromAttackGraph:
 # =============================================================================
 # Threat Model Import Tests
 # =============================================================================
+
 
 class TestFromThreatModel:
     """Tests for importing from ThreatModels."""
@@ -469,13 +470,14 @@ class TestFromThreatModel:
 # Export Schema Template Tests
 # =============================================================================
 
+
 class TestExportSchemaTemplate:
     """Tests for exporting schema templates."""
 
     def test_export_from_loaded_config(self, tmp_path):
         """Test exporting schema from loaded configuration."""
         config = tmp_path / "diagram.toml"
-        config.write_text('''
+        config.write_text("""
 [diagram]
 title = "Test Diagram"
 
@@ -495,7 +497,7 @@ color = "#333333"
 id = "s1"
 type = "server"
 name = "Server 1"
-''')
+""")
 
         cd = CustomDiagrams()
         cd.load(config)
@@ -509,7 +511,7 @@ name = "Server 1"
     def test_export_creates_example_nodes(self, tmp_path):
         """Test that export creates example nodes for each type."""
         config = tmp_path / "diagram.toml"
-        config.write_text('''
+        config.write_text("""
 [diagram]
 title = "Test Diagram"
 
@@ -525,7 +527,7 @@ required_fields = ["name"]
 id = "n1"
 type = "typeA"
 name = "Node 1"
-''')
+""")
 
         cd = CustomDiagrams()
         cd.load(config)
@@ -570,6 +572,7 @@ name = "Node 1"
 # Integration Tests
 # =============================================================================
 
+
 class TestImportExportIntegration:
     """Integration tests for import/export workflow."""
 
@@ -594,9 +597,7 @@ class TestImportExportIntegration:
         report = cd2.validate(raise_on_error=False)
         assert report["valid"] is True
 
-    def test_all_imports_produce_valid_diagrams(
-        self, attack_tree_file, attack_graph_file, threat_model_file
-    ):
+    def test_all_imports_produce_valid_diagrams(self, attack_tree_file, attack_graph_file, threat_model_file):
         """Test all import methods produce valid, renderable diagrams."""
         sources = [
             ("attack_tree", CustomDiagrams.from_attack_tree, attack_tree_file),

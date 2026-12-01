@@ -304,6 +304,7 @@ label = "Query"</pre>
 
 <script setup>
 import { ref, computed, onMounted, watch, inject } from 'vue'
+import { useObjectUrl } from '../composables/useObjectUrl.js'
 import ZoomableImage from './ZoomableImage.vue'
 import {
   visualizeCloudFromContent,
@@ -334,7 +335,7 @@ const detectedProvider = ref('')
 const isDragging = ref(false)
 const loading = ref(false)
 const error = ref('')
-const resultImage = ref(null)
+const resultImage = useObjectUrl()
 const validationResult = ref(null)
 const pythonCode = ref('')
 

@@ -76,7 +76,7 @@ def test_cloud_mode_runs(tmp_path):
 @pytest.mark.parametrize(
     "args,needle",
     [
-        (["-m", "13"], "Must be 0-12"),
+        (["-m", "14"], "Must be 0-13"),
         (["-m", "10", "-v", "bogus"], "Invalid -v value"),
         (["-m", "2", "-f", "dot"], "Graphviz-only"),
         (["-S", "x.tml"], "--stylefile is not supported"),

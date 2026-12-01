@@ -37,6 +37,15 @@ Input schema (TOML/JSON/YAML)::
     framework = "kill_chain" | "attack" | "atlas" | "custom"
     phases = ["Recon", ...]        # custom framework only
 
+    [killchain.legend]             # optional wording for the coverage legend,
+    full = "Detected + Mitigated"  # e.g. when "detected" means "a run observed it"
+    partial = "Partial coverage"
+    none = "No coverage"
+    detected = "detected"          # chip key and the Detected/Mitigated fields
+    mitigated = "mitigated"
+    chip_detected = "D"            # chip letters
+    chip_mitigated = "M"
+
     [techniques."T1566"]
     name = "Phishing"
     phase = "Delivery"             # kill-chain phase, ATT&CK or ATLAS tactic
@@ -65,6 +74,18 @@ try:  # Graphviz is optional at import time (SVG engine works without it)
     from graphviz import Digraph
 except ImportError:  # pragma: no cover
     Digraph = None  # type: ignore[assignment,misc]
+
+
+# Coverage legend wording; [killchain.legend] overrides any of these keys
+DEFAULT_LEGEND: dict[str, str] = {
+    "full": "Detected + Mitigated",
+    "partial": "Partial coverage",
+    "none": "No coverage",
+    "detected": "detected",
+    "mitigated": "mitigated",
+    "chip_detected": "D",
+    "chip_mitigated": "M",
+}
 
 
 class KillChainError(utils.RenderError):
@@ -183,6 +204,11 @@ _PLACEHOLDER_LABEL = (
 )
 
 
+def _capitalize(text: str) -> str:
+    """First letter upper-cased, the rest kept ("observed" -> "Observed")."""
+    return text[:1].upper() + text[1:]
+
+
 def _html_escape(text: str) -> str:
     """Escape text for use inside a Graphviz HTML-like label."""
     return str(text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
@@ -257,6 +283,7 @@ class KillChain(VisualizationBase):
         self.techniques: dict[str, Technique] = {}
         self.incidents: list[IncidentMapping] = []
         self.phase_order: list[str] = list(KILL_CHAIN_ORDER)
+        self.legend: dict[str, str] = dict(DEFAULT_LEGEND)
         self.warnings: list[str] = []
 
     # --------------------------------------------------------- framework order
@@ -278,6 +305,25 @@ class KillChain(VisualizationBase):
             return [str(p) for p in phases]
         self.framework = "kill_chain"
         return list(KILL_CHAIN_ORDER)
+
+    def _resolve_legend(self, data: dict[str, Any]) -> dict[str, str]:
+        """Default legend wording with the [killchain.legend] overrides applied."""
+        legend = dict(DEFAULT_LEGEND)
+        kc = data.get("killchain", {}) if isinstance(data.get("killchain"), dict) else {}
+        raw = kc.get("legend")
+        if raw is None:
+            return legend
+        if not isinstance(raw, dict):
+            self.warnings.append("killchain.legend must be a table of labels; ignored")
+            return legend
+        for key, value in raw.items():
+            if key not in DEFAULT_LEGEND:
+                self.warnings.append(f"killchain.legend: unknown key '{key}' ignored")
+            elif not isinstance(value, str) or not value.strip():
+                self.warnings.append(f"killchain.legend.{key} must be a non-empty string; default kept")
+            else:
+                legend[key] = value.strip()
+        return legend
 
     def _canonical_phase(self, raw: str) -> Optional[str]:
         """Map a technique's declared phase onto the framework axis."""
@@ -344,6 +390,7 @@ class KillChain(VisualizationBase):
         self.techniques.clear()
         self.incidents.clear()
         self.warnings.clear()
+        self.legend = self._resolve_legend(data)
 
         raw_techniques = data.get("techniques", {})
         if not isinstance(raw_techniques, dict):
@@ -596,11 +643,12 @@ class KillChain(VisualizationBase):
         """
         state = self._coverage_state(tech)
         if state == "covered":
-            coverage = "Detected + Mitigated"
+            coverage = self.legend["full"]
         elif state == "partial":
-            coverage = "Detected" if tech.detected else "Mitigated"
+            coverage = _capitalize(self.legend["detected" if tech.detected else "mitigated"])
         else:
-            coverage = "No coverage"
+            coverage = self.legend["none"]
+        coverage = _html_escape(coverage)
         name = _html_escape(tech.name)
         rows = ""
         if tech.id and tech.id != tech.name:
@@ -641,6 +689,64 @@ class KillChain(VisualizationBase):
             raise KillChainError("Graph not rendered; call render() first")
         utils.ortho_edge_xlabels(self.dot)
         utils.render_graph(self.dot, outputfile)
+
+    def _model_extras(self) -> list[tuple[Any, dict, frozenset]]:
+        known = frozenset(
+            {"phase", "severity", "detected", "mitigated", "detection", "mitigation", "inferred", "confidence",
+             "source", "source_count"}
+        )  # fmt: skip
+        return [(i, e, known) for i, e in utils.section_items(self.inputdata.get("techniques", {}))]
+
+    def _node_ids(self) -> list[tuple[Any, str]]:
+        return [(tech_id, "technique") for tech_id in self.techniques]
+
+    def _enrich_model(self, model: Any) -> None:
+        coverage: dict[str, list[str]] = {"detected": [], "mitigated": [], "gap": []}
+        states = []
+        for tech_id, tech in self.techniques.items():
+            node = model.node(tech_id)
+            if node is None:
+                continue
+            node.set_description(tech.description)
+            node.add_field("Technique", tech.id)
+            node.add_field("Phase", tech.phase)
+            node.add_field("Severity", tech.severity)
+            node.add_field(_capitalize(self.legend["detected"]), tech.detected)
+            node.add_field("Detection", tech.detection)
+            node.add_field(_capitalize(self.legend["mitigated"]), tech.mitigated)
+            node.add_field("Mitigation", tech.mitigation)
+            if tech.inferred:
+                node.add_field("Inferred", True)
+                node.add_field("Confidence", tech.confidence)
+            node.add_list("Incidents", [i.name or i.incident_id for i in self.incidents if tech_id in i.techniques])
+            model.assign(node, tech.phase)
+            state = self._coverage_state(tech)
+            states.append(state)
+            model.set_facet(node, "coverage", state)
+            if tech.detected:
+                coverage["detected"].append(node.id)
+            if tech.mitigated:
+                coverage["mitigated"].append(node.id)
+            if state == "gap":
+                coverage["gap"].append(node.id)
+        model.add_facet("coverage", [s for s in ("covered", "partial", "gap") if s in states])  # display order
+        model.views["coverage"] = coverage
+        if self.legend != DEFAULT_LEGEND:
+            # The legend's wording for the coverage values (filters, details, report)
+            model.views["facet_labels"] = {
+                "coverage": {
+                    "covered": self.legend["full"],
+                    "partial": self.legend["partial"],
+                    "gap": self.legend["none"],
+                }
+            }
+        # Incident connectors: one per consecutive technique pair of each incident
+        for incident in self.incidents:
+            for src, dst in pairwise(t for t in incident.techniques if t in self.techniques):
+                for edge in model.edges_between(src, dst):
+                    edge.add_field("Incident", incident.name or incident.incident_id)
+                    edge.add_field("Threat actor", incident.threat_actor)
+                    edge.add_field("Campaign", incident.campaign)
 
     def _validate_impl(self) -> list[str]:
         errors = list(self.warnings)
