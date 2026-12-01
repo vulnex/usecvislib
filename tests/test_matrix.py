@@ -204,7 +204,7 @@ class TestEngine:
 class TestLayout:
     def test_twelve_columns_with_long_headers_fit(self, tmp_path):
         root = ET.fromstring(_render(FIXTURE, tmp_path))
-        min_x, min_y, width, height = (float(v) for v in root.get("viewBox").split())
+        min_x, min_y, width, _height = (float(v) for v in root.get("viewBox").split())
         family = themes.resolve(None)["font"]["family"]
         heads = [g for g in root.iter(f"{SVG_NS}g") if "usv-colhead" in g.get("class", "")]
         assert len(heads) == 12
