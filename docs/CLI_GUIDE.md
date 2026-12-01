@@ -1240,6 +1240,8 @@ usecvis -m 9 -i templates/kill-chains/apt_intrusion.tml -o killchain -s kc_cover
 
 # Incident timeline (mode 10): -v swimlane (default), gantt, vertical or compact
 usecvis -m 10 -i templates/timelines/ransomware_incident.tml -o timeline -v gantt
+# A program run of milliseconds to minutes: put `axis = "relative"` under [incident]
+# in the file for offset ticks (+0 ms, +200 ms, ...); see IncidentTimeline in PYTHON_API.md
 
 # Vulnerability dependency tree (mode 11): -v tree (default), vulnerable_only or critical_path
 usecvis -m 11 -i templates/vuln-trees/java_log4shell.tml -o vulns -v critical_path

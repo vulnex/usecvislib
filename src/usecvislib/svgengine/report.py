@@ -276,11 +276,10 @@ def _kill_chain(model: dict) -> list[dict]:
         if t in model["nodes"]
     ]
     rows.sort(key=lambda r: _SEVERITY_ORDER.get(r[1][3], 9))
-    return (
-        [_section("Coverage gaps (neither detected nor mitigated)", ["Technique", "Name", "Phase", "Severity"], rows)]
-        if rows
-        else []
-    )
+    # A kill chain with its own legend wording (e.g. "not observed") titles the section with it
+    gap_label = (((model.get("views") or {}).get("facet_labels") or {}).get("coverage") or {}).get("gap")
+    title = gap_label[:1].upper() + gap_label[1:] if gap_label else "Coverage gaps (neither detected nor mitigated)"
+    return [_section(title, ["Technique", "Name", "Phase", "Severity"], rows)] if rows else []
 
 
 def _privilege_gradient(model: dict) -> list[dict]:
@@ -359,22 +358,26 @@ def _timeline(model: dict) -> list[dict]:
     rows = [(None, [names[k], _minutes(metrics[k])]) for k in names if isinstance(metrics.get(k), int | float)]
     if rows:
         out.append(_section("Response metrics", ["Metric", "Value"], rows))
+    nodes = sorted(
+        ((node_id, node) for node_id, node in model["nodes"].items() if node.get("kind") == "event"),
+        key=lambda item: _field(item[1], "Time"),
+    )
+    # A short run (relative axis or labels) lists offsets from the first event instead of clock times
+    offsets = any(_field(node, "Offset") for _, node in nodes)
     events = [
         (
             _node(node_id),
             [
-                _field(node, "Time"),
+                _field(node, "Offset" if offsets else "Time"),
                 str(node.get("label") or node_id),
                 _field(node, "Lane"),
                 str(node.get("severity") or ""),
             ],
         )
-        for node_id, node in model["nodes"].items()
-        if node.get("kind") == "event"
+        for node_id, node in nodes
     ]
-    events.sort(key=lambda r: r[1][0])
     if events:
-        out.append(_section("Events", ["Time", "Event", "Lane", "Severity"], events))
+        out.append(_section("Events", ["Offset" if offsets else "Time", "Event", "Lane", "Severity"], events))
     return out
 
 

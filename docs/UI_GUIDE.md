@@ -296,7 +296,9 @@ Each visualization panel contains:
 3. **Options Row**
    - Output format selector (PNG, SVG, PDF)
    - Style preset selector
-   - Additional module-specific options
+   - Additional module-specific options, e.g. the Incident Timeline's **Mode**, **Time axis** (clock
+     time, or relative offsets from the first event for runs of milliseconds to minutes) and **Time
+     labels** (clock, relative `+0.42 s`, none). "From file" keeps the file's `[incident]` values.
 
 4. **Action Buttons**
    - Visualize - Generate the diagram

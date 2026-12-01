@@ -234,13 +234,18 @@ export async function validateKillChain(file) {
 
 /**
  * Generate incident timeline visualization
+ * @param {object} timeOptions - {axis, time_format}: override the file's [incident] values when set
  */
-export async function visualizeTimeline(file, format = 'png', style = 'tl_default', mode = 'swimlane', renderEngine = 'graphviz') {
+export async function visualizeTimeline(file, format = 'png', style = 'tl_default', mode = 'swimlane', renderEngine = 'graphviz', timeOptions = {}) {
   const formData = new FormData()
   formData.append('file', file)
+  const extra = Object.entries(timeOptions)
+    .filter(([, v]) => v)
+    .map(([k, v]) => `&${k}=${encodeURIComponent(v)}`)
+    .join('')
 
   const response = await api.post(
-    `/visualize/timeline?format=${format}&style=${style}&mode=${mode}&render_engine=${renderEngine}`,
+    `/visualize/timeline?format=${format}&style=${style}&mode=${mode}&render_engine=${renderEngine}${extra}`,
     formData,
     {
       responseType: 'blob',
@@ -622,9 +627,9 @@ export async function validateKillChainFromContent(content, configFormat = 'toml
 /**
  * Generate incident timeline from text content
  */
-export async function visualizeTimelineFromContent(content, outputFormat = 'png', style = 'tl_default', configFormat = 'toml', mode = 'swimlane', renderEngine = 'graphviz') {
+export async function visualizeTimelineFromContent(content, outputFormat = 'png', style = 'tl_default', configFormat = 'toml', mode = 'swimlane', renderEngine = 'graphviz', timeOptions = {}) {
   const file = createFileFromContent(content, 'timeline', configFormat)
-  return visualizeTimeline(file, outputFormat, style, mode, renderEngine)
+  return visualizeTimeline(file, outputFormat, style, mode, renderEngine, timeOptions)
 }
 
 /**

@@ -21,6 +21,8 @@ Complete Python API reference for the Universal Security Visualization Library.
    - [ComponentDiagram](#componentdiagram)
    - [DependencyGraph](#dependencygraph)
    - [PrivilegeGradient](#privilegegradient)
+   - [KillChain](#killchain)
+   - [IncidentTimeline](#incidenttimeline)
    - [CVSS Module](#cvss-module)
    - [Settings Module](#settings-module)
    - [Templates](#templates)
@@ -2170,6 +2172,74 @@ The grouping options are described in "Grouping and collapse" under Privilege Gr
 | `find_influence_paths(source, target, max_paths=10)` | Influence paths between two components |
 | `analyze_critical_components(top_n=10)` | Components ranked by centrality |
 | `render_view()` | What both engines draw: zones, components, influences, inversions after grouping (and drift marks) |
+
+---
+
+### KillChain
+
+Techniques placed on a kill chain, MITRE ATT&CK or ATLAS axis (or your own phases), colored by detection and mitigation coverage. Both engines.
+
+```python
+from usecvislib import KillChain, KillChainBuilder
+
+kc = KillChain("apt_intrusion.tml", "killchain", format="svg", render_engine="svg")
+kc.build()
+kc.analyze_coverage_gaps()      # {"undetected": [...], "unmitigated": [...], ...}
+```
+
+**Legend wording.** The legend says "Detected + Mitigated / Partial coverage / No coverage" and the chips "D = detected, M = mitigated". When `detected` means something else, for example that a run of a sample *observed* the technique, rename them in the file:
+
+```toml
+[killchain.legend]
+full = "observed, mitigated"
+partial = "observed"
+none = "not observed"
+detected = "observed"
+mitigated = "mitigated"
+chip_detected = "O"            # chip letters (default D and M)
+```
+
+or with `KillChainBuilder(...).set_legend(detected="observed", none="not observed", chip_detected="O")`. The wording also renames the Graphviz coverage line, the Detected / Mitigated details fields, the coverage filter values and the report's gap section. Colors and layout do not change.
+
+---
+
+### IncidentTimeline
+
+Events of an incident on a time axis, by lane (asset or actor), with response phase bands and MTTD / MTTC / MTTR. Both engines (`render_engine="graphviz"` is Matplotlib).
+
+```python
+from usecvislib import IncidentTimeline
+
+tl = IncidentTimeline("ransomware_incident.tml", "timeline", format="svg", render_engine="svg", mode="swimlane")
+tl.build()
+tl.response_metrics()           # {"time_to_detect": "1h 5m", ...}
+```
+
+#### Constructor Parameters
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `inputfile` | str | required | Path to configuration file (TOML, JSON, or YAML) |
+| `outputfile` | str | required | Output file path (without extension) |
+| `format` | str | `"png"` | `"png"`, `"svg"`, `"pdf"` (and `"html"` with the SVG engine) |
+| `styleid` | str | `None` | Style preset (`tl_*` for Matplotlib, `sv_*` for the SVG engine) |
+| `mode` | str | `"swimlane"` | `"swimlane"`, `"gantt"`, `"vertical"` or `"compact"` |
+| `render_engine` | str | `"graphviz"` | `"graphviz"` (Matplotlib) or `"svg"` |
+| `axis` | str | `None` | `"time"` or `"relative"`; overrides `[incident] axis` |
+| `time_format` | str | `None` | `"clock"`, `"relative"`, `"none"` or a strftime pattern; overrides `[incident] time_format` |
+
+#### Timelines of short runs
+
+A program run lasts milliseconds to minutes, and its events are often less than a second apart. On the clock axis they all read `10:00`. Set a relative axis instead:
+
+```toml
+[incident]
+name = "Sample run"
+axis = "relative"              # ticks on offsets from the first event: +0 ms, +200 ms, +5 s, +2:05
+time_format = "relative"       # tick and vertical-mode labels: clock (default), relative, none, or "%H:%M:%S.%f"
+```
+
+Offsets are in ms for runs under a second, s under two minutes, then m:ss and h:mm:ss. With relative time the details gain an **Offset** field and the HTML report lists events by offset. `TimelineBuilder(...).set_time_display(axis="relative")` sets both keys. The API takes `axis` and `time_format` query parameters on `/visualize/timeline` and `/interactive/timeline`, and the web UI has **Time axis** and **Time labels** selects; both override the file.
 
 ---
 

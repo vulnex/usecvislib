@@ -545,3 +545,30 @@ class TestLegendLabels:
         errors = kc.validate()
         assert any("unknown key 'colour'" in e for e in errors)
         assert any("legend.partial" in e for e in errors)
+
+
+class TestLegendInModel:
+    def test_default_model_has_no_facet_labels(self, tmp_path):
+        kc = _legend_chain(tmp_path)
+        kc.render()
+        kc.draw()
+        assert "facet_labels" not in kc.interactive_model()["views"]
+
+    def test_legend_wording_reaches_model_and_report(self, tmp_path):
+        from usecvislib.svgengine import report
+
+        kc = _legend_chain(tmp_path, legend=OBSERVED_LEGEND)
+        kc.render()
+        kc.draw()
+        model = kc.interactive_model()
+        assert model["views"]["facet_labels"] == {
+            "coverage": {"covered": "observed, mitigated", "partial": "observed", "gap": "not observed"}
+        }
+        titles = [s["title"] for s in report.findings(model)]
+        assert titles == ["Not observed"]
+        default = _legend_chain(tmp_path / "d")
+        default.render()
+        default.draw()
+        assert [s["title"] for s in report.findings(default.interactive_model())] == [
+            "Coverage gaps (neither detected nor mitigated)"
+        ]

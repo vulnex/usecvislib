@@ -395,6 +395,11 @@ class IncidentTimeline(VisualizationBase):
                 )
                 fmt = default_format
         self.time_format = fmt
+        if axis == "relative" and fmt not in ("relative", "none"):
+            self.warnings.append(
+                f"time_format '{fmt}' on a relative axis labels offset ticks with clock times; "
+                'use time_format = "relative" or "none"'
+            )
 
     # ------------------------------------------------------------------ helpers
 
@@ -421,6 +426,11 @@ class IncidentTimeline(VisualizationBase):
         if not self.events:
             return None
         return self.events[-1].end_time - self.events[0].timestamp
+
+    @property
+    def shows_offsets(self) -> bool:
+        """True when the picture reads time as offsets from the first event."""
+        return self.axis == "relative" or self.time_format == "relative"
 
     def offset_seconds(self, t: datetime) -> float:
         """Seconds from the first event to ``t``."""
@@ -922,6 +932,9 @@ class IncidentTimeline(VisualizationBase):
                 continue
             node.set_description(ev.description)
             node.add_field("Time", ev.timestamp.isoformat())
+            if self.shows_offsets:
+                unit = self.offset_unit()
+                node.add_field("Offset", format_offset(self.offset_seconds(ev.timestamp), unit, _OFFSET_DECIMALS[unit]))
             node.add_field("Lane", ev.lane)
             model.set_facet(node, "lane", ev.lane)
             node.add_field("Duration", _humanize(ev.duration) if ev.duration else None)
