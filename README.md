@@ -29,8 +29,8 @@ A comprehensive Python library, REST API and web application for creating securi
 | **Component Diagrams** | Software component architecture diagrams | Layered architecture, connection types (sync/async/event), 9 style presets |
 | **Dependency Graphs** | Module/package dependency visualization | SLOC-based sizing, circular dependency detection, coupling heat map, 9 style presets |
 | **MAESTRO Agentic Threat Models** | Threat modeling for agentic AI systems ([guide](docs/MAESTRO_GUIDE.md)) | 7-layer MAESTRO framework, catalog of 55 threats, 6 cross-layer chains and 93 mitigations, layered / heatmap / agent-graph views, STRIDE / AttackGraph / PrivilegeGradient exports, 10 style presets |
-| **Kill Chain / MITRE ATT&CK** | Attack progression through a standardized framework | Cyber Kill Chain / ATT&CK / MITRE ATLAS / custom axes, detection-gap coverage heat, incident paths, Graphviz + SVG engines, 8 style presets |
-| **Incident Timeline** | Chronology of a security incident for IR | Swimlane / gantt / vertical / compact modes, severity markers, response-phase bands, MTTD/MTTC/MTTR metrics, ATT&CK tagging, 11 style presets |
+| **Kill Chain / MITRE ATT&CK** | Attack progression through a standardized framework | Cyber Kill Chain / ATT&CK / MITRE ATLAS / custom axes, detection-gap coverage heat, incident paths, your own legend wording (e.g. observed techniques), Graphviz + SVG engines, 8 style presets |
+| **Incident Timeline** | Chronology of a security incident for IR | Swimlane / gantt / vertical / compact modes, clock / relative / ordinal time axes for runs of milliseconds to minutes, severity markers, response-phase bands, MTTD/MTTC/MTTR metrics, ATT&CK tagging, 11 style presets |
 | **Vulnerability Dependency Tree** | Software supply-chain / SCA analysis | Dependency tree with CVE annotations, severity heat, exploited-edge highlighting, tree / vulnerable-only / critical-path modes, impact propagation + remediation, 10 style presets |
 | **Matrix / Scorecard** | Rows by columns, each cell in a named state | Hardening scorecards, control coverage, ATT&CK mitigations by asset; your own states and colors, rotated headers, label / letter cells, tooltips and your own `data-*`, SVG engine, 5 style presets |
 | **Section Map** | A binary's sections with their entropy (library, API) | Sections and segments, offset, size, flags, entropy bars by band, small-sample and too-small marks, verdict line, SVG engine, 5 style presets |
@@ -637,7 +637,7 @@ The FastAPI-based REST API provides programmatic access to all features.
 | **Threat Models** | `POST /visualize/threat-model`, `/analyze/threat-model`, `/analyze/stride`, `/report/threat-model`; `GET /threats/library`, `/threats/element-types` |
 | **MAESTRO** | `POST /visualize/maestro`, `/analyze/maestro`, `/analyze/maestro/threats`, `/validate/maestro`, `/maestro/export/{target}`; `GET /maestro/catalog`, `/maestro/catalog/{layer}` |
 | **Kill Chain** | `POST /visualize/kill-chain`, `/analyze/kill-chain`, `/validate/kill-chain` |
-| **Incident Timeline** | `POST /visualize/timeline`, `/analyze/timeline`, `/validate/timeline` |
+| **Incident Timeline** | `POST /visualize/timeline` (`mode`, `axis`, `time_format`), `/analyze/timeline`, `/validate/timeline` |
 | **Vulnerability Tree** | `POST /visualize/vuln-tree`, `/analyze/vuln-tree`, `/validate/vuln-tree` |
 | **Privilege Gradient** | `POST /visualize/privilege-gradient`, `/analyze/privilege-gradient`, `/analyze/inversions`, `/validate/privilege-gradient` |
 | **Architecture** | `POST /visualize/component-diagram`, `/analyze/component-diagram`, `/validate/component-diagram`, `/visualize/dependency-graph`, `/analyze/dependency-graph`, `/validate/dependency-graph` |
