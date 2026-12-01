@@ -156,3 +156,12 @@ class TestTimelineAxisParams:
     def test_bad_axis_is_rejected(self):
         r = client.post("/visualize/timeline?format=svg&axis=sideways", files=[_upload(VALID_TL_TOML)])
         assert r.status_code == 422
+
+
+def test_ordinal_axis_param():
+    r = client.post(
+        "/interactive/timeline?style=sv_default&axis=ordinal",
+        files=[_upload(VALID_TL_TOML)],
+    )
+    assert r.status_code == 200
+    assert "+33:00" in r.json()["svg"]

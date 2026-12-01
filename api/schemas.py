@@ -616,10 +616,11 @@ class TimelineMode(str, Enum):
 
 
 class TimelineAxis(str, Enum):
-    """Incident timeline time axis: clock time, or offsets from the first event."""
+    """Incident timeline time axis: clock time, offsets from the first event, or one slot per event."""
 
     TIME = "time"
     RELATIVE = "relative"
+    ORDINAL = "ordinal"
 
 
 class TimelineTimeFormat(str, Enum):

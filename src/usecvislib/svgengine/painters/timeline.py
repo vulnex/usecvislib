@@ -31,7 +31,8 @@ color-consistent with the Graphviz-engine timelines.
 """
 
 import logging
-from datetime import timedelta
+from bisect import bisect_left, bisect_right
+from datetime import datetime, timedelta
 from itertools import pairwise
 from typing import Any
 
@@ -140,7 +141,13 @@ def _label_box(lines: list[str], family: str, size: float) -> tuple[float, float
 
 
 def _time_scale(viz, axis_length: float):
-    """Return (x_of, t_min, total_seconds, tick_fmt) mapping timestamps to px."""
+    """Return (x_of, t_min, total_seconds, tick_fmt) mapping events and times to px.
+
+    ``x_of(value, end=False)`` takes an event or a time. On the ordinal axis
+    each event has its own slot, in order (ties side by side), and is drawn
+    at the slot's center; a time maps to a slot boundary: before the events
+    at that time (after them when ``end``), or between the events around it.
+    """
     starts = [e.timestamp for e in viz.events] + [p.start for p in viz.phases]
     ends = [e.end_time for e in viz.events] + [p.end for p in viz.phases]
     t_min, t_max = min(starts), max(ends)
@@ -149,10 +156,28 @@ def _time_scale(viz, axis_length: float):
     pad = (t_max - t_min) * 0.02
     t_min, t_max = t_min - pad, t_max + pad
     # A relative axis spans runs of milliseconds; a clock axis at least a second
-    total = max((t_max - t_min).total_seconds(), 0.001 if viz.axis == "relative" else 1.0)
+    total = max((t_max - t_min).total_seconds(), 0.001 if viz.axis != "time" else 1.0)
     tick_fmt = "%H:%M" if total <= 86400 else "%m-%d %H:%M"
 
-    def x_of(t) -> float:
+    if viz.axis == "ordinal":
+        events = viz.events  # sorted by time; a tie keeps the file's order
+        slot_w = axis_length / max(len(events), 1)
+        slot_of = {id(ev): i for i, ev in enumerate(events)}
+        times = [ev.timestamp for ev in events]
+
+        def x_of(value, end: bool = False) -> float:
+            if not isinstance(value, datetime):  # an event
+                return (slot_of[id(value)] + 0.5) * slot_w
+            lo, hi = bisect_left(times, value), bisect_right(times, value)
+            if lo < hi:  # events at that time: a start takes in their slots from the left, an end from the right
+                return (hi if end else lo) * slot_w
+            return lo * slot_w  # between two events: the boundary of their slots
+
+        x_of.slot_width = slot_w  # type: ignore[attr-defined]
+        return x_of, t_min, total, tick_fmt
+
+    def x_of(value, end: bool = False) -> float:
+        t = value if isinstance(value, datetime) else value.timestamp
         return (t - t_min).total_seconds() / total * axis_length
 
     return x_of, t_min, total, tick_fmt
@@ -202,6 +227,11 @@ def _axis_ticks(viz, t_min, total: float, tick_fmt: str, target: int = 7) -> lis
     The clock axis keeps its round clock times (labels re-formatted when asked);
     the relative axis puts ticks on round offsets from the first event.
     """
+    if viz.axis == "ordinal":
+        # One tick per event slot, every nth when crowded, labelled by the event's time
+        events = viz.events
+        every = max(1, -(-len(events) // 12))
+        return [(ev, viz.time_label(ev.timestamp, tick_fmt)) for ev in events[::every]]
     if viz.axis != "relative":
         ticks = _ticks(t_min, total, viz.clock_format(tick_fmt), target)
         if viz.time_format in ("relative", "none"):
@@ -297,7 +327,7 @@ def _phase_bands_vertical(
     """Shade phases as vertical time regions with a name label on top."""
     alpha = float(theme["timeline"]["phase_alpha"])
     for ph in viz.phases:
-        x0, x1 = x_of(ph.start), x_of(ph.end)
+        x0, x1 = x_of(ph.start), x_of(ph.end, end=True)
         w = max(x1 - x0, 1.0)
         g = shapes.group(["usv-group", "usv-phase"], {"group-id": ph.name, "label": ph.name, "kind": "phase"})
         g.append(shapes.band(x0, top, w, bottom - top, ph.color, opacity=alpha))
@@ -370,13 +400,13 @@ def _render_swimlane(viz, theme, ops: _Ops, bounds: _Bounds) -> None:
         placer = _LabelPlacer()
         lane_events = grouped.get(lane, [])
         for ev in lane_events:
-            x = x_of(ev.timestamp)
+            x = x_of(ev)
             placer.block(x - radius, -radius, x + radius, radius)
             if ev.duration:
-                placer.block(x, -3.0, max(x_of(ev.end_time), x + 2.0), 3.0)
+                placer.block(x, -3.0, max(x_of(ev.end_time, end=True), x + 2.0), 3.0)
         items = []
         for ev in lane_events:
-            x = x_of(ev.timestamp)
+            x = x_of(ev)
             lines = _wrap_title(ev, family, size, max_w)
             w, h = _label_box(lines, family, size)
             items.append((ev, x, lines, placer.place(x, w, h)))
@@ -429,7 +459,7 @@ def _render_swimlane(viz, theme, ops: _Ops, bounds: _Bounds) -> None:
         cy = centers[row]
         for ev, x, lines, top in items:
             if ev.duration:
-                x_end = x_of(ev.end_time)
+                x_end = x_of(ev.end_time, end=True)
                 color = SEVERITY_COLORS.get(ev.severity, SEVERITY_COLORS["info"])
                 ops.edges.append(
                     shapes.band(x, cy - 3.0, max(x_end - x, 2.0), 6.0, color, opacity=dur_alpha, radius=3.0)
@@ -467,8 +497,14 @@ def _render_gantt(viz, theme, ops: _Ops, bounds: _Bounds) -> None:
     min_bar = (viz.time_span() or timedelta(minutes=10)) / max(len(events), 1) * 0.15
     for row, ev in enumerate(events):
         cy = content_top + row * row_h + row_h / 2
-        x = x_of(ev.timestamp)
-        x_end = x_of(ev.end_time if ev.duration else ev.end_time + min_bar)
+        x = x_of(ev)
+        if viz.axis == "ordinal":
+            # A slot has no length in time: a duration ends at the slot of its end time,
+            # an instant gets a stub of half a slot
+            stub = x + x_of.slot_width * 0.5
+            x_end = max(x_of(ev.end_time, end=True), stub) if ev.duration else stub
+        else:
+            x_end = x_of(ev.end_time if ev.duration else ev.end_time + min_bar)
         w = max(x_end - x, 3.0)
         color = SEVERITY_COLORS.get(ev.severity, SEVERITY_COLORS["info"])
         group = shapes.group(["usv-node", "usv-event", _severity_class(ev.severity)], _event_data(ev))
@@ -595,11 +631,11 @@ def _render_compact(viz, theme, ops: _Ops, bounds: _Bounds) -> None:
     # Place labels first so the phase bands and the axis clear the stack.
     placer = _LabelPlacer()
     for ev in events:
-        x = x_of(ev.timestamp)
+        x = x_of(ev)
         placer.block(x - radius, -radius, x + radius, radius)
     placed = []
     for ev in events:
-        x = x_of(ev.timestamp)
+        x = x_of(ev)
         lines = metrics.wrap_text(ev.title, family, size, max_w) or [ev.title]
         w, h = _label_box(lines, family, size)
         placed.append((ev, x, lines, placer.place(x, w, h)))

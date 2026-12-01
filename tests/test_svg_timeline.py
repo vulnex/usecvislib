@@ -362,3 +362,129 @@ class TestShortRunDetails:
         assert any("relative axis" in w for w in tl.validate())
         tl, _model = self._model(tmp_path, 'axis = "relative"')
         assert not any("relative axis" in w for w in tl.validate())
+
+
+# --------------------------------------------------------------------------- ordinal axis
+
+
+def _burst_file(tmp_path) -> str:
+    """A run of minutes: a start, a burst of events ms apart (one tie), a phase over the burst, an end."""
+    text = """
+[incident]
+name = "burst"
+axis = "ordinal"
+
+[[phases]]
+name = "burst"
+start = "2026-11-30T10:00:05.000"
+end = "2026-11-30T10:00:05.030"
+
+[[events]]
+id = "start"
+timestamp = "2026-11-30T10:00:00.000"
+title = "start"
+lane = "main"
+duration = "90s"
+
+[[events]]
+id = "fork"
+timestamp = "2026-11-30T10:00:05.000"
+title = "fork"
+lane = "main"
+
+[[events]]
+id = "connect"
+timestamp = "2026-11-30T10:00:05.010"
+title = "connect"
+lane = "child"
+
+[[events]]
+id = "write"
+timestamp = "2026-11-30T10:00:05.010"
+title = "write"
+lane = "child"
+
+[[events]]
+id = "exec"
+timestamp = "2026-11-30T10:00:05.030"
+title = "exec"
+lane = "child"
+
+[[events]]
+id = "exit"
+timestamp = "2026-11-30T10:02:30.000"
+title = "exit"
+lane = "main"
+"""
+    path = tmp_path / "burst.toml"
+    path.write_text(text, encoding="utf-8")
+    return str(path)
+
+
+def _event_x(root) -> dict[str, float]:
+    out = {}
+    for g in _events(root):
+        dot = next(g.iter(f"{SVG_NS}circle"), None)
+        rect = next(g.iter(f"{SVG_NS}rect"), None)
+        out[g.get("data-node-id")] = float(dot.get("cx")) if dot is not None else float(rect.get("x"))
+    return out
+
+
+class TestOrdinalAxis:
+    def test_acceptance_twenty_events_three_lanes(self, tmp_path):
+        """The request: 20 events within one second, three lanes, distinct positions in ordinal."""
+        root = ET.fromstring(_render(_run_file(tmp_path, 'axis = "ordinal"'), tmp_path))
+        xs = _event_x(root)
+        assert len(set(xs.values())) == 20
+        assert [xs[f"e{i}"] for i in range(20)] == sorted(xs.values())  # in time order
+
+    @pytest.mark.parametrize("mode", ["swimlane", "gantt", "compact"])
+    def test_one_slot_per_event_ties_side_by_side(self, tmp_path, mode):
+        root = ET.fromstring(_render(_burst_file(tmp_path), tmp_path, mode=mode))
+        xs = _event_x(root)
+        order = ["start", "fork", "connect", "write", "exec", "exit"]
+        gaps = [b - a for a, b in zip([xs[i] for i in order], [xs[i] for i in order[1:]], strict=False)]
+        assert all(g == pytest.approx(gaps[0], abs=0.02) for g in gaps)  # equal slots, whatever the time gaps
+
+    def test_phase_band_brackets_its_events(self, tmp_path):
+        root = ET.fromstring(_render(_burst_file(tmp_path), tmp_path))
+        xs = _event_x(root)
+        band = next(next(g.iter(f"{SVG_NS}rect")) for g in _phases(root))
+        x0, x1 = float(band.get("x")), float(band.get("x")) + float(band.get("width"))
+        assert all(x0 < xs[i] < x1 for i in ("fork", "connect", "write", "exec"))
+        assert xs["start"] < x0 and xs["exit"] > x1
+
+    def test_labels_tell_the_burst_apart(self, tmp_path):
+        root = ET.fromstring(_render(_burst_file(tmp_path), tmp_path))
+        ticks = [t for t in _texts(root) if t.startswith("+")]
+        assert ticks == ["+0:00.00", "+0:05.00", "+0:05.01", "+0:05.01", "+0:05.03", "+2:30.00"]
+
+    def test_crowded_ticks_are_thinned(self, tmp_path):
+        lines = ['[incident]\nname = "many"\naxis = "ordinal"\n']
+        for i in range(40):
+            lines.append(f'[[events]]\nid = "e{i}"\ntimestamp = "2026-11-30T10:00:{i:02d}"\ntitle = "x"\n')
+        path = tmp_path / "many.toml"
+        path.write_text("\n".join(lines), encoding="utf-8")
+        ticks = [t for t in _texts(ET.fromstring(_render(str(path), tmp_path))) if t.startswith("+")]
+        assert 0 < len(ticks) <= 12 and ticks[0] == "+0 s"
+
+    def test_details_offset_uses_the_finer_labels(self, tmp_path):
+        tl = IncidentTimeline(_burst_file(tmp_path), str(tmp_path / "m"), format="svg", render_engine="svg")
+        tl.build()
+        fields = {f["label"]: f["value"] for f in tl.interactive_model()["nodes"]["exec"]["fields"]}
+        assert fields["Offset"] == "+0:05.03"
+
+    def test_matplotlib_falls_back_to_relative_with_a_warning(self, tmp_path):
+        tl = IncidentTimeline(_burst_file(tmp_path), str(tmp_path / "p"), format="png")
+        tl.build()
+        assert tl.axis == "relative" and tl.time_format == "relative"
+        assert any("ordinal" in w for w in tl.validate())
+        assert (tmp_path / "p.png").stat().st_size > 0
+
+
+def test_format_offset_decimals_in_minutes_and_hours():
+    from usecvislib.timeline import format_offset
+
+    assert format_offset(125.01, "m", 2) == "+2:05.01"
+    assert format_offset(3725.5, "h", 1) == "+1:02:05.5"
+    assert format_offset(59.996, "m", 2) == "+1:00.00"  # rounding carries into the minutes

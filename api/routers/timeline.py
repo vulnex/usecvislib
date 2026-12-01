@@ -76,8 +76,9 @@ async def visualize_timeline(
     mode: TimelineMode = Query(default=TimelineMode.SWIMLANE, description="Render mode"),
     axis: Optional[TimelineAxis] = Query(
         default=None,
-        description="Time axis: time (clock), or relative (offsets from the first event, for runs of "
-        "milliseconds to minutes). Overrides [incident] axis in the file",
+        description="Time axis: time (clock), relative (offsets from the first event, for runs of "
+        "milliseconds to minutes) or ordinal (one slot per event in order; SVG engine, Matplotlib draws "
+        "relative). Overrides [incident] axis in the file",
     ),
     time_format: Optional[TimelineTimeFormat] = Query(
         default=None,
@@ -187,8 +188,9 @@ async def interactive_timeline(
     mode: TimelineMode = Query(default=TimelineMode.SWIMLANE, description="Render mode"),
     axis: Optional[TimelineAxis] = Query(
         default=None,
-        description="Time axis: time (clock), or relative (offsets from the first event, for runs of "
-        "milliseconds to minutes). Overrides [incident] axis in the file",
+        description="Time axis: time (clock), relative (offsets from the first event, for runs of "
+        "milliseconds to minutes) or ordinal (one slot per event in order; SVG engine, Matplotlib draws "
+        "relative). Overrides [incident] axis in the file",
     ),
     time_format: Optional[TimelineTimeFormat] = Query(
         default=None,

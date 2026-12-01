@@ -297,7 +297,8 @@ Each visualization panel contains:
    - Output format selector (PNG, SVG, PDF)
    - Style preset selector
    - Additional module-specific options, e.g. the Incident Timeline's **Mode**, **Time axis** (clock
-     time, or relative offsets from the first event for runs of milliseconds to minutes) and **Time
+     time; relative offsets from the first event for runs of milliseconds to minutes; or ordinal,
+     one slot per event in order, for bursts in a long run, SVG engine) and **Time
      labels** (clock, relative `+0.42 s`, none). "From file" keeps the file's `[incident]` values.
 
 4. **Action Buttons**
