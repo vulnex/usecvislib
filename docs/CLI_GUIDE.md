@@ -1236,13 +1236,16 @@ These modes work like the others: `-s` picks a style (`usecvis -h` lists them pe
 # Privilege gradient (mode 6); grouping options under Attack Graphs above
 usecvis -m 6 -i templates/privilege-gradient/corporate_network.tml -o gradient
 
-# Kill chain / MITRE ATT&CK (mode 9), coverage style
+# Kill chain / MITRE ATT&CK (mode 9), coverage style; [killchain.legend] in the file
+# renames the coverage wording (e.g. "observed" instead of "detected")
 usecvis -m 9 -i templates/kill-chains/apt_intrusion.tml -o killchain -s kc_coverage
 
 # Incident timeline (mode 10): -v swimlane (default), gantt, vertical or compact
 usecvis -m 10 -i templates/timelines/ransomware_incident.tml -o timeline -v gantt
-# A program run of milliseconds to minutes: put `axis = "relative"` under [incident]
-# in the file for offset ticks (+0 ms, +200 ms, ...); see IncidentTimeline in PYTHON_API.md
+# A program run of milliseconds to minutes: put axis = "relative" under [incident] in the
+# file for offset ticks (+0 ms, +200 ms, ...), or axis = "ordinal" (one slot per event,
+# with --render-engine svg) for bursts in a long run; time_format = "relative" | "none" |
+# a strftime pattern sets the labels. See Incident Timelines in TEMPLATE_GUIDE.md
 
 # Vulnerability dependency tree (mode 11): -v tree (default), vulnerable_only or critical_path
 usecvis -m 11 -i templates/vuln-trees/java_log4shell.tml -o vulns -v critical_path
