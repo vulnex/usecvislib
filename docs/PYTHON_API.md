@@ -2241,6 +2241,20 @@ time_format = "relative"       # tick and vertical-mode labels: clock (default),
 
 Offsets are in ms for runs under a second, s under two minutes, then m:ss and h:mm:ss. With relative time the details gain an **Offset** field and the HTML report lists events by offset. `TimelineBuilder(...).set_time_display(axis="relative")` sets both keys. The API takes `axis` and `time_format` query parameters on `/visualize/timeline` and `/interactive/timeline`, and the web UI has **Time axis** and **Time labels** selects; both override the file.
 
+#### Your own attributes on events
+
+An application that embeds the SVG can tag each drawn event with its own `data-*` attributes, for example the id of the record to open on click:
+
+```toml
+[[events]]
+id = "e1"
+timestamp = "2026-11-30T10:00:00.420Z"
+title = "net.connect 94.154.43.46:1337"
+attrs = { "data-record" = "s-run-0001" }
+```
+
+(`TimelineBuilder.add_event(..., attrs={"data-record": "s-run-0001"})`.) The names must be `data-` followed by lower-case letters, digits and dashes, and the values strings or numbers (at most 1024 characters); ElementTree escapes them. Names the picture uses itself are refused with a `validate()` warning: the interactivity contract's (`data-node-id`, `data-from`, `data-kind`, `data-label`, …, listed in `svgengine.shapes.USER_ATTR_DENY`), anything starting `data-usv-`, and the event's own `data-lane`, `data-timestamp` and `data-technique*`. The attributes do not enter the interactive model.
+
 ---
 
 ### CVSS Module
