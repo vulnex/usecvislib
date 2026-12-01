@@ -35,7 +35,8 @@ Input schema (TOML/JSON/YAML)::
     analyst = "SOC Team"
 
     axis = "time"                  # optional: "time" (clock axis), "relative"
-                                   # (offsets from the first event, ms/s/min ticks)
+                                   # (offsets from the first event, ms/s/min ticks) or
+                                   # "ordinal" (one slot per event in order; SVG engine)
     time_format = "clock"          # optional: "clock", "relative" ("+0.42 s"),
                                    # "none", or a strftime pattern ("%H:%M:%S")
 
@@ -109,8 +110,9 @@ _CONTAINMENT_KEYS = ("contain",)
 _RESOLUTION_KEYS = ("recover", "resolut", "eradicat")
 
 SUPPORTED_MODES = ("swimlane", "gantt", "vertical", "compact")
-# Time axis: clock time, or offsets from the first event (runs of ms to minutes)
-SUPPORTED_AXES = ("time", "relative")
+# Time axis: clock time, offsets from the first event (runs of ms to minutes), or
+# one slot per event in order (bursts ms apart in a run of minutes; SVG engine)
+SUPPORTED_AXES = ("time", "relative", "ordinal")
 # Time labels (ticks, vertical-mode stamps); a value containing "%" is a strftime pattern
 SUPPORTED_TIME_FORMATS = ("clock", "relative", "none")
 
@@ -188,19 +190,22 @@ def offset_unit(span_seconds: float) -> str:
 
 
 def format_offset(seconds: float, unit: str, decimals: int = 0) -> str:
-    """An offset from the first event as shown: ``+420 ms``, ``+0.42 s``, ``+2:05``, ``+1:02:05``."""
+    """An offset from the first event as shown: ``+420 ms``, ``+0.42 s``, ``+2:05``, ``+1:02:05``
+    (``+2:05.010`` with ``decimals``)."""
     sign = "-" if seconds < 0 else "+"
     value = abs(seconds)
     if unit == "ms":
         return f"{sign}{value * 1000:.{decimals}f} ms"
     if unit == "s":
         return f"{sign}{value:.{decimals}f} s"
-    whole = int(round(value))
-    hours, rem = divmod(whole, 3600)
-    minutes, secs = divmod(rem, 60)
+    value = round(value, decimals)
+    hours, rem = divmod(int(value), 3600)
+    minutes = rem // 60
+    secs = value - hours * 3600 - minutes * 60
+    sec_text = f"{secs:0{3 + decimals if decimals else 2}.{decimals}f}"
     if unit == "m":
-        return f"{sign}{hours * 60 + minutes}:{secs:02d}"
-    return f"{sign}{hours}:{minutes:02d}:{secs:02d}"
+        return f"{sign}{hours * 60 + minutes}:{sec_text}"
+    return f"{sign}{hours}:{minutes:02d}:{sec_text}"
 
 
 # Decimals for an event's offset label, per unit
@@ -395,8 +400,11 @@ class IncidentTimeline(VisualizationBase):
         if axis not in SUPPORTED_AXES:
             self.warnings.append(f"Unknown axis '{axis}' (use {', '.join(SUPPORTED_AXES)}); using time")
             axis = "time"
+        if axis == "ordinal" and self.render_engine != "svg":
+            self.warnings.append("axis 'ordinal' needs render_engine='svg'; Matplotlib draws a relative axis")
+            axis = "relative"
         self.axis = axis
-        default_format = "relative" if axis == "relative" else "clock"
+        default_format = "clock" if axis == "time" else "relative"
         fmt = (
             self._time_format_arg if self._time_format_arg is not None else incident.get("time_format", default_format)
         )
@@ -456,6 +464,19 @@ class IncidentTimeline(VisualizationBase):
         span = self.time_span()
         return offset_unit(span.total_seconds() if span else 0.0)
 
+    def offset_decimals(self) -> int:
+        """Decimals for offset labels: the unit's; on an ordinal axis, where events close
+        together sit side by side, just enough for neighbouring labels to differ."""
+        unit = self.offset_unit()
+        base = _OFFSET_DECIMALS[unit]
+        times = sorted({ev.timestamp for ev in self.events})
+        if self.axis != "ordinal" or len(times) < 2:
+            return base
+        gap = min((b - a).total_seconds() for a, b in pairwise(times))
+        if unit == "ms":
+            gap *= 1000
+        return next((d for d, limit in enumerate((1.0, 0.1, 0.01)) if gap >= limit), 3)
+
     def clock_format(self, default: str) -> str:
         """strftime pattern for clock labels: the file's own pattern, else ``default``."""
         return self.time_format if "%" in self.time_format else default
@@ -466,7 +487,7 @@ class IncidentTimeline(VisualizationBase):
             return ""
         if self.time_format == "relative":
             unit = self.offset_unit()
-            return format_offset(self.offset_seconds(t), unit, _OFFSET_DECIMALS[unit] if decimals is None else decimals)
+            return format_offset(self.offset_seconds(t), unit, self.offset_decimals() if decimals is None else decimals)
         return t.strftime(self.clock_format(default))
 
     def _phase_time(self, keys: tuple[str, ...]) -> Optional[datetime]:
@@ -949,7 +970,7 @@ class IncidentTimeline(VisualizationBase):
             node.add_field("Time", ev.timestamp.isoformat())
             if self.shows_offsets:
                 unit = self.offset_unit()
-                node.add_field("Offset", format_offset(self.offset_seconds(ev.timestamp), unit, _OFFSET_DECIMALS[unit]))
+                node.add_field("Offset", format_offset(self.offset_seconds(ev.timestamp), unit, self.offset_decimals()))
             node.add_field("Lane", ev.lane)
             model.set_facet(node, "lane", ev.lane)
             node.add_field("Duration", _humanize(ev.duration) if ev.duration else None)

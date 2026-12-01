@@ -2226,7 +2226,7 @@ tl.response_metrics()           # {"time_to_detect": "1h 5m", ...}
 | `styleid` | str | `None` | Style preset (`tl_*` for Matplotlib, `sv_*` for the SVG engine) |
 | `mode` | str | `"swimlane"` | `"swimlane"`, `"gantt"`, `"vertical"` or `"compact"` |
 | `render_engine` | str | `"graphviz"` | `"graphviz"` (Matplotlib) or `"svg"` |
-| `axis` | str | `None` | `"time"` or `"relative"`; overrides `[incident] axis` |
+| `axis` | str | `None` | `"time"`, `"relative"` or `"ordinal"` (SVG engine); overrides `[incident] axis` |
 | `time_format` | str | `None` | `"clock"`, `"relative"`, `"none"` or a strftime pattern; overrides `[incident] time_format` |
 
 #### Timelines of short runs
@@ -2240,7 +2240,9 @@ axis = "relative"              # ticks on offsets from the first event: +0 ms, +
 time_format = "relative"       # tick and vertical-mode labels: clock (default), relative, none, or "%H:%M:%S.%f"
 ```
 
-Offsets are in ms for runs under a second, s under two minutes, then m:ss and h:mm:ss. With relative time the details gain an **Offset** field and the HTML report lists events by offset. `TimelineBuilder(...).set_time_display(axis="relative")` sets both keys. The API takes `axis` and `time_format` query parameters on `/visualize/timeline` and `/interactive/timeline`, and the web UI has **Time axis** and **Time labels** selects; both override the file.
+Offsets are in ms for runs under a second, s under two minutes, then m:ss and h:mm:ss.
+
+A run of minutes with bursts of events milliseconds apart squashes each burst on a linear axis. `axis = "ordinal"` gives each event its own slot, in time order (events at the same time side by side), with its offset as the tick: the slots are equal whatever the time between events, so read the gaps from the labels, which carry just enough decimals to tell neighbours apart (`+0:05.00`, `+0:05.01`). Phase bands span the slots of the events in them; a duration ends at the slot of its end time, and an instant in gantt mode gets a half-slot bar. Ordinal is drawn by the SVG engine; Matplotlib draws a relative axis instead, with a `validate()` warning. With relative time the details gain an **Offset** field and the HTML report lists events by offset. `TimelineBuilder(...).set_time_display(axis="relative")` sets both keys. The API takes `axis` and `time_format` query parameters on `/visualize/timeline` and `/interactive/timeline`, and the web UI has **Time axis** and **Time labels** selects; both override the file.
 
 #### Your own attributes on events
 

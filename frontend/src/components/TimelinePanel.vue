@@ -92,11 +92,12 @@
             </select>
           </div>
           <div class="option-group">
-            <label title="Offsets from the first event suit runs of milliseconds to minutes">Time axis</label>
+            <label title="Relative: offsets from the first event, for runs of milliseconds to minutes. Ordinal: one slot per event in order, for bursts in a long run (SVG engine)">Time axis</label>
             <select v-model="axis">
               <option value="">From file</option>
               <option value="time">Clock time</option>
               <option value="relative">Relative (offsets)</option>
+              <option value="ordinal">Ordinal (one slot per event)</option>
             </select>
           </div>
           <div class="option-group">
