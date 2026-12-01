@@ -310,9 +310,20 @@ class TestBuilder:
         assert list(m.states) == ["covered", "gap"] and m.worst_state == "gap"
 
 
+def _corporate_font_is_fallback() -> bool:
+    """The sv_corporate golden was made where none of its fonts (Calibri, Carlito,
+    Segoe UI, Arial) is installed, as on CI: text measured in matplotlib's DejaVu Sans."""
+    from matplotlib.font_manager import FontProperties, findfont
+
+    stack = ["Calibri", "Carlito", "Segoe UI", "Arial", "sans-serif"]
+    return Path(findfont(FontProperties(family=stack))).name.startswith("DejaVuSans")
+
+
 class TestGolden:
     @pytest.mark.parametrize("preset", SVG_PRESETS)
     def test_golden_per_preset(self, tmp_path, preset):
+        if preset == "sv_corporate" and not _corporate_font_is_fallback():
+            pytest.skip("the sv_corporate golden assumes none of its fonts is installed (as on CI)")
         actual = _render(FIXTURE, tmp_path, styleid=preset)
         golden = GOLDEN_DIR / f"matrix_scorecard.{preset}.svg"
         if UPDATE:

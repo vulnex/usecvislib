@@ -249,6 +249,15 @@ class TestBuilder:
         assert sm.validate() == [] and 'data-record="r2"' in svg and "too small: under 512 B" in svg
 
 
+def _corporate_font_is_fallback() -> bool:
+    """The sv_corporate golden was made where none of its fonts (Calibri, Carlito,
+    Segoe UI, Arial) is installed, as on CI: text measured in matplotlib's DejaVu Sans."""
+    from matplotlib.font_manager import FontProperties, findfont
+
+    stack = ["Calibri", "Carlito", "Segoe UI", "Arial", "sans-serif"]
+    return Path(findfont(FontProperties(family=stack))).name.startswith("DejaVuSans")
+
+
 class TestGolden:
     @pytest.mark.parametrize("template", TEMPLATES)
     def test_golden_per_template(self, tmp_path, template):
@@ -256,6 +265,8 @@ class TestGolden:
 
     @pytest.mark.parametrize("preset", SVG_PRESETS[1:])
     def test_golden_per_preset(self, tmp_path, preset):
+        if preset == "sv_corporate" and not _corporate_font_is_fallback():
+            pytest.skip("the sv_corporate golden assumes none of its fonts is installed (as on CI)")
         self._check(_render(ELF, tmp_path, styleid=preset), GOLDEN_DIR / f"elf_service.toml.{preset}.svg")
 
     @staticmethod
