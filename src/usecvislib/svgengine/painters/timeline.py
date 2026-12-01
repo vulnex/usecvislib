@@ -148,7 +148,8 @@ def _time_scale(viz, axis_length: float):
     # and last markers sat on the plot edge
     pad = (t_max - t_min) * 0.02
     t_min, t_max = t_min - pad, t_max + pad
-    total = max((t_max - t_min).total_seconds(), 1.0)
+    # A relative axis spans runs of milliseconds; a clock axis at least a second
+    total = max((t_max - t_min).total_seconds(), 0.001 if viz.axis == "relative" else 1.0)
     tick_fmt = "%H:%M" if total <= 86400 else "%m-%d %H:%M"
 
     def x_of(t) -> float:
@@ -179,6 +180,43 @@ def _ticks(t_min, total: float, tick_fmt: str, target: int = 7) -> list[tuple[An
     while t <= t_end:
         out.append((t, t.strftime(tick_fmt)))
         t += timedelta(seconds=step)
+    return out
+
+
+# Relative-axis tick steps (seconds): 1 ms ... 30 s, then the clock steps
+_REL_STEPS = [m * 10.0**e for e in range(-3, 1) for m in (1, 2, 5)] + [10.0, 15.0, 30.0] + _TICK_STEPS
+
+
+def _step_decimals(step: float, unit: str) -> int:
+    """Decimals a tick label needs to show ``step`` exactly in ``unit``."""
+    if unit not in ("ms", "s"):
+        return 0
+    value = step * 1000 if unit == "ms" else step
+    frac = f"{value:.6f}".rstrip("0").split(".")[1]
+    return len(frac)
+
+
+def _axis_ticks(viz, t_min, total: float, tick_fmt: str, target: int = 7) -> list[tuple[Any, str]]:
+    """Ticks for the time axis under the timeline's ``axis`` and ``time_format``.
+
+    The clock axis keeps its round clock times (labels re-formatted when asked);
+    the relative axis puts ticks on round offsets from the first event.
+    """
+    if viz.axis != "relative":
+        ticks = _ticks(t_min, total, viz.clock_format(tick_fmt), target)
+        if viz.time_format in ("relative", "none"):
+            ticks = [(t, viz.time_label(t, tick_fmt)) for t, _ in ticks]
+        return ticks
+    step = next((st for st in _REL_STEPS if total / st <= target), _REL_STEPS[-1])
+    decimals = _step_decimals(step, viz.offset_unit())
+    start = viz.offset_seconds(t_min)
+    t0 = viz.events[0].timestamp
+    out = []
+    k = -int(-start // step)  # first multiple of step at or after the axis start
+    while k * step <= start + total + 1e-9:
+        t = t0 + timedelta(seconds=k * step)
+        out.append((t, viz.time_label(t, tick_fmt, decimals)))
+        k += 1
     return out
 
 
@@ -319,7 +357,7 @@ def _render_swimlane(viz, theme, ops: _Ops, bounds: _Bounds) -> None:
     lane_h = float(tl["lane_height"])
     radius = float(tl["marker_radius"])
     x_of, t_min, total, tick_fmt = _time_scale(viz, axis_length)
-    ticks = _ticks(t_min, total, tick_fmt)
+    ticks = _axis_ticks(viz, t_min, total, tick_fmt)
 
     lanes = viz.lanes or ["Events"]
     grouped = viz.events_by_lane()
@@ -411,7 +449,7 @@ def _render_gantt(viz, theme, ops: _Ops, bounds: _Bounds) -> None:
     axis_length = float(tl["axis_length"])
     row_h = float(tl["row_height"]) + 6.0
     x_of, t_min, total, tick_fmt = _time_scale(viz, axis_length)
-    ticks = _ticks(t_min, total, tick_fmt)
+    ticks = _axis_ticks(viz, t_min, total, tick_fmt)
 
     events = viz.events
     content_top = 8.0
@@ -502,17 +540,19 @@ def _render_vertical(viz, theme, ops: _Ops, bounds: _Bounds) -> None:
             group, bounds, center_x + side * 40.0, y + size * 0.35, tag, size, family, theme["event_text"], anchor
         )
         # Small time stamp under the marker on the opposite side
-        _anchored_label(
-            group,
-            bounds,
-            center_x - side * 12.0,
-            y + size * 0.35,
-            ev.timestamp.strftime(tick_fmt),
-            size * 0.85,
-            family,
-            tl["axis_text"],
-            "end" if side > 0 else "start",
-        )
+        stamp = viz.time_label(ev.timestamp, tick_fmt)
+        if stamp:
+            _anchored_label(
+                group,
+                bounds,
+                center_x - side * 12.0,
+                y + size * 0.35,
+                stamp,
+                size * 0.85,
+                family,
+                tl["axis_text"],
+                "end" if side > 0 else "start",
+            )
 
     # Phase bands span the labels actually drawn plus a right-hand column
     # holding each phase's name at the top of its band (names were missing).
@@ -544,7 +584,7 @@ def _render_compact(viz, theme, ops: _Ops, bounds: _Bounds) -> None:
     max_w = float(theme["card"]["max_label_width"])
     axis_length = float(tl["axis_length"])
     x_of, t_min, total, tick_fmt = _time_scale(viz, axis_length)
-    ticks = _ticks(t_min, total, tick_fmt)
+    ticks = _axis_ticks(viz, t_min, total, tick_fmt)
 
     events = viz.events
     cy = 60.0
