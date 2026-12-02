@@ -47,12 +47,12 @@ Most visualization tools share these parameters:
 | `format` | str | `"png"` | Output format: `png`, `pdf`, `svg`, `dot` (Graphviz output only) or `html` (the interactive page; SVG engine only) |
 | `style` | str | *(varies)* | Style preset ID (see `usecvislib://styles/list`) |
 | `render_engine` | str | `"graphviz"` | `graphviz` or `svg`, on the tools whose module has an SVG-engine painter |
-| `shine` | bool | `false` | Post-process Graphviz SVG with the shine pack (fonts, shadows, hover) |
+| `shine` | bool | `false` | Deprecated: post-process Graphviz SVG with the shine pack (fonts, shadows, hover); use `render_engine="svg"` |
 | `details` | str | `"full"` | `format="html"` only: `full`, or `minimal` (labels, kinds, severity and structure, for sharing) |
 
 **SVG engine.** `render_engine="svg"` renders with usecvislib's stdlib SVG engine: a self-contained, interactive SVG (PNG and PDF are converted from it with cairosvg). It uses the `sv_*` style presets (`sv_default`, `sv_dark`, ...). When you leave `style` at the tool's Graphviz default, the tool switches to the engine's default `sv_*` preset. `format="dot"` is rejected with the SVG engine.
 
-**Shine.** `shine=true` needs `format="svg"` and `render_engine="graphviz"`; any other combination returns an error.
+**Shine (deprecated).** Shine will be removed in a later release; use `render_engine="svg"`. `shine=true` needs `format="svg"` and `render_engine="graphviz"`; any other combination returns an error.
 
 **Interactive page.** `format="html"` with `render_engine="svg"` writes one offline HTML file with the picture and its interactive UI (details, search, filters, overlays, attack paths, folding). See the [Interactive Guide](INTERACTIVE_GUIDE.md).
 
@@ -86,7 +86,7 @@ Generate an attack tree visualization from a configuration dictionary.
 | `format` | str | `"png"` | Output format: `png`, `pdf`, `svg`, `dot` |
 | `style` | str | `"at_default"` | Style preset (e.g. `at_corporate`, `at_neon`; `sv_*` with the SVG engine) |
 | `render_engine` | str | `"graphviz"` | `graphviz` or `svg` |
-| `shine` | bool | `false` | Shine pack on Graphviz SVG |
+| `shine` | bool | `false` | Deprecated: shine pack on Graphviz SVG |
 
 **Example config:**
 ```json
@@ -151,7 +151,7 @@ Generate an attack graph visualization. Hosts (and the vulnerabilities, privileg
 | `format` | str | `"png"` | Output format |
 | `style` | str | `"ag_default"` | Style preset (`sv_*` with the SVG engine) |
 | `render_engine` | str | `"graphviz"` | `graphviz` or `svg` |
-| `shine` | bool | `false` | Shine pack on Graphviz SVG |
+| `shine` | bool | `false` | Deprecated: shine pack on Graphviz SVG |
 | `group_by` | str | `""` | Cluster hosts by a host field (e.g. `zone`), or by network with `ip/N` (e.g. `ip/24`) or `ip6/N`. Overrides `graph.group_by` |
 | `collapse` | str, list or bool | `null` | Draw groups as one summary node each: `"all"` (or `true`), `"auto"` (largest groups first until at most `max_nodes` nodes remain), `"none"`, or a list of group ids (a field value, or a network such as `10.0.1.0/24`). Overrides `graph.collapse` |
 | `max_nodes` | int | `null` | Node target for `collapse="auto"` (1–10000; the library default is 300) |
@@ -219,7 +219,7 @@ Generate a threat model DFD visualization.
 | `style` | str | `"tm_default"` | Style preset |
 | `engine` | str | `"usecvislib"` | Analysis/rendering engine: `usecvislib` or `pytm` |
 | `render_engine` | str | `"graphviz"` | `graphviz` or `svg`. The SVG engine draws the DFD only and bypasses the pytm engine |
-| `shine` | bool | `false` | Shine pack on Graphviz SVG |
+| `shine` | bool | `false` | Deprecated: shine pack on Graphviz SVG |
 
 ### `validate_threat_model`
 
@@ -396,7 +396,7 @@ Generate a privilege gradient graph. Components can be grouped within their zone
 | `format` | str | `"png"` | Output format |
 | `style` | str | `"pg_default"` | Style preset (`sv_*` with the SVG engine) |
 | `render_engine` | str | `"graphviz"` | `graphviz` or `svg`. The SVG engine draws zones as clusters ordered by trust level and styles influences by type |
-| `shine` | bool | `false` | Shine pack on Graphviz SVG |
+| `shine` | bool | `false` | Deprecated: shine pack on Graphviz SVG |
 | `group_by` | str | `""` | Group components within their zone by a component field (e.g. `role`); a component's own `group` wins. Group ids are `<zone>/<value>`. Overrides `gradient.group_by` |
 | `collapse` | str, list or bool | `null` | `"all"` (or `true`), `"auto"` (with `max_nodes`), `"none"`, or a list of group ids. Overrides `gradient.collapse` |
 | `max_nodes` | int | `null` | Component target for `collapse="auto"` (1–10000; the library default is 300) |
@@ -494,7 +494,7 @@ Generate a component diagram with layered architecture.
 | `format` | str | `"png"` | Output format |
 | `style` | str | `"cd_default"` | Style preset (`cd_default`, `cd_dark`, `cd_blueprint`, `cd_minimal`; `sv_*` with the SVG engine) |
 | `render_engine` | str | `"graphviz"` | `graphviz` or `svg` |
-| `shine` | bool | `false` | Shine pack on Graphviz SVG |
+| `shine` | bool | `false` | Deprecated: shine pack on Graphviz SVG |
 
 ### `validate_component_diagram`
 
@@ -532,7 +532,7 @@ Generate a dependency graph with force-directed layout and SLOC-based node sizin
 | `format` | str | `"png"` | Output format |
 | `style` | str | `"dg_default"` | Style preset (`dg_default`, `dg_dark`, `dg_minimal`, `dg_coupling`; `sv_*` with the SVG engine) |
 | `render_engine` | str | `"graphviz"` | `graphviz` or `svg` |
-| `shine` | bool | `false` | Shine pack on Graphviz SVG |
+| `shine` | bool | `false` | Deprecated: shine pack on Graphviz SVG |
 
 ### `validate_dependency_graph`
 
@@ -772,7 +772,7 @@ Generate a MAESTRO threat model.
 | `style` | str | `"ma_default"` | Style preset (`ma_default`, `ma_dark`, `ma_blueprint`, `ma_severity`, `ma_compact`; `sv_*` with the SVG engine) |
 | `view` | str | `"layered"` | `layered` (the 7-layer stack), `graph` (agent-centric graph with cross-layer attack chains), `heatmap` (layer × severity matrix, Matplotlib) |
 | `render_engine` | str | `"graphviz"` | `graphviz` or `svg` (the SVG engine supports the `graph` view only) |
-| `shine` | bool | `false` | Shine pack on Graphviz SVG |
+| `shine` | bool | `false` | Deprecated: shine pack on Graphviz SVG |
 
 ### `validate_maestro_threat_model`
 
