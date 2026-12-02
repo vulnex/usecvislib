@@ -122,7 +122,7 @@ usecvis [options]
 | | `--classification <text>` | Classification banner at the top and bottom (e.g. `CONFIDENTIAL`) | No (`-f html` only) |
 | | `--report-footer <text>` | Report footer | No (`-f html` only) |
 | | `--redact <labels>` | Comma-separated field labels to leave out of details, findings and the embedded model (e.g. `IP,Owner`) | No (`-f html` only) |
-| | `--shine` | Modernize Graphviz SVG output (fonts, shadows) | No (requires `-f svg`) |
+| | `--shine` | **Deprecated**: modernize Graphviz SVG output (fonts, shadows); use `--render-engine svg` | No (requires `-f svg`) |
 
 ### Visualization Modes
 
@@ -173,7 +173,7 @@ attack trees without requiring the Graphviz system binary.
 # Modern SVG output with the dark preset
 usecvis -i attack.toml -o output -m 0 -f svg --render-engine svg -s sv_dark
 
-# Quick polish for classic Graphviz SVG output (any Graphviz mode)
+# Deprecated: quick polish for classic Graphviz SVG output (prefer --render-engine svg)
 usecvis -i attack.toml -o output -m 0 -f svg --shine
 
 # Interactive HTML page (details, search, filters, overlays; works offline)

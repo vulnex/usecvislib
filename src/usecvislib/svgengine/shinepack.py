@@ -19,6 +19,11 @@ a drop-shadow filter applied to node shapes. Layout, geometry, and all
 existing attributes — including forwarded ``class`` attributes — are
 preserved untouched.
 
+Deprecated: the SVG engine (``render_engine="svg"``) paints every
+module shine supports, natively and interactively. Shine keeps working and
+will be removed in a later release; the functions warn with
+``DeprecationWarning``.
+
 Scope notes:
 - Output is marked with ``data-usv-shine="1"``; re-applying is a no-op.
 - The embedded CSS is presentation-only (no scripts, no external references)
@@ -31,6 +36,7 @@ Scope notes:
 """
 
 import logging
+import warnings
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Optional
@@ -50,6 +56,11 @@ FILTER_ID = "usv-shine-shadow"
 XML_DECLARATION = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n'
 
 DEFAULT_FONT_FAMILY = "'Helvetica Neue', Helvetica, Arial, sans-serif"
+
+DEPRECATION = (
+    "Shine is deprecated and will be removed in a later release: "
+    "use the SVG engine (render_engine='svg', CLI --render-engine svg) instead."
+)
 
 # Shapes that carry a node's visible body and receive the drop shadow.
 _SHADOW_SHAPES = {f"{{{SVG_NS}}}polygon", f"{{{SVG_NS}}}ellipse", f"{{{SVG_NS}}}path"}
@@ -161,6 +172,8 @@ def apply_shine(
 ) -> str:
     """Apply shine styling to Graphviz SVG text.
 
+    Deprecated: use the SVG engine (``render_engine="svg"``) instead.
+
     Args:
         svg_text: Complete SVG document as text.
         font_family: CSS font stack replacing the Graphviz default.
@@ -174,6 +187,11 @@ def apply_shine(
     Raises:
         ShineError: If the input is not a parseable SVG document.
     """
+    warnings.warn(DEPRECATION, DeprecationWarning, stacklevel=2)
+    return _apply_shine(svg_text, font_family=font_family, shadow=shadow, hover=hover)
+
+
+def _apply_shine(svg_text: str, *, font_family: str, shadow: bool, hover: bool) -> str:
     try:
         root = ET.fromstring(svg_text)  # noqa: S314  (input is locally generated Graphviz output; expat >=2.4 caps entity expansion)
     except ET.ParseError as e:
@@ -216,6 +234,8 @@ def apply_shine_file(
 ) -> str:
     """Apply shine styling to an SVG file in place.
 
+    Deprecated: use the SVG engine (``render_engine="svg"``) instead.
+
     Args:
         path: Path to an existing ``.svg`` file.
         font_family: CSS font stack replacing the Graphviz default.
@@ -230,6 +250,7 @@ def apply_shine_file(
         ShineError: If the path is not an existing .svg file or the content
             is not valid SVG.
     """
+    warnings.warn(DEPRECATION, DeprecationWarning, stacklevel=2)
     log = logger_instance or logger
     svg_path = Path(path)
 
@@ -239,7 +260,7 @@ def apply_shine_file(
         raise ShineError(f"SVG file not found: {path}")
 
     original = svg_path.read_text(encoding="utf-8")
-    shined = apply_shine(original, font_family=font_family, shadow=shadow, hover=hover)
+    shined = _apply_shine(original, font_family=font_family, shadow=shadow, hover=hover)
 
     if shined != original:
         svg_path.write_text(shined, encoding="utf-8")
