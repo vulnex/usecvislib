@@ -65,6 +65,8 @@ class GradientView:
     inversions_before: dict[str, dict] = field(default_factory=dict)  # changed ones: earlier severity, trust_gap
     groups: dict[str, GroupInfo] = field(default_factory=dict)  # group id -> members (component ids)
     group_zone: dict[str, str] = field(default_factory=dict)  # group id -> its zone
+    # group id -> the file's own [groups."<id>"] collapsed (it wins over any collapse option)
+    group_collapsed_in_file: dict[str, bool] = field(default_factory=dict)
     merged_from: dict[tuple, list[str]] = field(default_factory=dict)  # merged edge -> member influence keys
     inversion_counts: dict[str, dict[str, int]] = field(default_factory=dict)  # merged edge -> {status: count}
     kept: set[str] = field(default_factory=set)  # members drawn individually in a collapsed group
@@ -151,6 +153,8 @@ def apply_grouping(
             info = GroupInfo(id=group_id, label=label, color=group_meta.get("color"))
             view.groups[group_id] = info
             view.group_zone[group_id] = zone
+            if "collapsed" in group_meta:
+                view.group_collapsed_in_file[group_id] = bool(group_meta["collapsed"])
         info.members.append(comp_id)
         view.marks.setdefault(comp_id, ElementMark()).group = group_id
 
@@ -324,6 +328,7 @@ def group_stats(view: GradientView) -> dict[str, dict[str, Any]]:
             "members": len(info.members),
             "inversions": len(touching),
             "max_severity": _worst([inv["severity"] for inv in touching]),
+            "collapsed_in_file": view.group_collapsed_in_file.get(gid),
         }
     return stats
 

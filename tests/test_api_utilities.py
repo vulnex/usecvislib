@@ -382,6 +382,9 @@ class TestDiffCompare:
         data = response.json()
         assert "report" in data
         assert data["report"] is not None
+        # The uploaded names, not the server's temp copies
+        assert "`old.toml`" in data["report"] and "`new.toml`" in data["report"]
+        assert "/tmp" not in data["report"] and "upload_" not in data["report"]
 
     def test_compare_invalid_extension(self):
         response = client.post(

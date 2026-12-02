@@ -1,0 +1,674 @@
+{
+ "inversions": {
+  "changed": [
+   {
+    "from": "vpn_gateway",
+    "from_zone": "internet",
+    "influence_type": "data",
+    "label": "Remote Access",
+    "new_severity": "high",
+    "new_trust_gap": 2,
+    "old_severity": "medium",
+    "old_trust_gap": 1,
+    "to": "workstation",
+    "to_zone": "corporate"
+   }
+  ],
+  "fixed": [
+   {
+    "from": "ext_user",
+    "from_trust": 0,
+    "from_zone": "internet",
+    "influence_type": "data",
+    "label": "VPN Tunnel",
+    "severity": "medium",
+    "to": "vpn_gateway",
+    "to_trust": 1,
+    "to_zone": "dmz",
+    "trust_gap": 1
+   },
+   {
+    "from": "web_server",
+    "from_trust": 1,
+    "from_zone": "dmz",
+    "influence_type": "data",
+    "label": "Direct SQL",
+    "severity": "high",
+    "to": "db_server",
+    "to_trust": 3,
+    "to_zone": "datacenter",
+    "trust_gap": 2
+   }
+  ],
+  "new": [
+   {
+    "from": "mail_relay",
+    "from_trust": 1,
+    "from_zone": "dmz",
+    "influence_type": "control",
+    "label": "LDAP Bind",
+    "severity": "medium",
+    "to": "ad_server",
+    "to_trust": 2,
+    "to_zone": "corporate",
+    "trust_gap": 1
+   }
+  ]
+ },
+ "model": {
+  "edges": [
+   {
+    "diff": "unchanged",
+    "fields": [
+     {
+      "label": "Type",
+      "value": "Data Flow"
+     },
+     {
+      "label": "Inversion",
+      "value": "medium"
+     },
+     {
+      "label": "Trust gap",
+      "value": "1"
+     }
+    ],
+    "from": "ext_user",
+    "id": "ext_user>waf#0",
+    "kind": "inversion",
+    "label": "HTTPS",
+    "severity": "medium",
+    "to": "waf"
+   },
+   {
+    "diff": "unchanged",
+    "fields": [
+     {
+      "label": "Type",
+      "value": "Data Flow"
+     }
+    ],
+    "from": "waf",
+    "id": "waf>web_server#0",
+    "kind": "data",
+    "label": "Filtered Traffic",
+    "to": "web_server"
+   },
+   {
+    "diff": "unchanged",
+    "fields": [
+     {
+      "label": "Type",
+      "value": "Data Flow"
+     }
+    ],
+    "from": "ext_user",
+    "id": "ext_user>vpn_gateway#0",
+    "kind": "data",
+    "label": "VPN Tunnel",
+    "to": "vpn_gateway"
+   },
+   {
+    "diff": "unchanged",
+    "fields": [
+     {
+      "label": "Type",
+      "value": "Data Flow"
+     },
+     {
+      "label": "Inversion",
+      "value": "medium"
+     },
+     {
+      "label": "Trust gap",
+      "value": "1"
+     }
+    ],
+    "from": "ext_user",
+    "id": "ext_user>mail_relay#0",
+    "kind": "inversion",
+    "label": "SMTP",
+    "severity": "medium",
+    "to": "mail_relay"
+   },
+   {
+    "diff": "unchanged",
+    "fields": [
+     {
+      "label": "Type",
+      "value": "Data Flow"
+     },
+     {
+      "label": "Inversion",
+      "value": "high"
+     },
+     {
+      "label": "Trust gap",
+      "value": "2"
+     }
+    ],
+    "from": "vpn_gateway",
+    "id": "vpn_gateway>workstation#0",
+    "kind": "inversion",
+    "label": "Remote Access",
+    "severity": "high",
+    "to": "workstation"
+   },
+   {
+    "diff": "unchanged",
+    "fields": [
+     {
+      "label": "Type",
+      "value": "Control"
+     }
+    ],
+    "from": "ad_server",
+    "id": "ad_server>workstation#0",
+    "kind": "control",
+    "label": "Group Policy",
+    "to": "workstation"
+   },
+   {
+    "diff": "unchanged",
+    "fields": [
+     {
+      "label": "Type",
+      "value": "Control"
+     }
+    ],
+    "from": "ad_server",
+    "id": "ad_server>file_server#0",
+    "kind": "control",
+    "label": "Auth Tokens",
+    "to": "file_server"
+   },
+   {
+    "diff": "unchanged",
+    "fields": [
+     {
+      "label": "Type",
+      "value": "Data Flow"
+     }
+    ],
+    "from": "workstation",
+    "id": "workstation>file_server#0",
+    "kind": "data",
+    "label": "SMB",
+    "to": "file_server"
+   },
+   {
+    "diff": "unchanged",
+    "fields": [
+     {
+      "label": "Type",
+      "value": "Data Flow"
+     },
+     {
+      "label": "Inversion",
+      "value": "medium"
+     },
+     {
+      "label": "Trust gap",
+      "value": "1"
+     }
+    ],
+    "from": "file_server",
+    "id": "file_server>db_server#0",
+    "kind": "inversion",
+    "label": "SQL Queries",
+    "severity": "medium",
+    "to": "db_server"
+   },
+   {
+    "diff": "unchanged",
+    "fields": [
+     {
+      "label": "Type",
+      "value": "Resource"
+     }
+    ],
+    "from": "db_server",
+    "id": "db_server>backup#0",
+    "kind": "resource",
+    "label": "Replication",
+    "to": "backup"
+   },
+   {
+    "diff": "unchanged",
+    "fields": [
+     {
+      "label": "Type",
+      "value": "Feedback"
+     }
+    ],
+    "from": "backup",
+    "id": "backup>db_server#0",
+    "kind": "feedback",
+    "label": "Restore Status",
+    "to": "db_server"
+   },
+   {
+    "diff": "unchanged",
+    "fields": [
+     {
+      "label": "Type",
+      "value": "Data Flow"
+     },
+     {
+      "label": "Inversion",
+      "value": "medium"
+     },
+     {
+      "label": "Trust gap",
+      "value": "1"
+     }
+    ],
+    "from": "mail_relay",
+    "id": "mail_relay>workstation#0",
+    "kind": "inversion",
+    "label": "Email Delivery",
+    "severity": "medium",
+    "to": "workstation"
+   },
+   {
+    "diff": "added",
+    "fields": [
+     {
+      "label": "Type",
+      "value": "Control"
+     },
+     {
+      "label": "Inversion",
+      "value": "medium"
+     },
+     {
+      "label": "Trust gap",
+      "value": "1"
+     }
+    ],
+    "from": "mail_relay",
+    "id": "mail_relay>ad_server#0",
+    "kind": "inversion",
+    "label": "LDAP Bind",
+    "severity": "medium",
+    "to": "ad_server"
+   },
+   {
+    "diff": "removed",
+    "fields": [
+     {
+      "label": "Type",
+      "value": "Data Flow"
+     }
+    ],
+    "from": "web_server",
+    "id": "web_server>db_server#0",
+    "kind": "data",
+    "label": "Direct SQL",
+    "to": "db_server"
+   }
+  ],
+  "facets": {
+   "change": [
+    "modified",
+    "unchanged"
+   ],
+   "group": [
+    "internet",
+    "dmz",
+    "corporate",
+    "datacenter"
+   ],
+   "kind": [
+    "component"
+   ]
+  },
+  "groups": {
+   "corporate": {
+    "diff": "unchanged",
+    "fields": [
+     {
+      "label": "Trust level",
+      "value": "2"
+     }
+    ],
+    "kind": "cluster",
+    "label": "Corporate LAN (Trust Level 2)",
+    "members": [
+     "workstation",
+     "ad_server",
+     "file_server"
+    ]
+   },
+   "datacenter": {
+    "diff": "unchanged",
+    "fields": [
+     {
+      "label": "Trust level",
+      "value": "3"
+     }
+    ],
+    "kind": "cluster",
+    "label": "Data Center (Trust Level 3)",
+    "members": [
+     "db_server",
+     "backup"
+    ]
+   },
+   "dmz": {
+    "diff": "unchanged",
+    "fields": [
+     {
+      "label": "Trust level",
+      "value": "1"
+     }
+    ],
+    "kind": "cluster",
+    "label": "DMZ (Trust Level 1)",
+    "members": [
+     "waf",
+     "web_server",
+     "mail_relay"
+    ]
+   },
+   "internet": {
+    "diff": "unchanged",
+    "fields": [
+     {
+      "label": "Trust level",
+      "value": "0"
+     }
+    ],
+    "kind": "cluster",
+    "label": "Internet / Untrusted (Trust Level 0)",
+    "members": [
+     "ext_user",
+     "attacker",
+     "vpn_gateway"
+    ]
+   }
+  },
+  "metadata": {
+   "description": "Privilege gradient drift example (see the file comment)",
+   "type": "Privilege Gradient Graph",
+   "version": "1.0"
+  },
+  "module": "privilegegradient",
+  "nodes": {
+   "ad_server": {
+    "diff": "unchanged",
+    "facets": {
+     "change": "unchanged"
+    },
+    "fields": [
+     {
+      "label": "Zone",
+      "value": "Corporate LAN"
+     },
+     {
+      "label": "Trust level",
+      "value": "2"
+     }
+    ],
+    "group": "corporate",
+    "kind": "component",
+    "label": "Active Directory"
+   },
+   "attacker": {
+    "diff": "unchanged",
+    "facets": {
+     "change": "unchanged"
+    },
+    "fields": [
+     {
+      "label": "Zone",
+      "value": "Internet / Untrusted"
+     },
+     {
+      "label": "Trust level",
+      "value": "0"
+     }
+    ],
+    "group": "internet",
+    "kind": "component",
+    "label": "Threat Actor"
+   },
+   "backup": {
+    "diff": "unchanged",
+    "facets": {
+     "change": "unchanged"
+    },
+    "fields": [
+     {
+      "label": "Zone",
+      "value": "Data Center"
+     },
+     {
+      "label": "Trust level",
+      "value": "3"
+     }
+    ],
+    "group": "datacenter",
+    "kind": "component",
+    "label": "Backup System"
+   },
+   "db_server": {
+    "diff": "unchanged",
+    "facets": {
+     "change": "unchanged"
+    },
+    "fields": [
+     {
+      "label": "Zone",
+      "value": "Data Center"
+     },
+     {
+      "label": "Trust level",
+      "value": "3"
+     }
+    ],
+    "group": "datacenter",
+    "kind": "component",
+    "label": "Database Server"
+   },
+   "ext_user": {
+    "diff": "unchanged",
+    "facets": {
+     "change": "unchanged"
+    },
+    "fields": [
+     {
+      "label": "Zone",
+      "value": "Internet / Untrusted"
+     },
+     {
+      "label": "Trust level",
+      "value": "0"
+     }
+    ],
+    "group": "internet",
+    "kind": "component",
+    "label": "External User"
+   },
+   "file_server": {
+    "diff": "unchanged",
+    "facets": {
+     "change": "unchanged"
+    },
+    "fields": [
+     {
+      "label": "Zone",
+      "value": "Corporate LAN"
+     },
+     {
+      "label": "Trust level",
+      "value": "2"
+     }
+    ],
+    "group": "corporate",
+    "kind": "component",
+    "label": "File Server"
+   },
+   "mail_relay": {
+    "diff": "unchanged",
+    "facets": {
+     "change": "unchanged"
+    },
+    "fields": [
+     {
+      "label": "Zone",
+      "value": "DMZ"
+     },
+     {
+      "label": "Trust level",
+      "value": "1"
+     }
+    ],
+    "group": "dmz",
+    "kind": "component",
+    "label": "Mail Relay"
+   },
+   "vpn_gateway": {
+    "diff": "modified",
+    "facets": {
+     "change": "modified"
+    },
+    "fields": [
+     {
+      "label": "Zone",
+      "value": "Internet / Untrusted"
+     },
+     {
+      "label": "Trust level",
+      "value": "0"
+     }
+    ],
+    "group": "internet",
+    "kind": "component",
+    "label": "VPN Gateway"
+   },
+   "waf": {
+    "diff": "unchanged",
+    "facets": {
+     "change": "unchanged"
+    },
+    "fields": [
+     {
+      "label": "Zone",
+      "value": "DMZ"
+     },
+     {
+      "label": "Trust level",
+      "value": "1"
+     }
+    ],
+    "group": "dmz",
+    "kind": "component",
+    "label": "WAF"
+   },
+   "web_server": {
+    "diff": "unchanged",
+    "facets": {
+     "change": "unchanged"
+    },
+    "fields": [
+     {
+      "label": "Zone",
+      "value": "DMZ"
+     },
+     {
+      "label": "Trust level",
+      "value": "1"
+     }
+    ],
+    "group": "dmz",
+    "kind": "component",
+    "label": "Web Server"
+   },
+   "workstation": {
+    "diff": "unchanged",
+    "facets": {
+     "change": "unchanged"
+    },
+    "fields": [
+     {
+      "label": "Zone",
+      "value": "Corporate LAN"
+     },
+     {
+      "label": "Trust level",
+      "value": "2"
+     }
+    ],
+    "group": "corporate",
+    "kind": "component",
+    "label": "Employee Workstation"
+   }
+  },
+  "title": "Corporate Network Drift",
+  "version": 1,
+  "views": {
+   "drift": {
+    "added": [
+     "mail_relay>ad_server#0"
+    ],
+    "inversions": {
+     "changed": [
+      "vpn_gateway>workstation#0"
+     ],
+     "fixed": [
+      "ext_user>vpn_gateway#0",
+      "web_server>db_server#0"
+     ],
+     "new": [
+      "mail_relay>ad_server#0"
+     ]
+    },
+    "modified": [
+     "vpn_gateway"
+    ],
+    "removed": [
+     "web_server>db_server#0"
+    ]
+   },
+   "entries": [
+    "ext_user",
+    "attacker",
+    "vpn_gateway"
+   ],
+   "inversions": [
+    {
+     "id": "ext_user>waf#0",
+     "severity": "medium"
+    },
+    {
+     "id": "ext_user>mail_relay#0",
+     "severity": "medium"
+    },
+    {
+     "id": "vpn_gateway>workstation#0",
+     "severity": "high"
+    },
+    {
+     "id": "file_server>db_server#0",
+     "severity": "medium"
+    },
+    {
+     "id": "mail_relay>workstation#0",
+     "severity": "medium"
+    },
+    {
+     "id": "mail_relay>ad_server#0",
+     "severity": "medium"
+    }
+   ]
+  }
+ },
+ "summary": {
+  "added": 1,
+  "modified": 1,
+  "removed": 1,
+  "total": 3
+ },
+ "svg": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1961\" height=\"647\" viewBox=\"-36 -44 1961 647\" preserveAspectRatio=\"xMidYMid meet\" class=\"usv-svg usv-privilegegradient\" data-usv-engine=\"svg\" data-usv-module=\"privilegegradient\" data-usv-theme=\"sv_default\"><defs><filter id=\"usv-shadow-0\" x=\"-20%\" y=\"-20%\" width=\"140%\" height=\"140%\"><feDropShadow dx=\"0\" dy=\"1.2\" stdDeviation=\"2.2\" flood-color=\"#0f172a\" flood-opacity=\"0.28\" /></filter><marker id=\"usv-arrow-1\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 9 5 L 0 9 z\" fill=\"#cc0000\" /></marker><marker id=\"usv-arrow-2\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 9 5 L 0 9 z\" fill=\"#3498db\" /></marker><marker id=\"usv-arrow-3\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 9 5 L 0 9 z\" fill=\"#7c3aed\" /></marker><marker id=\"usv-arrow-4\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 9 5 L 0 9 z\" fill=\"#8e44ad\" /></marker><marker id=\"usv-arrow-5\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 9 5 L 0 9 z\" fill=\"#27ae60\" /></marker><marker id=\"usv-arrow-6\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 9 5 L 0 9 z\" fill=\"#e67e22\" /></marker><marker id=\"usv-arrow-7\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 9 5 L 0 9 z\" fill=\"#d6336c\" /></marker><marker id=\"usv-arrow-8\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 9 5 L 0 9 z\" fill=\"#94a3b8\" /></marker></defs><style type=\"text/css\">\n.usv-privilegegradient text { font-family: Helvetica Neue, Helvetica, Arial, sans-serif; }\n.usv-privilegegradient .usv-node:hover rect, .usv-privilegegradient .usv-node:hover polygon { stroke-width: 2.2; }\n</style><rect x=\"-36\" y=\"-44\" width=\"1961\" height=\"647\" rx=\"0\" fill=\"#f8fafc\" stroke=\"none\" stroke-width=\"0\" /><g class=\"usv-cluster usv-diff--unchanged\" data-cluster-id=\"internet\" data-diff=\"unchanged\" data-group-id=\"internet\" data-label=\"Internet / Untrusted (Trust Level 0)\" data-trust-level=\"0\" data-zone=\"internet\"><rect x=\"8\" y=\"85\" width=\"515\" height=\"209\" rx=\"12\" fill=\"#ffcccc\" stroke=\"#cc0000\" stroke-width=\"1.2\" /></g><g class=\"usv-cluster usv-diff--unchanged\" data-cluster-id=\"dmz\" data-diff=\"unchanged\" data-group-id=\"dmz\" data-label=\"DMZ (Trust Level 1)\" data-trust-level=\"1\" data-zone=\"dmz\"><rect x=\"389\" y=\"302\" width=\"599.5\" height=\"209\" rx=\"12\" fill=\"#ffe0b2\" stroke=\"#e65100\" stroke-width=\"1.2\" /></g><g class=\"usv-cluster usv-diff--unchanged\" data-cluster-id=\"corporate\" data-diff=\"unchanged\" data-group-id=\"corporate\" data-label=\"Corporate LAN (Trust Level 2)\" data-trust-level=\"2\" data-zone=\"corporate\"><rect x=\"846.5\" y=\"112\" width=\"1027.5\" height=\"182\" rx=\"12\" fill=\"#fff9c4\" stroke=\"#f9a825\" stroke-width=\"1.2\" /></g><g class=\"usv-cluster usv-diff--unchanged\" data-cluster-id=\"datacenter\" data-diff=\"unchanged\" data-group-id=\"datacenter\" data-label=\"Data Center (Trust Level 3)\" data-trust-level=\"3\" data-zone=\"datacenter\"><rect x=\"1333\" y=\"302\" width=\"548\" height=\"160\" rx=\"12\" fill=\"#c8e6c9\" stroke=\"#2e7d32\" stroke-width=\"1.2\" /></g><g class=\"usv-edge usv-edge--inversion usv-diff--unchanged\" data-diff=\"unchanged\" data-from=\"ext_user\" data-inversion=\"unchanged\" data-severity=\"medium\" data-to=\"waf\" data-trust-gap=\"1\" data-type=\"data\"><path d=\"M 112.63 157.59 C 120.66 163.58 128.42 170.77 134 179 C 170.56 232.88 127.36 271.8 170 321 C 199.37 354.89 312.75 394.75 387.06 418.11 L 396.82 421.15\" fill=\"none\" stroke=\"#cc0000\" stroke-width=\"3\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--data usv-diff--unchanged\" data-diff=\"unchanged\" data-from=\"waf\" data-to=\"web_server\" data-type=\"data\"><path d=\"M 513.08 436.9 C 599.31 435.23 762.45 432.07 854.3 430.3 L 864.32 430.11\" fill=\"none\" stroke=\"#3498db\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-2)\" /></g><g class=\"usv-edge usv-edge--data usv-diff--unchanged\" data-diff=\"unchanged\" data-from=\"ext_user\" data-inversion=\"fixed\" data-to=\"vpn_gateway\" data-type=\"data\"><path d=\"M 134.23 137 C 201.64 137 312.58 137 384.45 137 L 394.76 137\" fill=\"none\" stroke=\"#3498db\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-2)\" /></g><g class=\"usv-edge usv-edge--inversion usv-diff--unchanged\" data-diff=\"unchanged\" data-from=\"ext_user\" data-inversion=\"unchanged\" data-severity=\"medium\" data-to=\"mail_relay\" data-trust-gap=\"1\" data-type=\"data\"><path d=\"M 111.9 157.61 C 181.23 197.41 333.38 284.75 409.2 328.28 L 418.06 333.37\" fill=\"none\" stroke=\"#cc0000\" stroke-width=\"3\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--inversion usv-diff--unchanged\" data-diff=\"unchanged\" data-from=\"vpn_gateway\" data-inversion=\"changed\" data-old-severity=\"medium\" data-old-trust-gap=\"1\" data-severity=\"high\" data-to=\"workstation\" data-trust-gap=\"2\" data-type=\"data\"><path d=\"M 482.95 116.23 C 501.09 103.6 526.15 88.67 551 82 C 866.91 -2.85 973.92 -12.79 1287 82 C 1322.4 92.71 1356.9 117.32 1380.3 136.8 L 1388.1 143.45\" fill=\"none\" stroke=\"#7c3aed\" stroke-width=\"3\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-3)\" /></g><g class=\"usv-edge usv-edge--control usv-diff--unchanged\" data-diff=\"unchanged\" data-from=\"ad_server\" data-to=\"workstation\" data-type=\"control\"><path d=\"M 990.63 213.13 C 1074.1 203.36 1217.2 186.59 1312.7 175.41 L 1322.6 174.24\" fill=\"none\" stroke=\"#8e44ad\" stroke-width=\"2.72\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-4)\" /></g><g class=\"usv-edge usv-edge--control usv-diff--unchanged\" data-diff=\"unchanged\" data-from=\"ad_server\" data-to=\"file_server\" data-type=\"control\"><path d=\"M 990.63 222.67 C 1154.7 226.76 1574.9 237.22 1739.4 241.32 L 1749.9 241.58\" fill=\"none\" stroke=\"#8e44ad\" stroke-width=\"2.72\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-4)\" /></g><g class=\"usv-edge usv-edge--data usv-diff--unchanged\" data-diff=\"unchanged\" data-from=\"workstation\" data-to=\"file_server\" data-type=\"data\"><path d=\"M 1499.2 181.43 C 1571.8 195.96 1673.7 216.34 1740 229.6 L 1749.9 231.59\" fill=\"none\" stroke=\"#3498db\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-2)\" /></g><g class=\"usv-edge usv-edge--inversion usv-diff--unchanged\" data-diff=\"unchanged\" data-from=\"file_server\" data-inversion=\"unchanged\" data-severity=\"medium\" data-to=\"db_server\" data-trust-gap=\"1\" data-type=\"data\"><path d=\"M 1756.6 263.56 C 1683.9 293.19 1549.8 347.83 1472.1 379.51 L 1462.4 383.45\" fill=\"none\" stroke=\"#cc0000\" stroke-width=\"3\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--resource usv-diff--unchanged\" data-diff=\"unchanged\" data-from=\"db_server\" data-to=\"backup\" data-type=\"resource\"><path d=\"M 1481 414.53 C 1541.1 421.86 1630.3 428.32 1707 416 C 1719.8 413.94 1733.2 410.49 1745.8 406.58 L 1755.4 403.51\" fill=\"none\" stroke=\"#27ae60\" stroke-width=\"2.08\" stroke-linecap=\"round\" stroke-dasharray=\"1.5 4\" marker-end=\"url(#usv-arrow-5)\" /></g><g class=\"usv-edge usv-edge--feedback usv-diff--unchanged\" data-diff=\"unchanged\" data-from=\"backup\" data-to=\"db_server\" data-type=\"feedback\"><path d=\"M 1742.9 385.3 C 1687.8 387.41 1606.1 390.83 1535 395 C 1520.8 395.83 1505.8 396.83 1491.2 397.86 L 1481.3 398.58\" fill=\"none\" stroke=\"#e67e22\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-dasharray=\"4.8 4\" marker-end=\"url(#usv-arrow-6)\" /></g><g class=\"usv-edge usv-edge--inversion usv-diff--unchanged\" data-diff=\"unchanged\" data-from=\"mail_relay\" data-inversion=\"unchanged\" data-severity=\"medium\" data-to=\"workstation\" data-trust-gap=\"1\" data-type=\"data\"><path d=\"M 491.16 333.26 C 502.48 325.25 514.33 315.28 523 304 C 543.41 277.43 525.67 255.93 551 234 C 738.05 72.09 854.78 164.17 1102 155 C 1184.2 151.95 1204.8 152 1287 155 C 1295.3 155.3 1303.9 155.72 1312.6 156.21 L 1322.7 156.82\" fill=\"none\" stroke=\"#cc0000\" stroke-width=\"3\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--inversion usv-diff--added\" data-diff=\"added\" data-from=\"mail_relay\" data-inversion=\"new\" data-severity=\"medium\" data-to=\"ad_server\" data-trust-gap=\"1\" data-type=\"control\"><path d=\"M 498.4 333.35 C 514.61 325.96 533.42 317.99 551 312 C 650.3 278.15 768.55 251.35 844.29 235.84 L 854.23 233.82\" fill=\"none\" stroke=\"#d6336c\" stroke-width=\"4\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-7)\" /></g><g class=\"usv-edge usv-edge--data usv-diff--removed\" data-diff=\"removed\" data-from=\"web_server\" data-inversion=\"fixed\" data-to=\"db_server\" data-type=\"data\" opacity=\"0.35\"><path d=\"M 980.74 426.06 C 1067.5 421.6 1232.4 413.12 1330.7 408.08 L 1340.9 407.55\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-dasharray=\"4.8 4\" marker-end=\"url(#usv-arrow-8)\" /></g><g class=\"usv-node usv-node--component usv-diff--unchanged\" data-diff=\"unchanged\" data-kind=\"component\" data-label=\"External User\" data-node-id=\"ext_user\" data-trust-level=\"0\" data-zone=\"internet\"><rect x=\"15.79\" y=\"116.58\" width=\"118.42\" height=\"40.85\" rx=\"10\" fill=\"#cc0000\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"75\" y=\"140.57\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">External User</text></g><g class=\"usv-node usv-node--component usv-diff--unchanged\" data-diff=\"unchanged\" data-kind=\"component\" data-label=\"Threat Actor\" data-node-id=\"attacker\" data-trust-level=\"0\" data-zone=\"internet\"><rect x=\"17\" y=\"244.57\" width=\"116\" height=\"40.85\" rx=\"10\" fill=\"#cc0000\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"75\" y=\"268.57\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Threat Actor</text></g><g class=\"usv-node usv-node--component usv-diff--modified\" data-changed=\"zone\" data-diff=\"modified\" data-kind=\"component\" data-label=\"VPN Gateway\" data-node-id=\"vpn_gateway\" data-trust-level=\"0\" data-zone=\"internet\"><rect x=\"395.24\" y=\"116.58\" width=\"119.53\" height=\"40.85\" rx=\"10\" fill=\"#cc0000\" stroke=\"#7c3aed\" stroke-width=\"3\" filter=\"url(#usv-shadow-0)\" /><text x=\"455\" y=\"140.57\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">VPN Gateway</text></g><g class=\"usv-node usv-node--component usv-diff--unchanged\" data-diff=\"unchanged\" data-kind=\"component\" data-label=\"WAF\" data-node-id=\"waf\" data-trust-level=\"1\" data-zone=\"dmz\"><rect x=\"397\" y=\"417.57\" width=\"116\" height=\"40.85\" rx=\"10\" fill=\"#e65100\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"455\" y=\"441.57\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">WAF</text></g><g class=\"usv-node usv-node--component usv-diff--unchanged\" data-diff=\"unchanged\" data-kind=\"component\" data-label=\"Web Server\" data-node-id=\"web_server\" data-trust-level=\"1\" data-zone=\"dmz\"><rect x=\"864.5\" y=\"408.57\" width=\"116\" height=\"40.85\" rx=\"10\" fill=\"#e65100\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"922.5\" y=\"432.57\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">Web Server</text></g><g class=\"usv-node usv-node--component usv-diff--unchanged\" data-diff=\"unchanged\" data-kind=\"component\" data-label=\"Mail Relay\" data-node-id=\"mail_relay\" data-trust-level=\"1\" data-zone=\"dmz\"><rect x=\"397\" y=\"333.57\" width=\"116\" height=\"40.85\" rx=\"10\" fill=\"#e65100\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"455\" y=\"357.57\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">Mail Relay</text></g><g class=\"usv-node usv-node--component usv-diff--unchanged\" data-diff=\"unchanged\" data-kind=\"component\" data-label=\"Employee Workstation\" data-node-id=\"workstation\" data-trust-level=\"2\" data-zone=\"corporate\"><rect x=\"1323.1\" y=\"143.57\" width=\"175.79\" height=\"40.85\" rx=\"10\" fill=\"#f9a825\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"1411\" y=\"167.57\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">Employee Workstation</text></g><g class=\"usv-node usv-node--component usv-diff--unchanged\" data-diff=\"unchanged\" data-kind=\"component\" data-label=\"Active Directory\" data-node-id=\"ad_server\" data-trust-level=\"2\" data-zone=\"corporate\"><rect x=\"854.62\" y=\"200.57\" width=\"135.77\" height=\"40.85\" rx=\"10\" fill=\"#f9a825\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"922.5\" y=\"224.57\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">Active Directory</text></g><g class=\"usv-node usv-node--component usv-diff--unchanged\" data-diff=\"unchanged\" data-kind=\"component\" data-label=\"File Server\" data-node-id=\"file_server\" data-trust-level=\"2\" data-zone=\"corporate\"><rect x=\"1750\" y=\"222.57\" width=\"116\" height=\"40.85\" rx=\"10\" fill=\"#f9a825\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"1808\" y=\"246.57\" text-anchor=\"middle\" font-size=\"13\" fill=\"#1f2937\">File Server</text></g><g class=\"usv-node usv-node--component usv-diff--unchanged\" data-diff=\"unchanged\" data-kind=\"component\" data-label=\"Database Server\" data-node-id=\"db_server\" data-trust-level=\"3\" data-zone=\"datacenter\"><rect x=\"1341.24\" y=\"383.57\" width=\"139.52\" height=\"40.85\" rx=\"10\" fill=\"#2e7d32\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"1411\" y=\"407.57\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Database Server</text></g><g class=\"usv-node usv-node--component usv-diff--unchanged\" data-diff=\"unchanged\" data-kind=\"component\" data-label=\"Backup System\" data-node-id=\"backup\" data-trust-level=\"3\" data-zone=\"datacenter\"><rect x=\"1743.06\" y=\"362.57\" width=\"129.88\" height=\"40.85\" rx=\"10\" fill=\"#2e7d32\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"1808\" y=\"386.57\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Backup System</text></g><g class=\"usv-badge usv-badge--diff\" data-value=\"~\" data-ref=\"vpn_gateway\"><rect x=\"389.7\" y=\"148.59\" width=\"19.07\" height=\"17.68\" rx=\"8.84\" fill=\"#7c3aed\" stroke=\"#f8fafc\" stroke-width=\"1.77\" /><text x=\"399.24\" y=\"161.4\" text-anchor=\"middle\" font-size=\"11.05\" font-weight=\"bold\" fill=\"#ffffff\">~</text></g><g class=\"usv-label usv-label--cluster\" data-cluster-id=\"internet\"><text x=\"20\" y=\"99\" text-anchor=\"start\" font-size=\"12\" fill=\"#ffcccc\" font-weight=\"bold\" stroke=\"#ffcccc\" stroke-width=\"4.8\" stroke-linejoin=\"round\">Internet / Untrusted (Trust Level 0)</text><text x=\"20\" y=\"99\" text-anchor=\"start\" font-size=\"12\" fill=\"#660000\" font-weight=\"bold\">Internet / Untrusted (Trust Level 0)</text></g><g class=\"usv-label usv-label--cluster\" data-cluster-id=\"dmz\"><text x=\"623.56\" y=\"316\" text-anchor=\"start\" font-size=\"12\" fill=\"#ffe0b2\" font-weight=\"bold\" stroke=\"#ffe0b2\" stroke-width=\"4.8\" stroke-linejoin=\"round\">DMZ (Trust Level 1)</text><text x=\"623.56\" y=\"316\" text-anchor=\"start\" font-size=\"12\" fill=\"#663300\" font-weight=\"bold\">DMZ (Trust Level 1)</text></g><g class=\"usv-label usv-label--cluster\" data-cluster-id=\"corporate\"><text x=\"1662.87\" y=\"126\" text-anchor=\"start\" font-size=\"12\" fill=\"#fff9c4\" font-weight=\"bold\" stroke=\"#fff9c4\" stroke-width=\"4.8\" stroke-linejoin=\"round\">Corporate LAN (Trust Level 2)</text><text x=\"1662.87\" y=\"126\" text-anchor=\"start\" font-size=\"12\" fill=\"#665500\" font-weight=\"bold\">Corporate LAN (Trust Level 2)</text></g><g class=\"usv-label usv-label--cluster\" data-cluster-id=\"datacenter\"><text x=\"1345\" y=\"316\" text-anchor=\"start\" font-size=\"12\" fill=\"#c8e6c9\" font-weight=\"bold\" stroke=\"#c8e6c9\" stroke-width=\"4.8\" stroke-linejoin=\"round\">Data Center (Trust Level 3)</text><text x=\"1345\" y=\"316\" text-anchor=\"start\" font-size=\"12\" fill=\"#1b5e20\" font-weight=\"bold\">Data Center (Trust Level 3)</text></g><text x=\"-14\" y=\"-19.8\" text-anchor=\"start\" font-size=\"15\" font-weight=\"600\" fill=\"#111827\" opacity=\"0.65\" letter-spacing=\"0.4\">Corporate Network Drift</text><g class=\"usv-edge-label\" data-from=\"ext_user\" data-to=\"waf\"><text x=\"264.5\" y=\"317.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">! INVERSION ! · HTTPS</text><text x=\"264.5\" y=\"317.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#475569\">! INVERSION ! · HTTPS</text></g><g class=\"usv-edge-label\" data-from=\"waf\" data-to=\"web_server\"><text x=\"647\" y=\"428.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">Filtered Traffic</text><text x=\"647\" y=\"428.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#475569\">Filtered Traffic</text></g><g class=\"usv-edge-label\" data-from=\"ext_user\" data-to=\"vpn_gateway\"><text x=\"264.5\" y=\"133.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">FIXED INVERSION · VPN Tunnel</text><text x=\"264.5\" y=\"133.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#94a3b8\">FIXED INVERSION · VPN Tunnel</text></g><g class=\"usv-edge-label\" data-from=\"ext_user\" data-to=\"mail_relay\"><text x=\"264.5\" y=\"192.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">! INVERSION ! · SMTP</text><text x=\"264.5\" y=\"192.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#475569\">! INVERSION ! · SMTP</text></g><g class=\"usv-edge-label\" data-from=\"vpn_gateway\" data-to=\"workstation\"><text x=\"922.5\" y=\"11.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\" style=\"font-family: DejaVu Sans, Segoe UI Symbol, Apple Symbols, sans-serif\">~ INVERSION (medium → high) · Remote Access</text><text x=\"922.5\" y=\"11.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#7c3aed\" style=\"font-family: DejaVu Sans, Segoe UI Symbol, Apple Symbols, sans-serif\">~ INVERSION (medium → high) · Remote Access</text></g><g class=\"usv-edge-label\" data-from=\"ad_server\" data-to=\"workstation\"><text x=\"1194.5\" y=\"176.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">Group Policy</text><text x=\"1194.5\" y=\"176.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#475569\">Group Policy</text></g><g class=\"usv-edge-label\" data-from=\"ad_server\" data-to=\"file_server\"><text x=\"1411\" y=\"228.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">Auth Tokens</text><text x=\"1411\" y=\"228.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#475569\">Auth Tokens</text></g><g class=\"usv-edge-label\" data-from=\"workstation\" data-to=\"file_server\"><text x=\"1621\" y=\"186.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">SMB</text><text x=\"1621\" y=\"186.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#475569\">SMB</text></g><g class=\"usv-edge-label\" data-from=\"file_server\" data-to=\"db_server\"><text x=\"1621\" y=\"283.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">! INVERSION ! · SQL Queries</text><text x=\"1621\" y=\"283.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#475569\">! INVERSION ! · SQL Queries</text></g><g class=\"usv-edge-label\" data-from=\"db_server\" data-to=\"backup\"><text x=\"1621\" y=\"412.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">Replication</text><text x=\"1621\" y=\"412.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#475569\">Replication</text></g><g class=\"usv-edge-label\" data-from=\"backup\" data-to=\"db_server\"><text x=\"1621\" y=\"382.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">Restore Status</text><text x=\"1621\" y=\"382.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#475569\">Restore Status</text></g><g class=\"usv-edge-label\" data-from=\"mail_relay\" data-to=\"workstation\"><text x=\"922.5\" y=\"134.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">! INVERSION ! · Email Delivery</text><text x=\"922.5\" y=\"134.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#475569\">! INVERSION ! · Email Delivery</text></g><g class=\"usv-edge-label\" data-from=\"mail_relay\" data-to=\"ad_server\"><text x=\"647\" y=\"255.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">! NEW INVERSION ! · LDAP Bind</text><text x=\"647\" y=\"255.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#d6336c\">! NEW INVERSION ! · LDAP Bind</text></g><g class=\"usv-edge-label\" data-from=\"web_server\" data-to=\"db_server\"><text x=\"1194.5\" y=\"406.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">FIXED INVERSION · Direct SQL</text><text x=\"1194.5\" y=\"406.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#94a3b8\">FIXED INVERSION · Direct SQL</text></g><g class=\"usv-legend\"><path d=\"M 8 571.93 L 36.73 571.93\" fill=\"none\" stroke=\"#3498db\" stroke-width=\"1.6\" stroke-linecap=\"round\" /><text x=\"42.25\" y=\"575.8\" text-anchor=\"start\" font-size=\"11.05\" fill=\"#111827\">Data Flow</text><path d=\"M 119.83 571.93 L 148.56 571.93\" fill=\"none\" stroke=\"#e67e22\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-dasharray=\"4.8 4\" /><text x=\"154.08\" y=\"575.8\" text-anchor=\"start\" font-size=\"11.05\" fill=\"#111827\">Feedback</text><path d=\"M 229.59 571.93 L 258.32 571.93\" fill=\"none\" stroke=\"#27ae60\" stroke-width=\"2.08\" stroke-linecap=\"round\" stroke-dasharray=\"1.5 4\" /><text x=\"263.84\" y=\"575.8\" text-anchor=\"start\" font-size=\"11.05\" fill=\"#111827\">Resource</text><path d=\"M 336.84 571.93 L 365.57 571.93\" fill=\"none\" stroke=\"#8e44ad\" stroke-width=\"2.72\" stroke-linecap=\"round\" /><text x=\"371.09\" y=\"575.8\" text-anchor=\"start\" font-size=\"11.05\" fill=\"#111827\">Control</text><path d=\"M 433.37 571.93 L 462.1 571.93\" fill=\"none\" stroke=\"#cc0000\" stroke-width=\"3\" stroke-linecap=\"round\" /><text x=\"467.63\" y=\"575.8\" text-anchor=\"start\" font-size=\"11.05\" fill=\"#111827\">INVERSION</text><rect x=\"550.44\" y=\"566.41\" width=\"17.68\" height=\"11.05\" rx=\"3\" fill=\"none\" stroke=\"#d6336c\" stroke-width=\"2\" /><text x=\"573.64\" y=\"575.8\" text-anchor=\"start\" font-size=\"11.05\" fill=\"#111827\">+ added</text><rect x=\"642.85\" y=\"566.41\" width=\"17.68\" height=\"11.05\" rx=\"3\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" /><text x=\"666.06\" y=\"575.8\" text-anchor=\"start\" font-size=\"11.05\" fill=\"#111827\" style=\"font-family: DejaVu Sans, Segoe UI Symbol, Apple Symbols, sans-serif\">− removed</text><rect x=\"749.62\" y=\"566.41\" width=\"17.68\" height=\"11.05\" rx=\"3\" fill=\"none\" stroke=\"#7c3aed\" stroke-width=\"2\" /><text x=\"772.83\" y=\"575.8\" text-anchor=\"start\" font-size=\"11.05\" fill=\"#111827\">~ modified</text></g></svg>"
+}

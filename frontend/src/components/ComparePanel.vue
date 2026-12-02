@@ -121,9 +121,35 @@
             Only changes and their neighbours
           </label>
         </div>
+        <GroupingControls
+          v-model="grouping"
+          :groups="groups"
+          :loading="groupsLoading"
+          :expandable="expandable"
+          :keep-option="driftMode === 'privilege_gradient'"
+          id-prefix="drift-grouping"
+          @expand="expandAndRedraw"
+        />
+        <div class="drift-actions">
+          <button type="button" class="btn btn-small" :disabled="driftLoading" @click="loadDrift">Redraw</button>
+        </div>
         <p v-if="driftError" class="error-message">{{ driftError }}</p>
         <p v-else-if="driftLoading" class="drift-loading">Drawing the drift picture…</p>
-        <InteractiveSvg v-if="drift" :svg-text="drift.svg" :model="drift.model" :export-html="exportDrift" :reportable="false" />
+        <InteractiveSvg
+          v-if="drift"
+          :svg-text="drift.svg"
+          :model="drift.model"
+          :export-html="exportDrift"
+          :reportable="false"
+          :focus-ref="driftFocus"
+          @select="onSelect"
+        />
+        <DriftInversions
+          v-if="drift && hasInversions"
+          :inversions="drift.inversions"
+          :model="drift.model"
+          @select="(r) => (driftFocus = r)"
+        />
       </div>
 
       <!-- Diff Results -->
@@ -198,12 +224,17 @@ import { ref, inject, watch, computed } from 'vue'
 import {
   compareContents,
   downloadTextFile,
+  analyzeAttackGraphFromContent,
+  analyzePrivilegeGradientFromContent,
   exportDriftHtmlFromContent,
   getTimestamp,
   interactiveDriftFromContent
 } from '../services/api.js'
 import { detectTemplateType, TemplateType } from '../utils/template-detector.js'
 import InteractiveSvg from './InteractiveSvg.vue'
+import GroupingControls from './interactive/GroupingControls.vue'
+import DriftInversions from './interactive/DriftInversions.vue'
+import { useGrouping } from '../composables/useGrouping.js'
 
 // Watch for clean trigger from parent
 const cleanTrigger = inject('cleanTrigger')
@@ -368,6 +399,9 @@ function resetPanel() {
   loading.value = false
   error.value = null
   diffResult.value = null
+  drift.value = null
+  driftFocus.value = null
+  resetGrouping()
 }
 
 // The drift picture exists for attack graphs and privilege gradients
@@ -377,8 +411,34 @@ const driftMode = computed(() => {
   return DRIFT_MODES[detectTemplateType(oldContent.value, oldFormat.value).type] || null
 })
 
+// Grouping of the drift picture: the groups of the new version
+const driftSvg = computed(() => (drift.value ? drift.value.svg : null))
+const {
+  grouping, groups, groupsLoading, expandable, params: groupingParams, onSelect, expand, reset: resetGrouping
+} = useGrouping({
+  content: newContent,
+  fileFormat: newFormat,
+  svgText: driftSvg,
+  analyze: (content, configFormat, params) =>
+    driftMode.value === 'privilege_gradient'
+      ? analyzePrivilegeGradientFromContent(content, configFormat, params)
+      : driftMode.value === 'attack_graph'
+        ? analyzeAttackGraphFromContent(content, configFormat, params)
+        : Promise.resolve({})
+})
+const driftFocus = ref(null)
+const hasInversions = computed(() => {
+  const inv = drift.value && drift.value.inversions
+  return !!inv && ['new', 'fixed', 'changed'].some((k) => (inv[k] || []).length)
+})
+
+function expandAndRedraw(groupId) {
+  expand(groupId)
+  loadDrift()
+}
+
 function driftParams() {
-  return { mode: driftMode.value, show_unchanged: !onlyChanges.value }
+  return { mode: driftMode.value, show_unchanged: !onlyChanges.value, ...groupingParams() }
 }
 
 async function loadDrift() {
@@ -725,6 +785,10 @@ function downloadReport() {
   gap: 0.4rem;
   font-size: 0.85rem;
   color: var(--text-secondary);
+}
+
+.drift-actions {
+  margin-bottom: 0.75rem;
 }
 
 .drift-loading {

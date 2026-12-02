@@ -5,6 +5,19 @@ All notable changes to USecVisLib will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Web UI: grouping controls** in the Attack Graph and Privilege Gradient panels: group by, collapse (as in the file, none, all, auto up to a node target, or chosen groups) and, for privilege gradients, keeping the components of an inversion next to their collapsed group. Selecting a collapsed card offers **Expand this group**. Downloads use the same options.
+- **Web UI: drift view** in File Compare: the grouping options for the drift picture, and for privilege gradients a table of new, changed and fixed inversions whose rows select the connection in the picture.
+- Group statistics (`get_stats()["groups"]`, `/analyze/attack-graph` and `/analyze/privilege-gradient` with `group_by`) report `collapsed_in_file`: the file's own `[groups."<id>"] collapsed`, which wins over any collapse option (`null` when the file does not set it).
+- `VisualizationDiff.summary_report(result=...)` reports a given result.
+
+### Fixed
+
+- `/diff/compare` reports (`generate_report` / `include_report`) named the server's temporary copies of the uploads (`/tmp/usecvislib_api_.../upload_....tml`) as the old and new versions, and ignored `ignore_paths`. They now name the uploaded files and report the comparison the response describes.
+
 ## [0.7.1] - 2026-12-02
 
 Interactive pages follow the viewer's light/dark setting, and the shine pack is deprecated in favour of the SVG engine.

@@ -257,6 +257,13 @@ modified elements are marked, and a **change** filter picks them out. Tick
 the drift picture as an offline page. See
 [Drift pictures](INTERACTIVE_GUIDE.md#drift-pictures).
 
+The drift picture takes the same [grouping options](#grouping-attack-graphs-and-privilege-gradients)
+as the panels (the groups are those of the modified file); **Redraw** applies
+them. For privilege gradients, a **Privilege inversions** table lists the
+inversions the modified file adds (**New**), changes (**Changed**: trust gap
+or severity) and removes (**Fixed**); clicking a row selects that connection
+in the picture.
+
 ### Engagement
 
 Show the pictures of one assessment together, linked.
@@ -428,6 +435,26 @@ Several templates include icons by default:
 Templates with icons have `_with_icons` in their filename. Non-icon versions are also available for comparison.
 
 ---
+
+## Grouping (Attack Graphs and Privilege Gradients)
+
+Large attack graphs and privilege gradients can draw groups of hosts or
+components as one summary card. The Attack Graph and Privilege Gradient
+panels (and the drift picture in File Compare) have these options, under
+the engine and style:
+
+| Option | What it does |
+|--------|--------------|
+| **Group by** | Attack graphs: a host field (e.g. `zone`, `os`) or `ip/N` (networks such as `ip/24`). Privilege gradients: a component field (e.g. `role`); groups never span zones. Empty: as in the file (`graph.group_by` / `gradient.group_by`). |
+| **Collapse** | *As in the file*, *None*, *All groups*, *Largest first, up to a node count* (with **Node target**), or *Chosen groups*: tick the groups to collapse. The list comes from the file and the Group by value. |
+| **Keep components in an inversion** | Privilege gradients: the members of a collapsed group that take part in an inversion stay drawn next to its card. |
+
+With the SVG engine, selecting a collapsed card shows **Expand this group**:
+the picture is drawn again with that group open and the others still
+collapsed. A group the file collapses or opens itself
+(`[groups."<id>"] collapsed = true` / `false`) always follows the file: it
+shows as *set in the file* in the list, and its card says so instead of
+offering Expand. Downloads (PNG, PDF, SVG, Graphviz) use the same options.
 
 ## Advanced Graph Analysis (Attack Graphs)
 
@@ -883,6 +910,9 @@ A privilege gradient graph maps how trust, control, and resources are distribute
 - **Automatic Inversion Detection**: Flags where lower-trust components influence higher-trust ones
 - **Severity Classification**: Critical (gap >= 3), High (gap >= 2), Medium (gap = 1)
 - **Compact Legend**: Inline legend showing influence type colors and inversion marker
+
+Components can be grouped and groups collapsed into summary cards: see
+[Grouping](#grouping-attack-graphs-and-privilege-gradients).
 
 ### Actions
 

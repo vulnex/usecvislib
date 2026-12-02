@@ -879,6 +879,12 @@ def get_export_sections_for_file(
 # =============================================================================
 
 
+def _upload_name(filename: Optional[str]) -> str:
+    """An uploaded file's own name for reports: the base name, without backticks."""
+    name = re.split(r"[\\/]", filename or "")[-1].replace("`", "")
+    return name or "unknown"
+
+
 @router.post(
     "/diff/compare", response_model=DiffResponse, tags=["Comparison"], summary="Compare two configuration files"
 )
@@ -954,6 +960,9 @@ def compare_configs(
         # Perform comparison
         diff = VisualizationDiff(old_viz, new_viz)
         result = diff.compare(ignore_paths=ignore_list)
+        # The report names the uploaded files, not the server's temp copies
+        result.old_source = _upload_name(old_file.filename)
+        result.new_source = _upload_name(new_file.filename)
 
         # Build response
         changes = []
@@ -977,7 +986,7 @@ def compare_configs(
 
         report = None
         if should_include_report:
-            report = diff.summary_report(include_details=True)
+            report = diff.summary_report(include_details=True, result=result)
 
         logger.info(
             f"Compared {sanitize_filename_for_log(old_file.filename)} vs {sanitize_filename_for_log(new_file.filename)}: {summary.total} changes"

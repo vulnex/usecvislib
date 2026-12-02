@@ -276,12 +276,25 @@ def test_size_check_counts_what_is_drawn(tmp_path):
 def test_stats_groups(sample_file):
     ag = AttackGraphs(sample_file, "unused", group_by="zone")
     ag.load()
-    assert ag.get_stats()["groups"]["dmz"] == {"hosts": 2, "vulnerabilities": 1, "max_cvss": 9.1}
+    assert ag.get_stats()["groups"]["dmz"] == {
+        "hosts": 2, "vulnerabilities": 1, "max_cvss": 9.1, "collapsed_in_file": None,
+    }  # fmt: skip
     plain_file = Path(sample_file).with_name("plain.json")
     plain_file.write_text(json.dumps(_without_explicit_group()), encoding="utf-8")
     plain = AttackGraphs(str(plain_file), "unused")
     plain.load()
     assert "groups" not in plain.get_stats()
+
+
+def test_stats_say_what_the_file_collapses(tmp_path):
+    """A group's own collapsed setting wins over any collapse option, so the stats report it."""
+    path = tmp_path / "pinned.json"
+    path.write_text(json.dumps({**SAMPLE, "groups": {"dmz": {"collapsed": True}}}), encoding="utf-8")
+    ag = AttackGraphs(str(path), "unused", group_by="zone", collapse="none")
+    ag.load()
+    groups = ag.get_stats()["groups"]
+    assert groups["dmz"]["collapsed_in_file"] is True
+    assert all(g["collapsed_in_file"] is None for gid, g in groups.items() if gid != "dmz")
 
 
 def test_builder(tmp_path):

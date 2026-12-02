@@ -779,6 +779,10 @@ class AttackGraphGroupStats(BaseModel):
     hosts: int
     vulnerabilities: int
     max_cvss: Optional[float] = Field(default=None, description="Highest CVSS among the group's vulnerabilities")
+    collapsed_in_file: Optional[bool] = Field(
+        default=None,
+        description="The file's own [groups.<id>] collapsed, which wins over the collapse option; null when not set",
+    )
 
 
 class GraphStats(BaseModel):
@@ -826,6 +830,10 @@ class GradientGroupStats(BaseModel):
     members: int
     inversions: int = Field(description="Inversions the group's members take part in")
     max_severity: Optional[str] = Field(default=None, description="Worst of those inversions: medium, high, critical")
+    collapsed_in_file: Optional[bool] = Field(
+        default=None,
+        description="The file's own [groups.<id>] collapsed, which wins over the collapse option; null when not set",
+    )
 
 
 class GradientStats(BaseModel):
