@@ -45,31 +45,54 @@ _IMPORT_LINE = re.compile(r"^import \{[^}]*\} from '\./usv_interactive\.js'\n", 
 _XML_DECL = re.compile(r"^\s*<\?xml[^>]*\?>\s*")
 
 PAGE_CSS = """
-:root { color-scheme: light; }
+:root {
+  color-scheme: light;
+  --page: #f8fafc; --text: #1f2937; --panel: #fff; --view: #fff; --line: #e2e8f0; --control: #cbd5e1;
+  --muted: #64748b; --soft: #f1f5f9; --metric: #eef2f7; --mode: #dbeafe; --mode-text: #1e3a8a;
+  --scenario: #fef2f2; --scenario-text: #7f1d1d; --scenario-metric: #fee2e2; --better: #dcfce7; --better-text: #14532d;
+  --row-hover: #eff6ff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-usv-scheme="light"]) {
+    color-scheme: dark;
+    --page: #020617; --text: #e2e8f0; --panel: #111827; --view: #0f172a; --line: #1f2937; --control: #334155;
+    --muted: #94a3b8; --soft: #1e293b; --metric: #1e293b; --mode: #1e3a8a; --mode-text: #dbeafe;
+    --scenario: #450a0a; --scenario-text: #fecaca; --scenario-metric: #7f1d1d; --better: #14532d; --better-text: #dcfce7;
+    --row-hover: #172554;
+  }
+}
+:root[data-usv-scheme="dark"] {
+  color-scheme: dark;
+  --page: #020617; --text: #e2e8f0; --panel: #111827; --view: #0f172a; --line: #1f2937; --control: #334155;
+  --muted: #94a3b8; --soft: #1e293b; --metric: #1e293b; --mode: #1e3a8a; --mode-text: #dbeafe;
+  --scenario: #450a0a; --scenario-text: #fecaca; --scenario-metric: #7f1d1d; --better: #14532d; --better-text: #dcfce7;
+  --row-hover: #172554;
+}
 * { box-sizing: border-box; }
-body { margin: 0; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1f2937; background: #f8fafc; }
+body { margin: 0; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--text); background: var(--page); }
 header { padding: 10px 16px; background: #0f172a; color: #f8fafc; }
 header h1 { margin: 0; font-size: 17px; }
 header p { margin: 2px 0 0; font-size: 12px; color: #94a3b8; }
-#bar { padding: 6px 16px; background: #fff; border-bottom: 1px solid #e2e8f0; font-size: 13px; }
+header .scheme { margin-left: auto; background: transparent; color: #cbd5e1; border-color: #475569; }
+#bar { padding: 6px 16px; background: var(--panel); border-bottom: 1px solid var(--line); font-size: 13px; }
 #bar .row, #bar .line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 3px 0; }
 [hidden] { display: none !important; }
-#bar .line-title { min-width: 80px; color: #64748b; }
-#bar .search { width: 220px; padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 4px; }
-#bar .count { color: #64748b; }
-.btn, .chip, .close { border: 1px solid #cbd5e1; background: #fff; border-radius: 4px; padding: 2px 9px; cursor: pointer; font: inherit; }
+#bar .line-title { min-width: 80px; color: var(--muted); }
+#bar .search { width: 220px; padding: 4px 8px; border: 1px solid var(--control); border-radius: 4px; background: var(--panel); color: var(--text); }
+#bar .count { color: var(--muted); }
+.btn, .chip, .close { border: 1px solid var(--control); background: var(--panel); color: var(--text); border-radius: 4px; padding: 2px 9px; cursor: pointer; font: inherit; }
 .chip { border-radius: 999px; font-size: 12px; }
 .chip.on { background: #2563eb; border-color: #2563eb; color: #fff; }
-.mode-chip { padding: 2px 9px; border-radius: 999px; background: #dbeafe; color: #1e3a8a; }
-.metric { padding: 2px 8px; border-radius: 4px; background: #eef2f7; font-size: 12px; }
-#bar .scenario { padding: 3px 6px; border-radius: 4px; background: #fef2f2; color: #7f1d1d; }
-#bar .scenario .metric { background: #fee2e2; }
-#bar .scenario .metric.better { background: #dcfce7; color: #14532d; }
+.mode-chip { padding: 2px 9px; border-radius: 999px; background: var(--mode); color: var(--mode-text); }
+.metric { padding: 2px 8px; border-radius: 4px; background: var(--metric); font-size: 12px; }
+#bar .scenario { padding: 3px 6px; border-radius: 4px; background: var(--scenario); color: var(--scenario-text); }
+#bar .scenario .metric { background: var(--scenario-metric); }
+#bar .scenario .metric.better { background: var(--better); color: var(--better-text); }
 #details .btn.whatif-on { border-color: #f87171; color: #fca5a5; }
 #details .btn.small { margin-left: 6px; padding: 0 6px; font-size: 11px; }
 #details li.mitigated { text-decoration: line-through; color: #94a3b8; }
 main { display: flex; height: calc(100vh - 130px); min-height: 360px; }
-#view { position: relative; flex: 1; min-width: 0; overflow: hidden; background: #fff; cursor: grab; }
+#view { position: relative; flex: 1; min-width: 0; overflow: hidden; background: var(--view); cursor: grab; }
 #stage { transform-origin: 0 0; padding: 16px; }
 #stage svg { max-width: none; height: auto; display: block; }
 #details { width: 340px; overflow-y: auto; padding: 12px 16px; background: #0f172a; color: #e2e8f0; font-size: 13px; }
@@ -98,15 +121,15 @@ footer { padding: 4px 16px; font-size: 11px; color: #94a3b8; }
 header { display: flex; align-items: center; gap: 12px; }
 header .logo { max-height: 40px; max-width: 160px; }
 .classification { padding: 3px 16px; background: #b91c1c; color: #fff; font-weight: 700; text-align: center; letter-spacing: .08em; text-transform: uppercase; font-size: 12px; }
-#findings { padding: 8px 16px 16px; background: #fff; border-top: 1px solid #e2e8f0; }
+#findings { padding: 8px 16px 16px; background: var(--panel); border-top: 1px solid var(--line); }
 #findings h2 { margin: 6px 0; font-size: 16px; }
 #findings h3 { margin: 14px 0 4px; font-size: 14px; }
-#findings .count, #findings .muted { color: #64748b; font-weight: normal; }
+#findings .count, #findings .muted { color: var(--muted); font-weight: normal; }
 #findings table { width: 100%; border-collapse: collapse; font-size: 13px; }
-#findings th, #findings td { padding: 4px 8px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: top; }
-#findings th { background: #f1f5f9; }
+#findings th, #findings td { padding: 4px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+#findings th { background: var(--soft); }
 #findings tr[data-ref-id] { cursor: pointer; }
-#findings tr[data-ref-id]:hover, #findings tr[data-ref-id]:focus { background: #eff6ff; outline: none; }
+#findings tr[data-ref-id]:hover, #findings tr[data-ref-id]:focus { background: var(--row-hover); outline: none; }
 @media print {
   #bar, #details, #tip { display: none !important; }
   main { height: auto; }
@@ -117,7 +140,7 @@ header .logo { max-height: 40px; max-width: 160px; }
 """
 
 PAGE = """<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-usv-picture-scheme="{scheme}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -127,27 +150,47 @@ PAGE = """<!DOCTYPE html>
 <style>{css}</style>
 </head>
 <body>
-{banner}<header>{logo}<div><h1>{title}</h1><p>{subtitle}</p></div></header>
+{banner}<header>{logo}<div><h1>{title}</h1><p>{subtitle}</p></div>{toggle}</header>
 <div id="bar"></div>
 <main><div id="view"><div id="stage">{svg}</div></div><aside id="details" hidden></aside></main>
 <div id="tip" hidden></div>
 {findings}<footer>{footer}Interactive export by USecVisLib {version} (VULNEX). Works offline; nothing is loaded from the network.</footer>{banner}
-<script type="application/json" id="usv-model">{model}</script>
+{other}<script type="application/json" id="usv-model">{model}</script>
 <script type="module">{script}</script>
 </body>
 </html>
 """
 
+# Light/dark toggle; the page script shows it
+SCHEME_TOGGLE = '<button type="button" id="scheme" class="btn scheme" hidden></button>'
+
+# The picture in the page's own colour scheme is inline (it shows without
+# script and prints); the other scheme's picture waits in a <template>, as
+# the two share <defs> ids. A switch remounts, and the hash keeps the state.
 BOOT = """
 const model = JSON.parse(document.getElementById('usv-model').textContent)
-mountPage({
-  stage: document.getElementById('stage'),
-  viewport: document.getElementById('view'),
-  bar: document.getElementById('bar'),
-  details: document.getElementById('details'),
-  tip: document.getElementById('tip'),
-  findings: document.getElementById('findings'),
-  model
+const stage = document.getElementById('stage')
+const own = document.documentElement.getAttribute('data-usv-picture-scheme')
+const pictures = { [own]: stage.querySelector('svg').cloneNode(true) }
+const other = document.getElementById('usv-other-scheme')
+if (other) pictures[own === 'dark' ? 'light' : 'dark'] = other.content.querySelector('svg')
+let ctl = null
+let shown = own
+mountSchemes(document.getElementById('scheme'), (scheme) => {
+  const want = pictures[scheme] ? scheme : own
+  if (ctl && want === shown) return
+  if (ctl) ctl.unmount()
+  if (want !== shown) stage.replaceChildren(pictures[want].cloneNode(true))
+  shown = want
+  ctl = mountPage({
+    stage,
+    viewport: document.getElementById('view'),
+    bar: document.getElementById('bar'),
+    details: document.getElementById('details'),
+    tip: document.getElementById('tip'),
+    findings: document.getElementById('findings'),
+    model
+  })
 })
 """
 
@@ -178,11 +221,24 @@ def script_hash(script: str) -> str:
     return "'sha256-" + base64.b64encode(hashlib.sha256(script.encode("utf-8")).digest()).decode("ascii") + "'"
 
 
-def build_page(svg_text: str, model: dict[str, Any], title: str = "", subtitle: str = "", report: Any = None) -> str:
+def build_page(
+    svg_text: str,
+    model: dict[str, Any],
+    title: str = "",
+    subtitle: str = "",
+    report: Any = None,
+    scheme: str = "light",
+    other_svg: str | None = None,
+) -> str:
     """Assemble the HTML page for a picture and its interactive model.
 
     ``report`` (a ``report.ReportOptions``) makes it a report: title, logo,
     classification banner, footer, findings, redacted fields.
+
+    The page follows the viewer's light/dark preference and has a toggle.
+    ``scheme`` is the colour scheme of ``svg_text``'s preset; ``other_svg``
+    is the same picture in the other scheme (without it, only the page
+    around the picture changes).
     """
     from .. import __version__
     from . import report as reports
@@ -206,6 +262,9 @@ def build_page(svg_text: str, model: dict[str, Any], title: str = "", subtitle: 
         f"default-src 'none'; script-src {script_hash(script)}; style-src 'unsafe-inline'; "
         "img-src data:; font-src data:; base-uri 'none'; form-action 'none'"
     )
+    if scheme not in ("light", "dark"):
+        raise ValueError(f"Invalid scheme '{scheme}'. Allowed: dark, light")
+    other = f'<template id="usv-other-scheme">{_XML_DECL.sub("", other_svg)}</template>\n' if other_svg else ""
     return PAGE.format(
         csp=csp,
         version=html.escape(__version__),
@@ -219,11 +278,22 @@ def build_page(svg_text: str, model: dict[str, Any], title: str = "", subtitle: 
         logo=logo,
         findings=findings,
         footer=footer,
+        scheme=scheme,
+        toggle=SCHEME_TOGGLE,
+        other=other,
     )
 
 
 def build(viz: Any, svg_text: str, details: str = "full", report: Any = None) -> str:
-    """The interactive HTML page of a visualization whose SVG-engine picture is ``svg_text``."""
+    """The interactive HTML page of a visualization whose SVG-engine picture is ``svg_text``.
+
+    The page also holds the picture in the other colour scheme (``sv_dark``
+    for a light preset, ``sv_default`` for a dark one) for viewers who
+    prefer it.
+    """
+    from . import render_other_scheme
+
+    scheme, other_svg = render_other_scheme(viz)
     model = viz.interactive_model(svg=svg_text, details=details)
     meta = model.get("metadata", {})
     if report is not None:  # the subtitle shows no metadata the report redacts
@@ -239,7 +309,9 @@ def build(viz: Any, svg_text: str, details: str = "full", report: Any = None) ->
         )
         if part
     )
-    return build_page(svg_text, model, model.get("title", ""), subtitle, report=report)
+    return build_page(
+        svg_text, model, model.get("title", ""), subtitle, report=report, scheme=scheme, other_svg=other_svg
+    )
 
 
 # --------------------------------------------------------------- engagements
@@ -255,7 +327,7 @@ ENGAGEMENT_PAGE = """<!DOCTYPE html>
 <style>{css}</style>
 </head>
 <body>
-<header><div><h1>{title}</h1><p>{subtitle}</p></div></header>
+<header><div><h1>{title}</h1><p>{subtitle}</p></div>{toggle}</header>
 <nav id="tabs" role="tablist">{tabs}</nav>
 <div id="bar"></div>
 <main><div id="view"><div id="stage"></div></div><aside id="details" hidden></aside></main>
@@ -269,14 +341,15 @@ ENGAGEMENT_PAGE = """<!DOCTYPE html>
 """
 
 ENGAGEMENT_CSS = """
-#tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 16px 0; background: #fff; }
-#tabs button { border: 1px solid #cbd5e1; border-bottom: none; border-radius: 6px 6px 0 0; background: #f1f5f9; padding: 5px 12px; cursor: pointer; font: inherit; text-align: left; }
-#tabs button.on { background: #fff; border-color: #2563eb; box-shadow: inset 0 2px 0 #2563eb; }
-#tabs button small { display: block; color: #64748b; font-size: 11px; }
+#tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 16px 0; background: var(--panel); }
+#tabs button { border: 1px solid var(--control); border-bottom: none; border-radius: 6px 6px 0 0; background: var(--soft); color: var(--text); padding: 5px 12px; cursor: pointer; font: inherit; text-align: left; }
+#tabs button.on { background: var(--panel); border-color: #2563eb; box-shadow: inset 0 2px 0 #2563eb; }
+#tabs button small { display: block; color: var(--muted); font-size: 11px; }
 """
 
 # One picture in the document at a time: engine SVGs number their <defs> ids,
-# so two would clash. The others wait in inert <template>s.
+# so two would clash. The others, and each picture in the other colour
+# scheme, wait in inert <template>s.
 ENGAGEMENT_BOOT = """
 const data = JSON.parse(document.getElementById('usv-engagement').textContent)
 const parts = {
@@ -289,6 +362,11 @@ const parts = {
 const tabs = [...document.querySelectorAll('#tabs [data-picture]')]
 let current = -1
 let ctl = null
+let scheme = 'light'
+function pictureTemplate(index) {
+  const other = document.getElementById(`usv-picture-${index}-other`)
+  return data.pictures[index].scheme === scheme || !other ? document.getElementById(`usv-picture-${index}`) : other
+}
 function show(index, target = null, initial = false) {
   if (ctl) ctl.unmount()
   current = index
@@ -300,7 +378,7 @@ function show(index, target = null, initial = false) {
       // the link just isn't updated
     }
   }
-  parts.stage.replaceChildren(document.getElementById(`usv-picture-${index}`).content.cloneNode(true))
+  parts.stage.replaceChildren(pictureTemplate(index).content.cloneNode(true))
   tabs.forEach((tab, i) => {
     tab.classList.toggle('on', i === index)
     tab.setAttribute('aria-selected', String(i === index))
@@ -323,7 +401,11 @@ function alsoIn(r) {
 }
 tabs.forEach((tab, i) => tab.addEventListener('click', () => show(i)))
 const wanted = new URLSearchParams(location.hash.slice(1)).get('picture')
-show(Math.max(0, data.pictures.findIndex((p) => p.id === wanted)), null, true)
+mountSchemes(document.getElementById('scheme'), (chosen) => {
+  scheme = chosen
+  // A switch repaints the open picture; the hash keeps its selection
+  show(current < 0 ? Math.max(0, data.pictures.findIndex((p) => p.id === wanted)) : current, null, true)
+})
 """
 
 
@@ -344,11 +426,17 @@ def build_engagement_page(built: dict[str, Any]) -> str:
         for p in pictures
     )
     templates = "\n".join(
-        f'<template id="usv-picture-{i}">{_XML_DECL.sub("", p["svg"])}</template>' for i, p in enumerate(pictures)
+        f'<template id="usv-picture-{i}{suffix}">{_XML_DECL.sub("", svg)}</template>'
+        for i, p in enumerate(pictures)
+        for suffix, svg in (("", p["svg"]), ("-other", p.get("other_svg")))
+        if svg
     )
     data = {
         "name": built["name"],
-        "pictures": [{k: p[k] for k in ("id", "title", "module", "model")} for p in pictures],
+        "pictures": [
+            {**{k: p[k] for k in ("id", "title", "module", "model")}, "scheme": p.get("scheme", "light")}
+            for p in pictures
+        ],
         "links": built["links"],
     }
     links = len(built["links"])
@@ -367,6 +455,7 @@ def build_engagement_page(built: dict[str, Any]) -> str:
         subtitle=esc(subtitle, quote=False),
         css=PAGE_CSS + ENGAGEMENT_CSS + STATIC.joinpath("usv_interactive.css").read_text(encoding="utf-8"),
         tabs=tabs,
+        toggle=SCHEME_TOGGLE,
         templates=templates,
         data=_json_for_html(data),
         script=script,

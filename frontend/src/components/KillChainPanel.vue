@@ -208,6 +208,7 @@ import {
   validateKillChainFromContent,
 } from '../services/api.js'
 import { TemplateType } from '../utils/template-detector.js'
+import { defaultSvgStyle } from '../utils/color-scheme.js'
 
 const props = defineProps({
   styles: { type: Array, default: () => [] },
@@ -238,7 +239,7 @@ const availableStyles = computed(() => {
 })
 
 watch(renderEngine, (engine) => {
-  style.value = engine === 'svg' ? 'sv_default' : 'kc_default'
+  style.value = engine === 'svg' ? defaultSvgStyle() : 'kc_default'
 })
 
 const phaseBreakdown = computed(() => {

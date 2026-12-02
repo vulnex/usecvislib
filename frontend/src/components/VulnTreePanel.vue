@@ -222,6 +222,7 @@ import {
   validateVulnTreeFromContent,
 } from '../services/api.js'
 import { TemplateType } from '../utils/template-detector.js'
+import { defaultSvgStyle } from '../utils/color-scheme.js'
 
 const props = defineProps({
   styles: { type: Array, default: () => [] },
@@ -265,7 +266,7 @@ const availableStyles = computed(() => {
 })
 
 watch(renderEngine, (engine) => {
-  style.value = engine === 'svg' ? 'sv_default' : 'vt_default'
+  style.value = engine === 'svg' ? defaultSvgStyle() : 'vt_default'
 })
 
 const severityBreakdown = computed(() => {

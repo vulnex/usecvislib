@@ -117,3 +117,36 @@ test('engagement page: tabs, one picture at a time, Also-in across pictures', as
   await page.locator('#stage g.usv-node[data-node-id="log4shell"]').click({ force: true })
   await expect(page.locator('#details button.ref', { hasText: 'log4j-core' })).not.toContainText('(same name)')
 })
+
+test('colour scheme: follows the viewer, the toggle switches and keeps the selection', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.goto(page_url('attack_graph_report.html'))
+  await expect(page.locator('html')).toHaveAttribute('data-usv-scheme', 'dark')
+  await expect(page.locator('#stage svg')).toHaveAttribute('data-usv-theme', 'sv_dark')
+  await page.locator('#findings tr[data-ref-id="vuln_web_rce"]').click()
+  await expect(page.locator('#details h2')).toHaveText('Web RCE')
+
+  const toggle = page.locator('#scheme')
+  await expect(toggle).toHaveText('Light')
+  await toggle.click()
+  await expect(page.locator('html')).toHaveAttribute('data-usv-scheme', 'light')
+  await expect(page.locator('#stage svg')).toHaveCount(1)
+  await expect(page.locator('#stage svg')).toHaveAttribute('data-usv-theme', 'sv_default')
+  await expect(page.locator('#details h2')).toHaveText('Web RCE') // the hash brings the selection back
+  await expect(page.locator('#bar .row')).toHaveCount(1) // one UI, not two
+
+  // The choice wins over the viewer's setting from now on
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expect(page.locator('#stage svg')).toHaveAttribute('data-usv-theme', 'sv_default')
+})
+
+test('colour scheme: engagement pictures switch too', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.goto(page_url('engagement.html'))
+  await expect(page.locator('#stage svg')).toHaveAttribute('data-usv-theme', 'sv_default')
+  await page.locator('#scheme').click()
+  await expect(page.locator('#stage svg')).toHaveAttribute('data-usv-theme', 'sv_dark')
+  await page.locator('#tabs button').nth(1).click()
+  await expect(page.locator('#stage svg')).toHaveAttribute('data-usv-theme', 'sv_dark')
+  await expect(page.locator('#stage svg')).toHaveCount(1)
+})

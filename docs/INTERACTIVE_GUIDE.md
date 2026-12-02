@@ -31,7 +31,9 @@ pictures, Binary Visualization, Cloud, Mermaid and Custom diagrams stay static.
 1. Open a module tab and load a configuration.
 2. Keep **Engine** at *SVG (modern)*, the default for these modules. The
    **Output Format** only decides what **Download** saves (PNG, PDF or SVG);
-   the preview is interactive either way, and opens fitted to the view.
+   the preview is interactive either way, and opens fitted to the view. The
+   **Style** starts at `sv_dark` when your browser prefers a dark colour
+   scheme, `sv_default` otherwise.
 3. Click **Generate**.
 
 The preview becomes interactive (a Graphviz preview shows a tip pointing
@@ -83,6 +85,13 @@ curl -X POST "http://localhost:8003/visualize/attack-graph?format=html&render_en
 behind the picture: descriptions, fields, threat lists, mitigations, CVEs.
 That can be more than the picture shows. For sharing outside the team use
 `minimal`: labels, kinds, severity and structure only (overlays still work).
+
+**Light and dark.** The page follows the viewer's light/dark setting: it
+holds the picture in the style you chose and the same picture in the other
+colour scheme (`sv_dark` for a light style, `sv_default` for a dark one), and
+shows the one that matches. **Dark** / **Light** in the header switches; the
+selection and the what-if scenario stay. Engagement pages do the same for
+every picture. Without scripts the page shows the picture in your chosen style.
 
 **Links.** A page opened as `report.html#node=web01` selects that node;
 `#path=internet,web01,db01` highlights a path; `#whatif=n:vuln_web,e:a>b#0,m:S-1`

@@ -105,6 +105,47 @@ def test_minimal_details(tmp_path):
     assert "details: minimal" in page
 
 
+OTHER_SCHEME = re.compile(r'<template id="usv-other-scheme">(.*?)</template>', re.S)
+SV_STYLE_FILES = sorted(
+    p.name
+    for p in (REPO / "src" / "usecvislib" / "models").glob("config_*.tml")
+    if "[sv_default]" in p.read_text(encoding="utf-8")
+)
+
+
+@pytest.mark.parametrize(
+    "styleid,scheme,other",
+    [(None, "light", "sv_dark"), ("sv_corporate", "light", "sv_dark"), ("sv_dark", "dark", "sv_default")],
+)
+def test_page_holds_the_other_colour_scheme(tmp_path, styleid, scheme, other):
+    options = {"styleid": styleid} if styleid else {}
+    viz, page = _export(tmp_path, "attack_tree", "attack-trees/insider_threat.tml", options)
+    _check_page(page)
+    assert f'<html lang="en" data-usv-picture-scheme="{scheme}">' in page
+    assert f'data-usv-theme="{styleid or "sv_default"}"' in page.split("<template", 1)[0]  # inline: as asked
+    assert f'data-usv-theme="{other}"' in OTHER_SCHEME.search(page).group(1)
+    assert '<button type="button" id="scheme"' in page
+    assert viz.styleid == (styleid or "sv_default")  # the second render leaves the instance as it was
+
+
+@pytest.mark.parametrize("style_file", SV_STYLE_FILES)
+def test_every_svg_module_has_a_light_and_a_dark_preset(style_file):
+    from usecvislib.svgengine import SCHEME_PRESETS, themes
+
+    config = utils.ConfigModel(style_file)
+    assert not themes.is_dark(config.get(SCHEME_PRESETS["light"]))
+    assert themes.is_dark(config.get(SCHEME_PRESETS["dark"]))
+
+
+def test_is_dark_reads_the_page_background():
+    from usecvislib.svgengine.themes import is_dark
+
+    assert is_dark({"page": {"background": "#0f172a"}}) and is_dark({"page": {"background": "#000"}})
+    assert is_dark({"page": {"background": "gradient:#020617>#1e293b"}})
+    assert not is_dark({"page": {"background": "#ffffff"}}) and not is_dark({})
+    assert not is_dark({"page": {"background": "white"}})  # not hex: light
+
+
 HOSTILE = [
     "</script><script>alert(1)</script>",
     '<img src=x onerror="alert(2)">',
