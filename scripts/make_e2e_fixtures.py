@@ -112,6 +112,10 @@ def build() -> dict[str, str]:
         if route != "threat-model":  # threat models have no /validate route
             validation = client.post(f"/validate/{route}", files=_upload(TEMPLATES / template))
             out[f"api/validate_{name}.json"] = as_json(ok(validation).json())
+    # Trend chart (Matplotlib, no interactive view): its statistics and validation
+    trend = TEMPLATES / "trends" / "engagement_metrics.toml"
+    out["api/analyze_trend.json"] = as_json(ok(client.post("/analyze/trend", files=_upload(trend))).json())
+    out["api/validate_trend.json"] = as_json(ok(client.post("/validate/trend", files=_upload(trend))).json())
     # Grouping: the groups /analyze lists, a collapsed attack graph, a grouped gradient
     for name, route, template, params in GROUPING:
         out[f"api/{name}.json"] = as_json(

@@ -31,6 +31,7 @@ export const TemplateType = {
   TIMELINE: 'timeline',
   VULN_TREE: 'vuln-tree',
   MATRIX: 'matrix',
+  TREND: 'trend',
   UNKNOWN: 'unknown'
 }
 
@@ -49,6 +50,7 @@ export const TemplateTypeNames = {
   [TemplateType.TIMELINE]: 'Incident Timeline',
   [TemplateType.VULN_TREE]: 'Vulnerability Tree',
   [TemplateType.MATRIX]: 'Matrix / Scorecard',
+  [TemplateType.TREND]: 'Trend Chart',
   [TemplateType.UNKNOWN]: 'Unknown'
 }
 
@@ -67,6 +69,7 @@ export const TemplateTypePanels = {
   [TemplateType.TIMELINE]: 'Timeline',
   [TemplateType.VULN_TREE]: 'Vuln Tree',
   [TemplateType.MATRIX]: 'Matrix',
+  [TemplateType.TREND]: 'Trend',
   [TemplateType.UNKNOWN]: null
 }
 
@@ -143,6 +146,13 @@ function isTimeline(obj) {
 function isMatrix(obj) {
   // Matrices have a [matrix] table and a rows list
   return Boolean(obj.matrix && typeof obj.matrix === 'object' && !Array.isArray(obj.matrix) && Array.isArray(obj.rows))
+}
+
+function isTrend(obj) {
+  // Trend charts have a [trend] table and a series (or tidy rows) list
+  return Boolean(
+    obj.trend && typeof obj.trend === 'object' && !Array.isArray(obj.trend) && (Array.isArray(obj.series) || Array.isArray(obj.rows))
+  )
 }
 
 function isVulnTree(obj) {
@@ -344,6 +354,11 @@ export function detectTemplateType(content, format = null) {
   // Matrix is very specific (has a [matrix] table + rows[])
   if (isMatrix(obj)) {
     return { type: TemplateType.MATRIX, confidence: 'high', detectedFormat }
+  }
+
+  // Trend chart is very specific (has a [trend] table + series[] or rows[])
+  if (isTrend(obj)) {
+    return { type: TemplateType.TREND, confidence: 'high', detectedFormat }
   }
 
   // Vulnerability Tree is very specific (has a [dependencies] package table)

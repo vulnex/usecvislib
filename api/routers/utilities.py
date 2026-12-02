@@ -101,6 +101,7 @@ from ..schemas import (
     ThreatModelEngine,
     ThreatModelStyle,
     TimelineStyle,
+    TrendStyle,
     VisualizationMode,
     VulnTreeStyle,
 )
@@ -223,6 +224,7 @@ async def get_available_styles(request: Request):
         "vuln_tree": [s.value for s in VulnTreeStyle],
         "maestro": [s.value for s in MaestroStyle],
         "matrix": [s.value for s in MatrixStyle],
+        "trend": [s.value for s in TrendStyle],
     }
 
 

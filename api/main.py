@@ -65,6 +65,7 @@ from .routers import (
     settings,
     threat_models,
     timeline,
+    trend,
     utilities,
     vulntree,
 )
@@ -247,6 +248,7 @@ app.include_router(timeline.router)
 app.include_router(vulntree.router)
 app.include_router(sectionmap.router)
 app.include_router(matrix.router)
+app.include_router(trend.router)
 
 
 # =============================================================================

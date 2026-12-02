@@ -2230,6 +2230,35 @@ export async function exportDriftHtmlFromContent(oldContent, newContent, configF
 }
 
 /**
+ * Trend chart (metrics over time, Matplotlib): the picture in png, svg or pdf.
+ */
+export async function visualizeTrendFromContent(content, outputFormat = 'png', style = 'tr_default', configFormat = 'toml') {
+  const formData = new FormData()
+  formData.append('file', createFileFromContent(content, 'trend', configFormat))
+  const response = await api.post(`/visualize/trend?format=${outputFormat}&style=${style}`, formData, {
+    responseType: 'blob',
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
+  return response.data
+}
+
+/** Trend chart statistics: each series' first, last, min, max and change, and the time span. */
+export async function analyzeTrendFromContent(content, configFormat = 'toml') {
+  const formData = new FormData()
+  formData.append('file', createFileFromContent(content, 'trend', configFormat))
+  const response = await api.post('/analyze/trend', formData, { headers: { 'Content-Type': 'multipart/form-data' } })
+  return response.data
+}
+
+/** Validate a trend chart definition: {valid, errors}. */
+export async function validateTrendFromContent(content, configFormat = 'toml') {
+  const formData = new FormData()
+  formData.append('file', createFileFromContent(content, 'trend', configFormat))
+  const response = await api.post('/validate/trend', formData, { headers: { 'Content-Type': 'multipart/form-data' } })
+  return response.data
+}
+
+/**
  * Compare an ordered series of versions: each consecutive pair and the net change (POST /diff/series).
  * @param {File[]} files - The versions in order, oldest first (2 to 20)
  * @param {string[]} ignorePaths - Paths to ignore in every comparison

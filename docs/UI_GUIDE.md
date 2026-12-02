@@ -58,6 +58,7 @@ The main navigation tabs for visualization modules:
 | **Architecture** | 🏗️ | Component diagrams and dependency graphs |
 | **Privilege Gradient** | 🛡️ | Trust zone visualization with inversion detection |
 | **Matrix** | ▦ | Scorecards and coverage grids: rows by columns, each cell in a named state (SVG engine only) |
+| **Trend** | 📈 | Metrics over time across snapshots: hosts, findings by severity, exploitable paths |
 | **Binary Analysis** | 📊 | Analyze binary file patterns |
 
 ### Tools Dropdown
@@ -904,6 +905,22 @@ severity = "low"
 ```
 
 ---
+
+## Trend Panel
+
+The Trend panel draws how metrics evolve across snapshots: one panel per
+metric, all sharing the time axis. Series that name the same `panel` are
+drawn together, and a panel can stack its series (e.g. findings by
+severity). Start from `templates/trends/engagement_metrics.toml`; the
+format is described in `usecvislib/trend.py`.
+
+| Control | Description |
+|---------|-------------|
+| **Output Format** | PNG, SVG or PDF (Matplotlib; there is no interactive view) |
+| **Style** | `tr_default`, `tr_light`, `tr_dark`, `tr_print`, `tr_minimal`, `tr_corporate` |
+| **Generate Visualization** | Draw the chart |
+| **Analyze** | Series, panels, points and time span, and per series its first, last, min, max and change |
+| **Validate** | Check the definition (no series, series without points, repeated names, unknown kinds) |
 
 ## Privilege Gradient Panel
 

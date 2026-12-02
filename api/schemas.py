@@ -659,6 +659,52 @@ class TimelineStats(BaseModel):
     metadata: Optional[TemplateMetadata] = Field(default=None, description="Template metadata")
 
 
+class TrendStyle(str, Enum):
+    """Available trend chart styles (Matplotlib tr_*)."""
+
+    DEFAULT = "tr_default"
+    LIGHT = "tr_light"
+    DARK = "tr_dark"
+    PRINT = "tr_print"
+    MINIMAL = "tr_minimal"
+    CORPORATE = "tr_corporate"
+
+
+class TrendFormat(str, Enum):
+    """Trend chart output formats."""
+
+    PNG = "png"
+    SVG = "svg"
+    PDF = "pdf"
+
+
+class TrendSeriesStats(BaseModel):
+    """One series of a trend chart."""
+
+    unit: str = ""
+    panel: str = ""
+    points: int = 0
+    first: Optional[float] = None
+    last: Optional[float] = None
+    min: Optional[float] = None
+    max: Optional[float] = None
+    change: Optional[float] = Field(default=None, description="last - first")
+
+
+class TrendStats(BaseModel):
+    """Trend chart statistics response."""
+
+    name: str
+    total_series: int
+    total_panels: int
+    total_points: int
+    start_time: str = ""
+    end_time: str = ""
+    series: dict[str, TrendSeriesStats] = Field(default_factory=dict)
+    warnings: list[str] = Field(default_factory=list)
+    metadata: Optional[TemplateMetadata] = Field(default=None, description="Template metadata")
+
+
 class VulnTreeStyle(str, Enum):
     """Available vulnerability dependency tree styles (Graphviz vt_* and SVG-engine sv_*)."""
 

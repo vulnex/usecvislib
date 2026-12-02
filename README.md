@@ -643,6 +643,7 @@ The FastAPI-based REST API provides programmatic access to all features.
 | **Architecture** | `POST /visualize/component-diagram`, `/analyze/component-diagram`, `/validate/component-diagram`, `/visualize/dependency-graph`, `/analyze/dependency-graph`, `/validate/dependency-graph` |
 | **Binary** | `POST /visualize/binary`, `/analyze/binary` |
 | **Matrix** | `POST /visualize/matrix`, `/analyze/matrix`, `/validate/matrix`, `/interactive/matrix` (SVG engine) |
+| **Trend Chart** | `POST /visualize/trend` (png, svg, pdf; `tr_*` styles), `/analyze/trend`, `/validate/trend` (metrics over time, Matplotlib) |
 | **Section Map** | `POST /visualize/section-map`, `/analyze/section-map`, `/validate/section-map`, `/interactive/section-map` (a binary's sections with the entropy you measured; SVG engine) |
 | **Custom Diagrams** | `POST /custom-diagrams/visualize`, `/custom-diagrams/validate`, `/custom-diagrams/stats`, `/custom-diagrams/import`, `/custom-diagrams/from-template`; `GET /custom-diagrams/shapes`, `/custom-diagrams/templates`, `/custom-diagrams/layouts`, `/custom-diagrams/styles` |
 | **Mermaid** | `POST /visualize/mermaid`, `/analyze/mermaid`; `GET /mermaid/templates`, `/mermaid/template/{category}/{name}`, `/mermaid/themes`, `/mermaid/types` |
