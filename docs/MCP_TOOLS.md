@@ -1,6 +1,6 @@
 # MCP Tools Reference
 
-Reference for the 75 tools, 21 resources (18 fixed URIs and 3 URI templates) and 10 prompt templates provided by the `usecvislib-mcp` server (v0.6.0, requires usecvislib 0.7.0).
+Reference for the 79 tools, 22 resources (19 fixed URIs and 3 URI templates) and 10 prompt templates provided by the `usecvislib-mcp` server (v0.7.0, requires usecvislib 0.7.0).
 
 To see what each visualization looks like before picking one, browse the [render gallery](https://vulnex.github.io/usecvislib-gallery/): every bundled template rendered with every engine, view and style preset.
 
@@ -19,6 +19,7 @@ To see what each visualization looks like before picking one, browse the [render
 - [Architecture — Dependency Graphs (3)](#dependency-graphs)
 - [Kill Chain / MITRE ATT&CK (4)](#kill-chain)
 - [Incident Timeline (3)](#incident-timeline)
+- [Trend Chart (3)](#trend-chart)
 - [Vulnerability Dependency Tree (3)](#vulnerability-dependency-tree)
 - [MAESTRO (4)](#maestro)
 - [Matrix / Scorecard (3)](#matrix--scorecard)
@@ -26,11 +27,11 @@ To see what each visualization looks like before picking one, browse the [render
 - [Utilities (4)](#utilities)
 - [Batch (1)](#batch)
 - [Export (2)](#export)
-- [Analysis (3)](#analysis)
+- [Analysis (4)](#analysis)
 - [Drift (1)](#drift)
 - [Engagements and Reports (3)](#engagements-and-reports)
 - [Interactive Model (1)](#interactive-model)
-- [Resources Reference (21)](#resources-reference)
+- [Resources Reference (22)](#resources-reference)
 - [Prompt Templates (10)](#prompt-templates)
 
 ---
@@ -645,6 +646,40 @@ Get event and phase counts, lanes, time span, severity distribution, response me
 
 ---
 
+## Trend Chart
+
+Tools for metrics over time across snapshots (hosts, findings by severity, exploitable paths...). Drawn with Matplotlib: no SVG engine and no interactive page.
+
+### `generate_trend_chart`
+
+One panel per metric, all sharing the time axis. Series that name the same `panel` are drawn together, and a panel can stack its series.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `config` | dict | *(required)* | Config with `trend` (`name`), `series` (`name`, `unit`, `kind` line/area/step/bar, `panel`, `severity` or `color`, `points` = `[{t, value}]` with ISO-8601 times) and/or tidy `rows` (`{t, metric, value}`), and optional `panels` by name (`stacked`, `unit`). Schema: `usecvislib://schemas/trend` |
+| `format` | str | `"png"` | Output format: `png`, `pdf`, `svg` |
+| `style` | str | `"tr_default"` | Style preset: `tr_default`, `tr_light`, `tr_dark`, `tr_print`, `tr_minimal`, `tr_corporate` |
+
+### `validate_trend_chart`
+
+Validate a trend chart configuration: no series, series without points, repeated names, unknown kinds.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `config` | dict | *(required)* | Configuration to validate |
+
+**Response:** `{"valid": true/false, "errors": [...]}`
+
+### `get_trend_stats`
+
+Get the series, panels and points, the time span, and per series its unit, panel, first, last, min, max and change (last - first).
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `config` | dict | *(required)* | Configuration to analyze |
+
+---
+
 ## Vulnerability Dependency Tree
 
 Tools for software composition analysis: which dependencies expose the application to known CVEs.
@@ -928,7 +963,20 @@ Compare two visualization configs and return a structural diff.
 | `new_config` | dict | *(required)* | New version |
 | `viz_type` | str | *(required)* | `attack_tree`, `attack_graph`, `threat_model`, `privilege_gradient`, `component_diagram`, `dependency_graph`, `kill_chain`, `incident_timeline`, `vuln_tree`, `maestro`, or `matrix` |
 
-**Response:** JSON with change summary (added, removed, modified counts) and detailed changes list. To see the changes as a picture, use [`render_drift`](#render_drift).
+**Response:** JSON with change summary (added, removed, modified counts) and detailed changes list; `old_source` / `new_source` are `old_config` / `new_config`. To see the changes as a picture, use [`render_drift`](#render_drift).
+
+### `compare_series`
+
+Compare an ordered series of versions: each consecutive step (v1 → v2, v2 → v3, ...) and the net change from the first to the last. Something added in one step and removed in a later one shows in the steps but not in the net change.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `configs` | list | *(required)* | The versions in order, oldest first (2 to 20 config dicts) |
+| `viz_type` | str | *(required)* | As for `compare_visualizations` |
+| `labels` | list | `None` | Names for the versions (e.g. dates), one per config; default `v1`, `v2`, ... |
+| `ignore_paths` | list | `None` | Path prefixes to ignore in every comparison |
+
+**Response:** JSON with `sources` (the labels), `summary` (`versions`, per-step counts, net counts), `has_changes`, `steps` (one diff per pair, with its changes) and `overall` (the net diff).
 
 ---
 
@@ -1055,6 +1103,7 @@ Style types: `attack-trees`, `attack-graphs`, `threat-models`, `custom-diagrams`
 | `usecvislib://schemas/maestro` | MAESTRO agentic-AI threat model config schema |
 | `usecvislib://schemas/matrix` | Matrix / scorecard config schema |
 | `usecvislib://schemas/section-map` | Section map config schema |
+| `usecvislib://schemas/trend` | Trend chart config schema |
 
 Each schema resource returns JSON with description, format, field definitions, and examples.
 
