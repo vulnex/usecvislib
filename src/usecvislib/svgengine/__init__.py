@@ -93,6 +93,35 @@ def render_svg_text(viz) -> str:
     return importlib.import_module(_require_painter(viz)).render_svg(viz)
 
 
+# Presets the other colour scheme is painted with (every SVG-engine module has both)
+SCHEME_PRESETS = {"light": "sv_default", "dark": "sv_dark"}
+
+
+def render_other_scheme(viz) -> tuple[str, str | None]:
+    """The colour scheme of ``viz``'s preset and its picture in the other scheme.
+
+    Returns:
+        ``(scheme, svg_text)``: "light" or "dark", and the picture painted
+        with ``SCHEME_PRESETS`` of the other one (``None`` when the module's
+        style file has no such preset).
+    """
+    from .. import utils
+    from .themes import is_dark
+
+    scheme = "dark" if is_dark(viz.style) else "light"
+    other = SCHEME_PRESETS["light" if scheme == "dark" else "dark"]
+    try:
+        style = utils.ConfigModel(viz.STYLE_FILE).get(other)
+    except (KeyError, utils.FileError):
+        return scheme, None
+    saved = viz.style, viz.styleid
+    viz.style, viz.styleid = style, other
+    try:
+        return scheme, render_svg_text(viz)
+    finally:
+        viz.style, viz.styleid = saved
+
+
 def paint(viz, outputfile: str) -> str:
     """Paint a visualization instance with the SVG engine.
 

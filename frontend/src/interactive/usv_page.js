@@ -76,6 +76,36 @@ function duration(minutes) {
 }
 
 /**
+ * Light/dark: the page follows the viewer's colour-scheme preference until
+ * the toggle is used, then keeps that choice. Sets data-usv-scheme on <html>
+ * (the page CSS reads it) and calls onChange('light' | 'dark') at once and
+ * on every change; onChange repaints the picture.
+ */
+export function mountSchemes(toggle, onChange) {
+  const media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null
+  let chosen = null
+  const current = () => chosen || (media && media.matches ? 'dark' : 'light')
+  const apply = () => {
+    const scheme = current()
+    document.documentElement.setAttribute('data-usv-scheme', scheme)
+    if (toggle) {
+      toggle.textContent = scheme === 'dark' ? 'Light' : 'Dark'
+      toggle.title = `Show the ${scheme === 'dark' ? 'light' : 'dark'} colour scheme`
+    }
+    onChange(scheme)
+  }
+  if (toggle) {
+    toggle.hidden = false
+    toggle.addEventListener('click', () => {
+      chosen = current() === 'dark' ? 'light' : 'dark'
+      apply()
+    })
+  }
+  if (media && media.addEventListener) media.addEventListener('change', () => chosen || apply())
+  apply()
+}
+
+/**
  * Mount the page UI.
  *
  * @param {object} parts - {stage, viewport, bar, details, tip, model}

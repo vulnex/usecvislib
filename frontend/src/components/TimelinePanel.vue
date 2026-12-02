@@ -239,6 +239,7 @@ import {
   validateTimelineFromContent,
 } from '../services/api.js'
 import { TemplateType } from '../utils/template-detector.js'
+import { defaultSvgStyle } from '../utils/color-scheme.js'
 
 const props = defineProps({
   styles: { type: Array, default: () => [] },
@@ -289,7 +290,7 @@ const availableStyles = computed(() => {
 })
 
 watch(renderEngine, (engine) => {
-  style.value = engine === 'svg' ? 'sv_default' : 'tl_default'
+  style.value = engine === 'svg' ? defaultSvgStyle() : 'tl_default'
 })
 
 const severityBreakdown = computed(() => {

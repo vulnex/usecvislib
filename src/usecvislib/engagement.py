@@ -55,7 +55,7 @@ from pathlib import Path
 from typing import Any, Optional, Union
 
 from . import registry, utils
-from .svgengine import render_svg_text
+from .svgengine import render_other_scheme, render_svg_text
 
 MAX_PICTURES = 25
 # Drawing options a picture may set (passed to the module's class)
@@ -265,8 +265,14 @@ class Engagement:
                 errors += [f"Picture '{picture['id']}': {p}" for p in problems]
         return errors
 
-    def build(self, details: str = "full") -> dict[str, Any]:
+    def build(self, details: str = "full", schemes: bool = False) -> dict[str, Any]:
         """Render every picture with its interactive model, and what they share.
+
+        Args:
+            details: Interactive model detail level ("full" | "minimal").
+            schemes: Also paint each picture in the other colour scheme
+                (for the HTML page): adds ``scheme`` ("light" | "dark", that
+                of the picture's preset) and ``other_svg`` to each picture.
 
         Returns:
             ``{"name", "description", "pictures": [{"id", "module", "title",
@@ -287,15 +293,16 @@ class Engagement:
                 viz.load()
                 svg = render_svg_text(viz)
                 model = viz.interactive_model(svg=svg, details=details)
-                built.append(
-                    {
-                        "id": picture["id"],
-                        "module": picture["module"],
-                        "title": str(picture.get("title") or model.get("title") or picture["id"]),
-                        "svg": svg,
-                        "model": model,
-                    }
-                )
+                entry = {
+                    "id": picture["id"],
+                    "module": picture["module"],
+                    "title": str(picture.get("title") or model.get("title") or picture["id"]),
+                    "svg": svg,
+                    "model": model,
+                }
+                if schemes:
+                    entry["scheme"], entry["other_svg"] = render_other_scheme(viz)
+                built.append(entry)
         return {
             "name": self.name,
             "description": self.description,
@@ -307,4 +314,4 @@ class Engagement:
         """One offline interactive page: a tab per picture, "Also in" links between them."""
         from .svgengine.html_export import build_engagement_page
 
-        return build_engagement_page(self.build(details=details))
+        return build_engagement_page(self.build(details=details, schemes=True))
