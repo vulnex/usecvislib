@@ -115,6 +115,7 @@ import TimelinePanel from './components/TimelinePanel.vue'
 import TrendPanel from './components/TrendPanel.vue'
 import VulnTreePanel from './components/VulnTreePanel.vue'
 import MatrixPanel from './components/MatrixPanel.vue'
+import ControlFlowPanel from './components/ControlFlowPanel.vue'
 import ArchitecturePanel from './components/ArchitecturePanel.vue'
 import ThreatModelsPanel from './components/ThreatModelsPanel.vue'
 import DocumentationPanel from './components/DocumentationPanel.vue'
@@ -165,6 +166,7 @@ const primaryTabs = [
   { id: 'trend', name: 'Trend', icon: '📈' },
   { id: 'vuln-tree', name: 'Vuln Tree', icon: '🔗' },
   { id: 'matrix', name: 'Matrix', icon: '▦' },
+  { id: 'control-flow', name: 'Control Flow', icon: '🔀' },
   { id: 'custom-diagram', name: 'Custom Diagrams', icon: '🎨' },
   { id: 'mermaid', name: 'Mermaid', icon: '🧜' },
   { id: 'cloud', name: 'Cloud', icon: '☁️' },
@@ -218,6 +220,7 @@ const componentMap = {
   'trend': TrendPanel,
   'vuln-tree': VulnTreePanel,
   'matrix': MatrixPanel,
+  'control-flow': ControlFlowPanel,
   'custom-diagram': CustomDiagramPanel,
   'mermaid': MermaidDiagramPanel,
   'cloud': CloudDiagramPanel,
@@ -295,6 +298,12 @@ const currentProps = computed(() => {
       return {
         ...baseProps,
         styles: styles.value.matrix || [],
+        formats: formats.value
+      }
+    case 'control-flow':
+      return {
+        ...baseProps,
+        styles: styles.value.control_flow || [],
         formats: formats.value
       }
     case 'custom-diagram':

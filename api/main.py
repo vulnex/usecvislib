@@ -53,6 +53,7 @@ from .routers import (
     attack_trees,
     binary,
     cloud,
+    controlflow,
     custom_diagrams,
     icons,
     images,
@@ -249,6 +250,7 @@ app.include_router(vulntree.router)
 app.include_router(sectionmap.router)
 app.include_router(matrix.router)
 app.include_router(trend.router)
+app.include_router(controlflow.router)
 
 
 # =============================================================================

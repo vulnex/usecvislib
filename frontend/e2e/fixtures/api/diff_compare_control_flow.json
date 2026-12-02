@@ -1,0 +1,205 @@
+{
+ "changes": [
+  {
+   "change_type": "modified",
+   "description": "Changed binary",
+   "new_value": "authd 2.1.1 (illustrative)",
+   "old_value": "authd 2.1.0 (illustrative)",
+   "path": "cfg.binary"
+  },
+  {
+   "change_type": "modified",
+   "description": "Changed name",
+   "new_value": "check_login (build 2)",
+   "old_value": "check_login (build 1)",
+   "path": "cfg.name"
+  },
+  {
+   "change_type": "added",
+   "description": "Added item CRYPTO_memcmp",
+   "new_value": {
+    "external": true,
+    "id": "CRYPTO_memcmp",
+    "library": "libcrypto.so.3"
+   },
+   "old_value": null,
+   "path": "functions[id=CRYPTO_memcmp]"
+  },
+  {
+   "change_type": "added",
+   "description": "Added item audit_login",
+   "new_value": {
+    "external": true,
+    "id": "audit_login",
+    "library": "libauthdb.so"
+   },
+   "old_value": null,
+   "path": "functions[id=audit_login]"
+  },
+  {
+   "change_type": "modified",
+   "description": "Changed address",
+   "new_value": "0x40201c",
+   "old_value": "0x402010",
+   "path": "functions[id=check_login].blocks[id=compare].address"
+  },
+  {
+   "change_type": "modified",
+   "description": "Modified item at index 0",
+   "new_value": "CRYPTO_memcmp",
+   "old_value": "strncmp",
+   "path": "functions[id=check_login].blocks[id=compare].calls[0]"
+  },
+  {
+   "change_type": "modified",
+   "description": "Modified item at index 2",
+   "new_value": "call CRYPTO_memcmp",
+   "old_value": "mov rdx, [rbp-0x18]",
+   "path": "functions[id=check_login].blocks[id=compare].instructions[2]"
+  },
+  {
+   "change_type": "modified",
+   "description": "Modified item at index 3",
+   "new_value": "test eax, eax",
+   "old_value": "call strncmp",
+   "path": "functions[id=check_login].blocks[id=compare].instructions[3]"
+  },
+  {
+   "change_type": "modified",
+   "description": "Modified item at index 4",
+   "new_value": "jnz 0x402080",
+   "old_value": "test eax, eax",
+   "path": "functions[id=check_login].blocks[id=compare].instructions[4]"
+  },
+  {
+   "change_type": "removed",
+   "description": "Removed item at index 5",
+   "new_value": null,
+   "old_value": "jnz 0x402080",
+   "path": "functions[id=check_login].blocks[id=compare].instructions[5]"
+  },
+  {
+   "change_type": "added",
+   "description": "Added calls",
+   "new_value": [
+    "audit_login"
+   ],
+   "old_value": null,
+   "path": "functions[id=check_login].blocks[id=grant].calls"
+  },
+  {
+   "change_type": "modified",
+   "description": "Modified item at index 0",
+   "new_value": "mov rdi, rbx",
+   "old_value": "mov eax, 1",
+   "path": "functions[id=check_login].blocks[id=grant].instructions[0]"
+  },
+  {
+   "change_type": "modified",
+   "description": "Modified item at index 1",
+   "new_value": "call audit_login",
+   "old_value": "ret",
+   "path": "functions[id=check_login].blocks[id=grant].instructions[1]"
+  },
+  {
+   "change_type": "added",
+   "description": "Added item at index 2",
+   "new_value": "mov eax, 1",
+   "old_value": null,
+   "path": "functions[id=check_login].blocks[id=grant].instructions[2]"
+  },
+  {
+   "change_type": "added",
+   "description": "Added item at index 3",
+   "new_value": "ret",
+   "old_value": null,
+   "path": "functions[id=check_login].blocks[id=grant].instructions[3]"
+  },
+  {
+   "change_type": "added",
+   "description": "Added item length",
+   "new_value": {
+    "address": "0x402010",
+    "id": "length",
+    "instructions": [
+     "mov rdx, [rbp-0x18]",
+     "cmp rdx, [rax+0x18]",
+     "jne 0x402080"
+    ]
+   },
+   "old_value": null,
+   "path": "functions[id=check_login].blocks[id=length]"
+  },
+  {
+   "change_type": "modified",
+   "description": "Changed to",
+   "new_value": "length",
+   "old_value": "compare",
+   "path": "functions[id=check_login].edges[1].to"
+  },
+  {
+   "change_type": "modified",
+   "description": "Changed from",
+   "new_value": "length",
+   "old_value": "compare",
+   "path": "functions[id=check_login].edges[2].from"
+  },
+  {
+   "change_type": "modified",
+   "description": "Changed from",
+   "new_value": "length",
+   "old_value": "compare",
+   "path": "functions[id=check_login].edges[3].from"
+  },
+  {
+   "change_type": "modified",
+   "description": "Changed to",
+   "new_value": "compare",
+   "old_value": "grant",
+   "path": "functions[id=check_login].edges[3].to"
+  },
+  {
+   "change_type": "added",
+   "description": "Added item at index 4",
+   "new_value": {
+    "from": "compare",
+    "to": "deny",
+    "type": "true"
+   },
+   "old_value": null,
+   "path": "functions[id=check_login].edges[4]"
+  },
+  {
+   "change_type": "added",
+   "description": "Added item at index 5",
+   "new_value": {
+    "from": "compare",
+    "to": "grant",
+    "type": "false"
+   },
+   "old_value": null,
+   "path": "functions[id=check_login].edges[5]"
+  },
+  {
+   "change_type": "removed",
+   "description": "Removed item strncmp",
+   "new_value": null,
+   "old_value": {
+    "external": true,
+    "id": "strncmp",
+    "library": "libc.so.6"
+   },
+   "path": "functions[id=strncmp]"
+  }
+ ],
+ "has_changes": true,
+ "new_source": "auth_check_v2.toml",
+ "old_source": "auth_check_v1.toml",
+ "report": "# Visualization Diff Report\n\n## Summary\n\n- **Old Version:** `auth_check_v1.toml`\n- **New Version:** `auth_check_v2.toml`\n\n| Change Type | Count |\n|-------------|-------|\n| Added       | 8 |\n| Removed     | 2 |\n| Modified    | 13 |\n| **Total**   | **23** |\n\n## Added\n\n- `functions[id=CRYPTO_memcmp]`\n- `functions[id=audit_login]`\n- `functions[id=check_login].blocks[id=grant].calls`\n- `functions[id=check_login].blocks[id=grant].instructions[2]`\n- `functions[id=check_login].blocks[id=grant].instructions[3]`\n- `functions[id=check_login].blocks[id=length]`\n- `functions[id=check_login].edges[4]`\n- `functions[id=check_login].edges[5]`\n\n## Removed\n\n- `functions[id=check_login].blocks[id=compare].instructions[5]`\n- `functions[id=strncmp]`\n\n## Modified\n\n- `cfg.binary`: authd 2.1.0 (illustrative) -> authd 2.1.1 (illustrative)\n- `cfg.name`: check_login (build 1) -> check_login (build 2)\n- `functions[id=check_login].blocks[id=compare].address`: 0x402010 -> 0x40201c\n- `functions[id=check_login].blocks[id=compare].calls[0]`: strncmp -> CRYPTO_memcmp\n- `functions[id=check_login].blocks[id=compare].instructions[2]`: mov rdx, [rbp-0x18] -> call CRYPTO_memcmp\n- `functions[id=check_login].blocks[id=compare].instructions[3]`: call strncmp -> test eax, eax\n- `functions[id=check_login].blocks[id=compare].instructions[4]`: test eax, eax -> jnz 0x402080\n- `functions[id=check_login].blocks[id=grant].instructions[0]`: mov eax, 1 -> mov rdi, rbx\n- `functions[id=check_login].blocks[id=grant].instructions[1]`: ret -> call audit_login\n- `functions[id=check_login].edges[1].to`: compare -> length\n- `functions[id=check_login].edges[2].from`: compare -> length\n- `functions[id=check_login].edges[3].from`: compare -> length\n- `functions[id=check_login].edges[3].to`: grant -> compare\n",
+ "summary": {
+  "added": 8,
+  "modified": 13,
+  "removed": 2,
+  "total": 23
+ }
+}

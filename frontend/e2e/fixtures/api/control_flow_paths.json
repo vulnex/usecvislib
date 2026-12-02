@@ -1,0 +1,16 @@
+{
+ "avoid": [],
+ "function": "parse_packet",
+ "kind": "control-flow reachability (not data flow)",
+ "paths": [
+  [
+   "b0",
+   "b1",
+   "b2",
+   "b3"
+  ]
+ ],
+ "source": "b0",
+ "target": "b3",
+ "truncated": false
+}

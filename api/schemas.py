@@ -441,6 +441,7 @@ class VisualizationMode(str, Enum):
     VULN_TREE = "vuln_tree"
     MAESTRO = "maestro"
     MATRIX = "matrix"
+    CONTROL_FLOW = "control_flow"
 
 
 class ConfigFormat(str, Enum):
@@ -746,6 +747,89 @@ class VulnTreeStats(BaseModel):
     remediation_available: int = Field(default=0, description="CVEs with a known fixed version")
     warnings: list[str] = Field(default_factory=list)
     metadata: Optional[TemplateMetadata] = Field(default=None, description="Template metadata")
+
+
+class ControlFlowStyle(str, Enum):
+    """Available control flow graph styles (Graphviz cf_* and SVG-engine sv_*)."""
+
+    DEFAULT = "cf_default"
+    DARK = "cf_dark"
+    PRINT = "cf_print"
+    MINIMAL = "cf_minimal"
+    IDA = "cf_ida"
+    # SVG engine presets (require render_engine=svg)
+    SVG_DEFAULT = "sv_default"
+    SVG_DARK = "sv_dark"
+    SVG_PRINT = "sv_print"
+    SVG_CORPORATE = "sv_corporate"
+    SVG_MINIMAL = "sv_minimal"
+
+
+class ControlFlowView(str, Enum):
+    """Control flow graph views."""
+
+    FUNCTION = "function"
+    CALLGRAPH = "callgraph"
+
+
+class ControlFlowCode(str, Enum):
+    """Instructions drawn in a block: auto (by the number of blocks), full, short (first/last), none."""
+
+    AUTO = "auto"
+    FULL = "full"
+    SHORT = "short"
+    NONE = "none"
+
+
+class ControlFlowGroupBy(str, Enum):
+    """Call graph grouping of the functions."""
+
+    LIBRARY = "library"
+    SECTION = "section"
+    PREFIX = "prefix"
+
+
+class ControlFlowStats(BaseModel):
+    """Control flow graph statistics response."""
+
+    name: str
+    binary: str = ""
+    arch: str = ""
+    entry: Optional[str] = None
+    total_functions: int
+    internal_functions: int
+    external_functions: int
+    total_blocks: int
+    total_edges: int
+    total_instructions: int
+    max_complexity: int = 0
+    functions: dict[str, dict[str, Any]] = Field(
+        default_factory=dict, description="Per function: blocks, edges, complexity, loops, sinks, sources, ..."
+    )
+    loops: list[dict[str, Any]] = Field(default_factory=list)
+    sinks: list[dict[str, Any]] = Field(default_factory=list, description="Dangerous API calls (catalog matches)")
+    sources: list[dict[str, Any]] = Field(default_factory=list, description="Input API calls")
+    fortified: list[dict[str, Any]] = Field(default_factory=list, description="Fortified (_chk) calls not reported")
+    call_graph: dict[str, Any] = Field(default_factory=dict)
+    exposure: dict[str, list[str]] = Field(
+        default_factory=dict, description="Functions reaching a source, a sink, or both through their callees"
+    )
+    paths: dict[str, Any] = Field(default_factory=dict)
+    catalog_version: str = ""
+    warnings: list[str] = Field(default_factory=list)
+    metadata: Optional[TemplateMetadata] = Field(default=None, description="Template metadata")
+
+
+class ControlFlowPaths(BaseModel):
+    """Paths found by /control-flow/paths: block ids (function given) or function ids (call graph)."""
+
+    paths: list[list[str]] = Field(default_factory=list)
+    truncated: bool = Field(default=False, description="A bound (max_paths, max_length, timeout) was hit")
+    kind: str = Field(description="What a path means: control-flow reachability, not data flow")
+    source: str
+    target: str
+    avoid: list[str] = Field(default_factory=list)
+    function: Optional[str] = Field(default=None, description="The function searched; absent for the call graph")
 
 
 class MatrixStyle(str, Enum):

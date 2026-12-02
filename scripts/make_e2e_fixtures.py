@@ -55,6 +55,7 @@ MODULES = {
     "vuln-tree": "vuln-trees/java_log4shell.tml",
     "maestro": "maestro/multi-agent-support.toml",
     "matrix": "matrices/control_coverage.toml",
+    "control-flow": "control-flow/parse_packet_overflow.toml",
 }
 
 # Grouping fixtures: name -> (route, template, query)
@@ -148,6 +149,23 @@ def build() -> dict[str, str]:
     out["api/diff_series_privilege_gradient.json"] = as_json(ok(client.post("/diff/series", files=series)).json())
     out["api/diff_compare_privilege_gradient.json"] = as_json(
         ok(client.post("/diff/compare", files=drift, params={"generate_report": "true"})).json()
+    )
+    # Control flow: statistics, a server path search, and the drift of the two login builds
+    parse = TEMPLATES / "control-flow" / "parse_packet_overflow.toml"
+    out["api/analyze_control_flow.json"] = as_json(
+        ok(client.post("/analyze/control-flow", files=_upload(parse))).json()
+    )
+    paths = {"function": "parse_packet", "source": "b0", "target": "b3"}
+    out["api/control_flow_paths.json"] = as_json(
+        ok(client.post("/control-flow/paths", files=_upload(parse), params=paths)).json()
+    )
+    builds = {
+        f"{key}_file": (name, (TEMPLATES / "control-flow" / name).read_bytes(), "application/octet-stream")
+        for key, name in (("old", "auth_check_v1.toml"), ("new", "auth_check_v2.toml"))
+    }
+    out["api/interactive_drift_control_flow.json"] = as_json(ok(client.post("/interactive/drift", files=builds)).json())
+    out["api/diff_compare_control_flow.json"] = as_json(
+        ok(client.post("/diff/compare", files=builds, params={"generate_report": "true"})).json()
     )
     files = [
         ("manifest", ("engagement.toml", (ENGAGEMENT / "engagement.toml").read_bytes(), "application/octet-stream"))

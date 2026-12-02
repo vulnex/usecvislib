@@ -51,6 +51,7 @@ MODE_TEMPLATES = {
     "vuln_tree": ("vuln-trees/*", "dependencies"),
     "maestro": ("maestro/*", "agents"),
     "matrix": ("matrices/*", "rows"),
+    "control_flow": ("control-flow/*", "functions"),
 }
 
 # Rendered without Graphviz (Matplotlib, or the SVG engine's own layout)
