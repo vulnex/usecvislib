@@ -1,6 +1,6 @@
 # USecVisLib Web UI Guide
 
-**Version:** 0.7.0
+**Version:** 0.7.1
 
 This guide covers the web-based user interface for USecVisLib.
 
