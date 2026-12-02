@@ -297,6 +297,23 @@ def resolve(style: dict[str, Any]) -> dict[str, Any]:
     return deep_merge(DEFAULTS, style if isinstance(style, dict) else {})
 
 
+def is_dark(style: dict[str, Any]) -> bool:
+    """Whether a preset paints on a dark page (relative luminance of its background below 0.4)."""
+    background = str(resolve(style).get("page", {}).get("background", ""))
+    color = parse_fill(background)[1].lstrip("#")  # a gradient's first stop
+    if len(color) == 3:
+        color = "".join(c * 2 for c in color)
+    try:
+        r, g, b = (int(color[i : i + 2], 16) / 255 for i in (0, 2, 4))
+    except ValueError:  # not a hex colour (named, "none", empty): treat as light
+        return False
+
+    def channel(c: float) -> float:
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+    return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b) < 0.4
+
+
 def parse_fill(value: str) -> tuple[str, ...]:
     """Parse a fill value.
 

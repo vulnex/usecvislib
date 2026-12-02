@@ -290,6 +290,7 @@ import {
   downloadTextFile,
 } from '../services/api.js'
 import { TemplateType } from '../utils/template-detector.js'
+import { defaultSvgStyle } from '../utils/color-scheme.js'
 
 const props = defineProps({
   styles: { type: Array, default: () => [] },
@@ -369,7 +370,7 @@ const currentStyles = computed(() => {
 watch(renderEngine, (eng) => {
   if (eng === 'svg') {
     engine.value = 'usecvislib'
-    style.value = 'sv_default'
+    style.value = defaultSvgStyle()
   } else {
     style.value = 'tm_default'
   }

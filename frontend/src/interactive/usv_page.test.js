@@ -13,9 +13,9 @@
  * The HTML export's page UI [IV4.2], on a small tree picture.
  */
 
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { MODEL_VERSION } from './usv_interactive.js'
-import { mountPage } from './usv_page.js'
+import { mountPage, mountSchemes } from './usv_page.js'
 
 const SVG = `
 <svg xmlns="http://www.w3.org/2000/svg" class="usv-svg usv-attacktrees" data-usv-engine="svg" data-usv-module="attacktrees">
@@ -303,5 +303,51 @@ describe('several pictures on one page [engagement export]', () => {
     expect(location.hash).toBe('#picture=p1')
     ctl.follow({ type: 'node', id: 'A' })
     expect(ctl.selected).toEqual({ type: 'node', id: 'A' })
+  })
+})
+
+describe('mountSchemes', () => {
+  let listeners
+  let media
+  const real = window.matchMedia
+
+  beforeEach(() => {
+    listeners = []
+    media = { matches: false, addEventListener: (_type, fn) => listeners.push(fn) }
+    window.matchMedia = () => media
+    document.body.innerHTML = '<button id="scheme" hidden></button>'
+    document.documentElement.removeAttribute('data-usv-scheme')
+  })
+  afterEach(() => {
+    window.matchMedia = real
+  })
+
+  it("follows the viewer's preference until the toggle is used", () => {
+    media.matches = true
+    const seen = []
+    const toggle = document.getElementById('scheme')
+    mountSchemes(toggle, (scheme) => seen.push(scheme))
+    expect(seen).toEqual(['dark'])
+    expect(document.documentElement.getAttribute('data-usv-scheme')).toBe('dark')
+    expect(toggle.hidden).toBe(false)
+    expect(toggle.textContent).toBe('Light')
+
+    media.matches = false
+    listeners.forEach((fn) => fn())
+    expect(seen).toEqual(['dark', 'light'])
+
+    toggle.click()
+    expect(seen).toEqual(['dark', 'light', 'dark'])
+    expect(toggle.textContent).toBe('Light')
+    media.matches = false
+    listeners.forEach((fn) => fn()) // the choice now wins over the preference
+    expect(seen).toEqual(['dark', 'light', 'dark'])
+  })
+
+  it('works without matchMedia or a toggle', () => {
+    window.matchMedia = undefined
+    const seen = []
+    mountSchemes(null, (scheme) => seen.push(scheme))
+    expect(seen).toEqual(['light'])
   })
 })

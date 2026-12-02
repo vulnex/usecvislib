@@ -242,6 +242,7 @@ import {
   validateDependencyGraphFromContent,
 } from '../services/api.js'
 import { TemplateType } from '../utils/template-detector.js'
+import { defaultSvgStyle } from '../utils/color-scheme.js'
 
 const props = defineProps({
   formats: { type: Array, default: () => ['png'] }
@@ -274,7 +275,7 @@ const dependencyGraphStyles = ['dg_default', 'dg_dark', 'dg_minimal', 'dg_coupli
 const svgEngineStyles = ['sv_default', 'sv_dark', 'sv_security', 'sv_corporate', 'sv_minimal']
 
 function defaultStyleFor(type, engine) {
-  if (engine === 'svg') return 'sv_default'
+  if (engine === 'svg') return defaultSvgStyle()
   return type === 'component-diagram' ? 'cd_default' : 'dg_default'
 }
 

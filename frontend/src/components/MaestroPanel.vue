@@ -349,6 +349,7 @@ import {
   listMaestroThreatsFromContent,
   getMaestroCatalog,
 } from '../services/api.js'
+import { defaultSvgStyle } from '../utils/color-scheme.js'
 
 defineProps({
   formats: { type: Array, default: () => ['png'] }
@@ -399,7 +400,7 @@ const currentStyles = computed(() => (renderEngine.value === 'svg' ? svgEngineSt
 
 watch(renderEngine, (eng) => {
   if (eng === 'svg') {
-    style.value = 'sv_default'
+    style.value = defaultSvgStyle()
     view.value = 'graph'  // only the agent-centric graph is SVG-native
   } else {
     style.value = 'ma_default'

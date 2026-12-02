@@ -5,6 +5,14 @@ All notable changes to USecVisLib will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Light and dark interactive pages**. The offline HTML page (`format="html"`, reports and engagement pages) follows the viewer's light/dark setting: it also holds the picture in the other colour scheme (`sv_dark` for a light preset, `sv_default` for a dark one) and shows the matching one, with a **Dark** / **Light** toggle in the header that keeps the selection and the what-if scenario. The page around the picture (bar, findings, tabs) has a dark colour scheme too. Static SVG, PNG and PDF output is unchanged.
+- **Web UI: dark preset for dark browsers**. SVG-engine panels start with `sv_dark` when the browser prefers a dark colour scheme.
+- `svgengine.render_other_scheme(viz)` and `svgengine.themes.is_dark(style)`; `Engagement.build(schemes=True)` adds each picture in the other colour scheme (`scheme`, `other_svg`); its default output is unchanged.
+
 ## [0.7.0] - 2026-12-01
 
 Interactive views on the SVG engine: details, search, filters, overlays, attack paths, what-if scenarios, reachability, drift pictures, engagements and reports, in the web UI and as one offline HTML page. See the [Interactive Guide](docs/INTERACTIVE_GUIDE.md).

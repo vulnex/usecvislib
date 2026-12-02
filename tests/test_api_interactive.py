@@ -415,4 +415,4 @@ def test_engagement_page():
     response = _engagement((ENGAGEMENT / "engagement.toml").read_bytes(), _engagement_configs(), format="html")
     assert response.status_code == 200, response.text
     assert response.headers["content-type"].startswith("text/html")
-    assert response.text.count('<template id="usv-picture-') == 3
+    assert response.text.count('<template id="usv-picture-') == 6  # each picture light and dark

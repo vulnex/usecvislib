@@ -21,6 +21,7 @@ import { computed, getCurrentInstance, inject, ref, watch } from 'vue'
 import { createImageUrl, downloadBlob, downloadTextFile, getTimestamp, loadInteractive } from '../services/api.js'
 import { TemplateType, validateTemplateType } from '../utils/template-detector.js'
 import { useObjectUrl } from './useObjectUrl.js'
+import { defaultSvgStyle } from '../utils/color-scheme.js'
 
 const read = (value) => (typeof value === 'function' ? value() : value)
 
@@ -32,7 +33,7 @@ const read = (value) => (typeof value === 'function' ? value() : value)
  * @param {Function} [options.interactiveParams] - extra /interactive query parameters (e.g. { mode })
  * @param {string|Function|null} [options.templateType] - TemplateType the file should be; null skips the check
  * @param {string|Function} options.downloadName - file name prefix of the downloaded picture (e.g. 'kill_chain')
- * @param {string|Function} [options.defaultStyle='sv_default'] - style after a reset
+ * @param {string|Function} [options.defaultStyle=defaultSvgStyle] - style at start and after a reset (sv_dark when the browser prefers dark)
  * @param {string} [options.templateName='template.toml'] - saved template name when the file had none
  * @param {Function} [options.onClear] - clear the panel's own results too
  * @param {Function} [options.onGenerate] - clear what a new picture makes stale
@@ -45,7 +46,7 @@ export function useVisualization (options) {
     interactiveParams = () => ({}),
     templateType = null,
     downloadName,
-    defaultStyle = 'sv_default',
+    defaultStyle = defaultSvgStyle,
     templateName = 'template.toml',
     onClear = () => {},
     onGenerate = () => {},

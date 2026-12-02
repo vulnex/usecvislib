@@ -43,6 +43,12 @@ class TestBundledEngagement:
         for picture in built["pictures"]:
             assert picture["svg"].lstrip().startswith(("<svg", "<?xml"))
             assert picture["model"]["nodes"]
+            assert set(picture) == {"id", "module", "title", "svg", "model"}  # the other scheme only for the page
+
+    def test_builds_the_other_colour_scheme_for_the_page(self):
+        for picture in Engagement(LOG4SHELL).build(schemes=True)["pictures"]:
+            assert picture["scheme"] == "light"
+            assert 'data-usv-theme="sv_dark"' in picture["other_svg"]
 
     def test_links_what_the_pictures_share(self):
         links = {link["key"]: link for link in Engagement(LOG4SHELL).build()["links"]}
@@ -182,9 +188,10 @@ class TestLabelLinks:
 class TestPage:
     """One offline page for an engagement [IV7.11 follow-up]."""
 
-    def test_one_template_per_picture_and_a_tab_each(self):
+    def test_two_templates_per_picture_and_a_tab_each(self):
         page = Engagement(LOG4SHELL).build_html()
-        assert page.count('<template id="usv-picture-') == 3
+        assert page.count('<template id="usv-picture-') == 6  # each picture light and dark
+        assert page.count('-other">') == 3
         assert page.count('role="tab"') == 3
         assert '<div id="stage"></div>' in page  # pictures are mounted one at a time
         csp = re.search(r'Content-Security-Policy" content="([^"]+)"', page).group(1)
@@ -208,4 +215,4 @@ def test_cli_writes_the_page(tmp_path):
     from usecvislib import usecvis
 
     assert usecvis.main(["-i", str(LOG4SHELL), "-o", str(tmp_path / "eng"), "--engagement"]) == 0
-    assert (tmp_path / "eng.html").read_text(encoding="utf-8").count("<template id=") == 3
+    assert (tmp_path / "eng.html").read_text(encoding="utf-8").count("<template id=") == 6
