@@ -583,6 +583,14 @@ export async function exportHtmlFromContent(route, content, configFormat = 'toml
  * @returns {Promise<{blob: Blob, svg: string|null, model: object|null, exportHtml: Function|null}>}
  *   exportHtml(details) downloads the interactive page of the same input and options.
  */
+/** Extra query parameters (e.g. grouping) as "&k=v" pairs; empty values are left out. */
+function extraQuery(params = {}) {
+  return Object.entries(params)
+    .filter(([, v]) => v !== undefined && v !== null && v !== '')
+    .map(([k, v]) => `&${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
+    .join('')
+}
+
 export async function loadInteractive(route, content, configFormat, params, fallback, downloadFormat = 'svg') {
   try {
     const [{ svg, model }, download] = await Promise.all([
@@ -872,12 +880,12 @@ export async function getThreatElementTypes() {
  * @param {string} format - Output format (png, svg, pdf)
  * @param {string} style - Style preset
  */
-export async function visualizeAttackGraph(file, format = 'png', style = 'ag_default', renderEngine = 'graphviz') {
+export async function visualizeAttackGraph(file, format = 'png', style = 'ag_default', renderEngine = 'graphviz', params = {}) {
   const formData = new FormData()
   formData.append('file', file)
 
   const response = await api.post(
-    `/visualize/attack-graph?format=${format}&style=${style}&render_engine=${renderEngine}`,
+    `/visualize/attack-graph?format=${format}&style=${style}&render_engine=${renderEngine}${extraQuery(params)}`,
     formData,
     {
       responseType: 'blob',
@@ -894,20 +902,20 @@ export async function visualizeAttackGraph(file, format = 'png', style = 'ag_def
  * @param {string} style - Style preset
  * @param {string} configFormat - Configuration format (toml, json, yaml)
  */
-export async function visualizeAttackGraphFromContent(content, outputFormat = 'png', style = 'ag_default', configFormat = 'toml', renderEngine = 'graphviz') {
+export async function visualizeAttackGraphFromContent(content, outputFormat = 'png', style = 'ag_default', configFormat = 'toml', renderEngine = 'graphviz', params = {}) {
   const file = createFileFromContent(content, 'attack_graph', configFormat)
-  return visualizeAttackGraph(file, outputFormat, style, renderEngine)
+  return visualizeAttackGraph(file, outputFormat, style, renderEngine, params)
 }
 
 /**
  * Analyze attack graph
  * @param {File} file - Attack graph configuration file
  */
-export async function analyzeAttackGraph(file) {
+export async function analyzeAttackGraph(file, params = {}) {
   const formData = new FormData()
   formData.append('file', file)
 
-  const response = await api.post('/analyze/attack-graph', formData, {
+  const response = await api.post(`/analyze/attack-graph?${extraQuery(params).slice(1)}`, formData, {
     headers: { 'Content-Type': 'multipart/form-data' }
   })
   return response.data
@@ -918,9 +926,9 @@ export async function analyzeAttackGraph(file) {
  * @param {string} content - Configuration content
  * @param {string} configFormat - Configuration format (toml, json, yaml)
  */
-export async function analyzeAttackGraphFromContent(content, configFormat = 'toml') {
+export async function analyzeAttackGraphFromContent(content, configFormat = 'toml', params = {}) {
   const file = createFileFromContent(content, 'attack_graph', configFormat)
-  return analyzeAttackGraph(file)
+  return analyzeAttackGraph(file, params)
 }
 
 /**
@@ -1121,12 +1129,12 @@ export async function analyzeVulnerabilityImpactFromContent(content, vulnId, con
  * @param {string} format - Output format (png, svg, pdf)
  * @param {string} style - Style preset
  */
-export async function visualizePrivilegeGradient(file, format = 'png', style = 'pg_default', renderEngine = 'graphviz') {
+export async function visualizePrivilegeGradient(file, format = 'png', style = 'pg_default', renderEngine = 'graphviz', params = {}) {
   const formData = new FormData()
   formData.append('file', file)
 
   const response = await api.post(
-    `/visualize/privilege-gradient?format=${format}&style=${style}&render_engine=${renderEngine}`,
+    `/visualize/privilege-gradient?format=${format}&style=${style}&render_engine=${renderEngine}${extraQuery(params)}`,
     formData,
     {
       responseType: 'blob',
@@ -1139,20 +1147,20 @@ export async function visualizePrivilegeGradient(file, format = 'png', style = '
 /**
  * Generate privilege gradient visualization from text content
  */
-export async function visualizePrivilegeGradientFromContent(content, outputFormat = 'png', style = 'pg_default', configFormat = 'toml', renderEngine = 'graphviz') {
+export async function visualizePrivilegeGradientFromContent(content, outputFormat = 'png', style = 'pg_default', configFormat = 'toml', renderEngine = 'graphviz', params = {}) {
   const file = createFileFromContent(content, 'privilege_gradient', configFormat)
-  return visualizePrivilegeGradient(file, outputFormat, style, renderEngine)
+  return visualizePrivilegeGradient(file, outputFormat, style, renderEngine, params)
 }
 
 /**
  * Analyze privilege gradient
  * @param {File} file - Privilege gradient configuration file
  */
-export async function analyzePrivilegeGradient(file) {
+export async function analyzePrivilegeGradient(file, params = {}) {
   const formData = new FormData()
   formData.append('file', file)
 
-  const response = await api.post('/analyze/privilege-gradient', formData, {
+  const response = await api.post(`/analyze/privilege-gradient?${extraQuery(params).slice(1)}`, formData, {
     headers: { 'Content-Type': 'multipart/form-data' }
   })
   return response.data
@@ -1161,9 +1169,9 @@ export async function analyzePrivilegeGradient(file) {
 /**
  * Analyze privilege gradient from text content
  */
-export async function analyzePrivilegeGradientFromContent(content, configFormat = 'toml') {
+export async function analyzePrivilegeGradientFromContent(content, configFormat = 'toml', params = {}) {
   const file = createFileFromContent(content, 'privilege_gradient', configFormat)
-  return analyzePrivilegeGradient(file)
+  return analyzePrivilegeGradient(file, params)
 }
 
 /**
@@ -2216,6 +2224,52 @@ export async function exportDriftHtmlFromContent(oldContent, newContent, configF
   const response = await api.post('/diff/render', formData, {
     params: { ...query, format: 'html', render_engine: 'svg', details },
     responseType: 'blob',
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
+  return response.data
+}
+
+/**
+ * Trend chart (metrics over time, Matplotlib): the picture in png, svg or pdf.
+ */
+export async function visualizeTrendFromContent(content, outputFormat = 'png', style = 'tr_default', configFormat = 'toml') {
+  const formData = new FormData()
+  formData.append('file', createFileFromContent(content, 'trend', configFormat))
+  const response = await api.post(`/visualize/trend?format=${outputFormat}&style=${style}`, formData, {
+    responseType: 'blob',
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
+  return response.data
+}
+
+/** Trend chart statistics: each series' first, last, min, max and change, and the time span. */
+export async function analyzeTrendFromContent(content, configFormat = 'toml') {
+  const formData = new FormData()
+  formData.append('file', createFileFromContent(content, 'trend', configFormat))
+  const response = await api.post('/analyze/trend', formData, { headers: { 'Content-Type': 'multipart/form-data' } })
+  return response.data
+}
+
+/** Validate a trend chart definition: {valid, errors}. */
+export async function validateTrendFromContent(content, configFormat = 'toml') {
+  const formData = new FormData()
+  formData.append('file', createFileFromContent(content, 'trend', configFormat))
+  const response = await api.post('/validate/trend', formData, { headers: { 'Content-Type': 'multipart/form-data' } })
+  return response.data
+}
+
+/**
+ * Compare an ordered series of versions: each consecutive pair and the net change (POST /diff/series).
+ * @param {File[]} files - The versions in order, oldest first (2 to 20)
+ * @param {string[]} ignorePaths - Paths to ignore in every comparison
+ * @returns {Promise<{mode, sources: string[], has_changes, steps: object[], overall: object}>}
+ */
+export async function compareSeries(files, ignorePaths = []) {
+  const formData = new FormData()
+  for (const file of files) formData.append('files', file)
+  const params = ignorePaths.length ? { ignore_paths: ignorePaths.join(',') } : {}
+  const response = await api.post('/diff/series', formData, {
+    params,
     headers: { 'Content-Type': 'multipart/form-data' }
   })
   return response.data

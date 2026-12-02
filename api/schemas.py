@@ -659,6 +659,52 @@ class TimelineStats(BaseModel):
     metadata: Optional[TemplateMetadata] = Field(default=None, description="Template metadata")
 
 
+class TrendStyle(str, Enum):
+    """Available trend chart styles (Matplotlib tr_*)."""
+
+    DEFAULT = "tr_default"
+    LIGHT = "tr_light"
+    DARK = "tr_dark"
+    PRINT = "tr_print"
+    MINIMAL = "tr_minimal"
+    CORPORATE = "tr_corporate"
+
+
+class TrendFormat(str, Enum):
+    """Trend chart output formats."""
+
+    PNG = "png"
+    SVG = "svg"
+    PDF = "pdf"
+
+
+class TrendSeriesStats(BaseModel):
+    """One series of a trend chart."""
+
+    unit: str = ""
+    panel: str = ""
+    points: int = 0
+    first: Optional[float] = None
+    last: Optional[float] = None
+    min: Optional[float] = None
+    max: Optional[float] = None
+    change: Optional[float] = Field(default=None, description="last - first")
+
+
+class TrendStats(BaseModel):
+    """Trend chart statistics response."""
+
+    name: str
+    total_series: int
+    total_panels: int
+    total_points: int
+    start_time: str = ""
+    end_time: str = ""
+    series: dict[str, TrendSeriesStats] = Field(default_factory=dict)
+    warnings: list[str] = Field(default_factory=list)
+    metadata: Optional[TemplateMetadata] = Field(default=None, description="Template metadata")
+
+
 class VulnTreeStyle(str, Enum):
     """Available vulnerability dependency tree styles (Graphviz vt_* and SVG-engine sv_*)."""
 
@@ -779,6 +825,10 @@ class AttackGraphGroupStats(BaseModel):
     hosts: int
     vulnerabilities: int
     max_cvss: Optional[float] = Field(default=None, description="Highest CVSS among the group's vulnerabilities")
+    collapsed_in_file: Optional[bool] = Field(
+        default=None,
+        description="The file's own [groups.<id>] collapsed, which wins over the collapse option; null when not set",
+    )
 
 
 class GraphStats(BaseModel):
@@ -826,6 +876,10 @@ class GradientGroupStats(BaseModel):
     members: int
     inversions: int = Field(description="Inversions the group's members take part in")
     max_severity: Optional[str] = Field(default=None, description="Worst of those inversions: medium, high, critical")
+    collapsed_in_file: Optional[bool] = Field(
+        default=None,
+        description="The file's own [groups.<id>] collapsed, which wins over the collapse option; null when not set",
+    )
 
 
 class GradientStats(BaseModel):
@@ -1207,6 +1261,16 @@ class DiffResponse(BaseModel):
 # =============================================================================
 # Validation Result Schemas
 # =============================================================================
+
+
+class SeriesDiffResponse(BaseModel):
+    """Comparison of an ordered series of versions."""
+
+    mode: str = Field(description="Visualization mode of the series")
+    sources: list[str] = Field(description="The uploaded files, in series order")
+    has_changes: bool = Field(description="Whether any step changed anything (the net change may still be empty)")
+    steps: list[DiffResponse] = Field(description="One comparison per consecutive pair: sources[i] -> sources[i + 1]")
+    overall: DiffResponse = Field(description="The net change, first -> last")
 
 
 class ValidationSeverity(str, Enum):

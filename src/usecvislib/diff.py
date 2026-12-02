@@ -349,16 +349,19 @@ class VisualizationDiff:
 
         return changes
 
-    def summary_report(self, include_details: bool = True) -> str:
+    def summary_report(self, include_details: bool = True, result: Optional[DiffResult] = None) -> str:
         """Generate a human-readable diff summary.
 
         Args:
             include_details: Whether to include detailed changes.
+            result: A result of this comparison to report (e.g. one made with
+                ``ignore_paths``, or with its sources renamed); compared afresh
+                when omitted.
 
         Returns:
             Markdown-formatted report string.
         """
-        diff = self.compare()
+        diff = result if result is not None else self.compare()
 
         lines = [
             "# Visualization Diff Report",

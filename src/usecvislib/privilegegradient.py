@@ -1085,6 +1085,8 @@ class PrivilegeGradient(DriftStylingMixin, VisualizationBase):
                 meta = groups_meta.get(group_id)
                 if isinstance(meta, dict) and meta.get("label"):
                     info.label = str(meta["label"])
+                if isinstance(meta, dict) and "collapsed" in meta:
+                    view.group_collapsed_in_file[group_id] = bool(meta["collapsed"])
             stats["groups"] = group_stats(view)
         return stats
 

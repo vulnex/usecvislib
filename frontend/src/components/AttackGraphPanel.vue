@@ -115,6 +115,18 @@
           </div>
         </div>
 
+        <!-- Grouping: group by, collapse, node target -->
+        <GroupingControls
+          v-model="grouping"
+          :groups="groups"
+          :loading="groupsLoading"
+          :expandable="renderEngine === 'svg' ? expandable : null"
+          group-by-placeholder="as in the file (e.g. ip/24, zone)"
+          :group-by-hints="['ip/24', 'ip/16', 'zone', 'os']"
+          id-prefix="ag-grouping"
+          @expand="expandAndRedraw"
+        />
+
         <div class="actions">
           <button class="btn btn-primary" @click="generateVisualization" :disabled="!canGenerate || loading">
             <span v-if="loading" class="spinner"></span>
@@ -192,7 +204,7 @@
           </button>
         </div>
         <!-- SVG engine: interactive preview, whatever the download format -->
-        <InteractiveSvg v-if="svgText" :svg-text="svgText" :model="svgModel" :export-html="svgExport" :path-provider="findInteractivePaths" />
+        <InteractiveSvg v-if="svgText" :svg-text="svgText" :model="svgModel" :export-html="svgExport" :path-provider="findInteractivePaths" @select="onSelect" />
         <!-- PDF cannot be previewed in img tag -->
         <div v-else-if="format === 'pdf'" class="pdf-notice">
           <div class="pdf-icon">&#x1F4C4;</div>
@@ -427,6 +439,8 @@ import { useVisualization } from '../composables/useVisualization.js'
 import ConfigEditor from './ConfigEditor.vue'
 import ZoomableImage from './ZoomableImage.vue'
 import InteractiveSvg from './InteractiveSvg.vue'
+import GroupingControls from './interactive/GroupingControls.vue'
+import { useGrouping } from '../composables/useGrouping.js'
 import TemplateMetadata from './TemplateMetadata.vue'
 import ImageUploader from './ImageUploader.vue'
 import {
@@ -457,7 +471,8 @@ const {
   run, generateVisualization, downloadImage, saveTemplate
 } = useVisualization({
   route: 'attack-graph',
-  fetchPicture: (p) => visualizeAttackGraphFromContent(p.content, p.format, p.style, p.fileFormat, p.renderEngine),
+  fetchPicture: (p) => visualizeAttackGraphFromContent(p.content, p.format, p.style, p.fileFormat, p.renderEngine, groupingParams()),
+  interactiveParams: () => groupingParams(),
   templateType: TemplateType.ATTACK_GRAPH,
   downloadName: 'attack_graph',
   onClear: () => {
@@ -475,6 +490,7 @@ const {
     criticalNodes.value = null
   },
   onReset: () => {
+    resetGrouping()
     pathSource.value = ''
     pathTarget.value = ''
     selectedVuln.value = ''
@@ -482,6 +498,21 @@ const {
     selectedImageId.value = null
   }
 })
+
+// Grouping: the file's groups for the collapse picker, and expanding a collapsed card
+const {
+  grouping, groups, groupsLoading, expandable, params: groupingParams, onSelect, expand, reset: resetGrouping
+} = useGrouping({
+  content: editorContent,
+  fileFormat,
+  svgText,
+  analyze: (content, configFormat, params) => analyzeAttackGraphFromContent(content, configFormat, params)
+})
+
+function expandAndRedraw (groupId) {
+  expand(groupId)
+  generateVisualization()
+}
 
 // SVG-engine presets (sv_*) and Graphviz presets (ag_*) are not interchangeable
 const SVG_ENGINE_STYLES = ['sv_default', 'sv_dark', 'sv_security', 'sv_corporate', 'sv_minimal']
@@ -534,7 +565,8 @@ async function analyzeGraph() {
     validation.value = null
     paths.value = null
     criticalNodes.value = null
-    stats.value = await analyzeAttackGraphFromContent(editorContent.value, fileFormat.value)
+    const { group_by: groupBy } = groupingParams()
+    stats.value = await analyzeAttackGraphFromContent(editorContent.value, fileFormat.value, groupBy ? { group_by: groupBy } : {})
   }, 'Failed to analyze graph')
 }
 

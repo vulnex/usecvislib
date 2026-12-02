@@ -1,0 +1,46 @@
+{
+ "average_cvss": 8.47,
+ "critical_vulnerabilities": 1,
+ "exploit_edges": 10,
+ "groups": {
+  "192.168.1.0/24": {
+   "collapsed_in_file": null,
+   "hosts": 1,
+   "max_cvss": 9.8,
+   "vulnerabilities": 1
+  },
+  "192.168.2.0/24": {
+   "collapsed_in_file": null,
+   "hosts": 1,
+   "max_cvss": 8.1,
+   "vulnerabilities": 1
+  },
+  "192.168.3.0/24": {
+   "collapsed_in_file": null,
+   "hosts": 1,
+   "max_cvss": 7.5,
+   "vulnerabilities": 1
+  }
+ },
+ "metadata": {
+  "author": "VULNEX",
+  "date": "2025-12-25",
+  "description": "Basic attack graph example for learning",
+  "email": "info@vulnex.com",
+  "engineversion": "0.2.5",
+  "last_modified": "2025-12-25",
+  "name": "Simple Network Attack",
+  "type": "Attack Graph",
+  "url": "https://www.vulnex.com",
+  "version": "1.0.0"
+ },
+ "name": "Simple Network Attack",
+ "network_edges": 3,
+ "total_edges": 13,
+ "total_exploits": 5,
+ "total_hosts": 4,
+ "total_nodes": 20,
+ "total_privileges": 5,
+ "total_services": 3,
+ "total_vulnerabilities": 3
+}

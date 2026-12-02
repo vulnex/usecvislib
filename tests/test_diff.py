@@ -341,6 +341,29 @@ class TestVisualizationDiff:
 
         assert "No changes detected" in report
 
+    def test_summary_report_of_a_given_result(self):
+        """A given result is reported as it is: its ignore_paths and its source names."""
+
+        class OldViz:
+            _loaded = True
+            inputdata = {"a": 1, "b": 1}
+            inputfile = "/tmp/upload_1.toml"
+
+            def load(self):
+                pass
+
+        class NewViz(OldViz):
+            inputdata = {"a": 2, "b": 2}
+            inputfile = "/tmp/upload_2.toml"
+
+        diff = VisualizationDiff(OldViz(), NewViz())
+        result = diff.compare(ignore_paths=["b"])
+        result.old_source, result.new_source = "q1.toml", "q2.toml"
+        report = diff.summary_report(result=result)
+
+        assert "`q1.toml`" in report and "`q2.toml`" in report and "/tmp" not in report
+        assert "| Modified    | 1 |" in report  # "b" ignored
+
     def test_ignore_paths(self):
         """Test ignoring specific paths."""
 

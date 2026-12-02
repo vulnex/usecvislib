@@ -33,7 +33,8 @@ async function mockApi (page) {
     const json = (body) => route.fulfill({ status: 200, contentType: 'application/json', body })
     if (p === '/health') return json(JSON.stringify({ status: 'healthy', version: '0.7.0', modules: {} }))
     if (['/styles', '/formats', '/engines'].includes(p)) return json(readFileSync(fixturePath(`${p.slice(1)}.json`), 'utf-8'))
-    const m = p.match(/^\/(interactive|validate)\/([a-z-]+)$/)
+    // analyze: the groups the grouping controls read (attack graphs, privilege gradients)
+    const m = p.match(/^\/(interactive|validate|analyze)\/([a-z-]+)$/)
     if (m && existsSync(fixturePath(`${m[1]}_${m[2].replace(/-/g, '_')}.json`))) {
       return json(readFileSync(fixturePath(`${m[1]}_${m[2].replace(/-/g, '_')}.json`), 'utf-8'))
     }

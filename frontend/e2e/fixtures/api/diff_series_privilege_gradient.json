@@ -1,0 +1,118 @@
+{
+ "has_changes": true,
+ "mode": "privilege_gradient",
+ "overall": {
+  "changes": [],
+  "has_changes": false,
+  "new_source": "q3.tml",
+  "old_source": "q1.tml",
+  "report": null,
+  "summary": {
+   "added": 0,
+   "modified": 0,
+   "removed": 0,
+   "total": 0
+  }
+ },
+ "sources": [
+  "q1.tml",
+  "q2.tml",
+  "q3.tml"
+ ],
+ "steps": [
+  {
+   "changes": [
+    {
+     "change_type": "modified",
+     "description": "Changed zone",
+     "new_value": "internet",
+     "old_value": "dmz",
+     "path": "components[id=vpn_gateway].zone"
+    },
+    {
+     "change_type": "removed",
+     "description": "Removed item inv_1",
+     "new_value": null,
+     "old_value": {
+      "from": "web_server",
+      "id": "inv_1",
+      "label": "Direct SQL",
+      "to": "db_server",
+      "type": "data"
+     },
+     "path": "influences[id=inv_1]"
+    },
+    {
+     "change_type": "added",
+     "description": "Added item inv_2",
+     "new_value": {
+      "from": "mail_relay",
+      "id": "inv_2",
+      "label": "LDAP Bind",
+      "to": "ad_server",
+      "type": "control"
+     },
+     "old_value": null,
+     "path": "influences[id=inv_2]"
+    }
+   ],
+   "has_changes": true,
+   "new_source": "q2.tml",
+   "old_source": "q1.tml",
+   "report": null,
+   "summary": {
+    "added": 1,
+    "modified": 1,
+    "removed": 1,
+    "total": 3
+   }
+  },
+  {
+   "changes": [
+    {
+     "change_type": "modified",
+     "description": "Changed zone",
+     "new_value": "dmz",
+     "old_value": "internet",
+     "path": "components[id=vpn_gateway].zone"
+    },
+    {
+     "change_type": "added",
+     "description": "Added item inv_1",
+     "new_value": {
+      "from": "web_server",
+      "id": "inv_1",
+      "label": "Direct SQL",
+      "to": "db_server",
+      "type": "data"
+     },
+     "old_value": null,
+     "path": "influences[id=inv_1]"
+    },
+    {
+     "change_type": "removed",
+     "description": "Removed item inv_2",
+     "new_value": null,
+     "old_value": {
+      "from": "mail_relay",
+      "id": "inv_2",
+      "label": "LDAP Bind",
+      "to": "ad_server",
+      "type": "control"
+     },
+     "path": "influences[id=inv_2]"
+    }
+   ],
+   "has_changes": true,
+   "new_source": "q3.tml",
+   "old_source": "q2.tml",
+   "report": null,
+   "summary": {
+    "added": 1,
+    "modified": 1,
+    "removed": 1,
+    "total": 3
+   }
+  }
+ ]
+}

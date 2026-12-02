@@ -1,0 +1,157 @@
+{
+ "components_per_zone": {
+  "tier0": 3,
+  "tier1": 5,
+  "tier2": 8
+ },
+ "groups": {
+  "tier0/domain_controller": {
+   "collapsed_in_file": null,
+   "inversions": 2,
+   "label": "domain_controller",
+   "max_severity": "high",
+   "members": 2,
+   "zone": "tier0"
+  },
+  "tier0/pki": {
+   "collapsed_in_file": null,
+   "inversions": 0,
+   "label": "pki",
+   "max_severity": null,
+   "members": 1,
+   "zone": "tier0"
+  },
+  "tier1/app_server": {
+   "collapsed_in_file": null,
+   "inversions": 3,
+   "label": "Application servers",
+   "max_severity": "medium",
+   "members": 2,
+   "zone": "tier1"
+  },
+  "tier1/backup": {
+   "collapsed_in_file": null,
+   "inversions": 1,
+   "label": "backup",
+   "max_severity": "medium",
+   "members": 1,
+   "zone": "tier1"
+  },
+  "tier1/database": {
+   "collapsed_in_file": null,
+   "inversions": 1,
+   "label": "database",
+   "max_severity": "medium",
+   "members": 2,
+   "zone": "tier1"
+  },
+  "tier2/helpdesk": {
+   "collapsed_in_file": null,
+   "inversions": 1,
+   "label": "helpdesk",
+   "max_severity": "high",
+   "members": 2,
+   "zone": "tier2"
+  },
+  "tier2/workstation": {
+   "collapsed_in_file": true,
+   "inversions": 4,
+   "label": "Tier 2 workstations",
+   "max_severity": "medium",
+   "members": 5,
+   "zone": "tier2"
+  }
+ },
+ "inversions": [
+  {
+   "from": "ws_0101",
+   "from_trust": 0,
+   "from_zone": "tier2",
+   "influence_type": "data",
+   "label": "HTTPS",
+   "severity": "medium",
+   "to": "app_01",
+   "to_trust": 1,
+   "to_zone": "tier1",
+   "trust_gap": 1
+  },
+  {
+   "from": "ws_0102",
+   "from_trust": 0,
+   "from_zone": "tier2",
+   "influence_type": "data",
+   "label": "HTTPS",
+   "severity": "medium",
+   "to": "app_01",
+   "to_trust": 1,
+   "to_zone": "tier1",
+   "trust_gap": 1
+  },
+  {
+   "from": "ws_0104",
+   "from_trust": 0,
+   "from_zone": "tier2",
+   "influence_type": "data",
+   "label": "HTTPS",
+   "severity": "medium",
+   "to": "app_02",
+   "to_trust": 1,
+   "to_zone": "tier1",
+   "trust_gap": 1
+  },
+  {
+   "from": "helpdesk_01",
+   "from_trust": 0,
+   "from_zone": "tier2",
+   "influence_type": "control",
+   "label": "RDP as Domain Admin",
+   "severity": "high",
+   "to": "dc_01",
+   "to_trust": 2,
+   "to_zone": "tier0",
+   "trust_gap": 2
+  },
+  {
+   "from": "backup_01",
+   "from_trust": 1,
+   "from_zone": "tier1",
+   "influence_type": "resource",
+   "label": "Backup agent (Domain Admin)",
+   "severity": "medium",
+   "to": "dc_02",
+   "to_trust": 2,
+   "to_zone": "tier0",
+   "trust_gap": 1
+  },
+  {
+   "from": "ws_0103",
+   "from_trust": 0,
+   "from_zone": "tier2",
+   "influence_type": "data",
+   "label": "Direct ODBC",
+   "severity": "medium",
+   "to": "sql_01",
+   "to_trust": 1,
+   "to_zone": "tier1",
+   "trust_gap": 1
+  }
+ ],
+ "max_trust_gap": 2,
+ "metadata": {
+  "author": "",
+  "date": "",
+  "description": "Active Directory tier model with components grouped by role",
+  "email": "",
+  "engineversion": "",
+  "last_modified": "",
+  "name": "AD Tiering (grouped by role)",
+  "type": "Privilege Gradient Graph",
+  "url": "",
+  "version": "1.0"
+ },
+ "name": "AD Tiering (grouped by role)",
+ "total_components": 16,
+ "total_influences": 14,
+ "total_inversions": 6,
+ "total_zones": 3
+}

@@ -1,0 +1,93 @@
+{
+ "end_time": "2026-10-06T09:00:00",
+ "metadata": {
+  "author": "",
+  "date": "",
+  "description": "",
+  "email": "",
+  "engineversion": "",
+  "last_modified": "",
+  "name": "Engagement metrics",
+  "type": "",
+  "url": "",
+  "version": ""
+ },
+ "name": "Engagement metrics",
+ "series": {
+  "Critical": {
+   "change": 0.0,
+   "first": 1.0,
+   "last": 1.0,
+   "max": 4.0,
+   "min": 1.0,
+   "panel": "Vulnerabilities by severity",
+   "points": 6,
+   "unit": ""
+  },
+  "Exploitable paths": {
+   "change": 1.0,
+   "first": 0.0,
+   "last": 1.0,
+   "max": 5.0,
+   "min": 0.0,
+   "panel": "Exploitable paths",
+   "points": 6,
+   "unit": "paths"
+  },
+  "High": {
+   "change": 1.0,
+   "first": 3.0,
+   "last": 4.0,
+   "max": 7.0,
+   "min": 3.0,
+   "panel": "Vulnerabilities by severity",
+   "points": 6,
+   "unit": ""
+  },
+  "Hosts": {
+   "change": 13.0,
+   "first": 10.0,
+   "last": 23.0,
+   "max": 24.0,
+   "min": 10.0,
+   "panel": "Hosts",
+   "points": 6,
+   "unit": "hosts"
+  },
+  "Known exploited (KEV)": {
+   "change": 0.0,
+   "first": 0.0,
+   "last": 0.0,
+   "max": 2.0,
+   "min": 0.0,
+   "panel": "Known exploited (KEV)",
+   "points": 6,
+   "unit": "findings"
+  },
+  "Low": {
+   "change": 4.0,
+   "first": 4.0,
+   "last": 8.0,
+   "max": 9.0,
+   "min": 4.0,
+   "panel": "Vulnerabilities by severity",
+   "points": 6,
+   "unit": ""
+  },
+  "Medium": {
+   "change": 4.0,
+   "first": 6.0,
+   "last": 10.0,
+   "max": 13.0,
+   "min": 6.0,
+   "panel": "Vulnerabilities by severity",
+   "points": 6,
+   "unit": ""
+  }
+ },
+ "start_time": "2026-10-01T09:00:00",
+ "total_panels": 4,
+ "total_points": 42,
+ "total_series": 7,
+ "warnings": []
+}

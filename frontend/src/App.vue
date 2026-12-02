@@ -112,6 +112,7 @@ import CloudDiagramPanel from './components/CloudDiagramPanel.vue'
 import PrivilegeGradientPanel from './components/PrivilegeGradientPanel.vue'
 import KillChainPanel from './components/KillChainPanel.vue'
 import TimelinePanel from './components/TimelinePanel.vue'
+import TrendPanel from './components/TrendPanel.vue'
 import VulnTreePanel from './components/VulnTreePanel.vue'
 import MatrixPanel from './components/MatrixPanel.vue'
 import ArchitecturePanel from './components/ArchitecturePanel.vue'
@@ -161,6 +162,7 @@ const primaryTabs = [
   { id: 'threat-model', name: 'Threat Modeling', icon: '🔍' },
   { id: 'kill-chain', name: 'Kill Chain', icon: '⛓️' },
   { id: 'timeline', name: 'Timeline', icon: '📅' },
+  { id: 'trend', name: 'Trend', icon: '📈' },
   { id: 'vuln-tree', name: 'Vuln Tree', icon: '🔗' },
   { id: 'matrix', name: 'Matrix', icon: '▦' },
   { id: 'custom-diagram', name: 'Custom Diagrams', icon: '🎨' },
@@ -213,6 +215,7 @@ const componentMap = {
   'threat-model': ThreatModelsPanel,
   'kill-chain': KillChainPanel,
   'timeline': TimelinePanel,
+  'trend': TrendPanel,
   'vuln-tree': VulnTreePanel,
   'matrix': MatrixPanel,
   'custom-diagram': CustomDiagramPanel,
@@ -274,6 +277,12 @@ const currentProps = computed(() => {
       return {
         ...baseProps,
         styles: styles.value.timeline || [],
+        formats: formats.value
+      }
+    case 'trend':
+      return {
+        ...baseProps,
+        styles: styles.value.trend || [],
         formats: formats.value
       }
     case 'vuln-tree':

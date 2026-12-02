@@ -57,6 +57,24 @@ MODULES = {
     "matrix": "matrices/control_coverage.toml",
 }
 
+# Grouping fixtures: name -> (route, template, query)
+GROUPING = [
+    ("analyze_attack_graph", "analyze/attack-graph", "attack-graphs/simple_network.tml", {"group_by": "ip/24"}),
+    (
+        "interactive_attack_graph_collapsed",
+        "interactive/attack-graph",
+        "attack-graphs/simple_network.tml",
+        {"group_by": "ip/24", "collapse": "all"},
+    ),
+    ("analyze_privilege_gradient", "analyze/privilege-gradient", "privilege-gradient/ad_tiers_grouped.tml", {}),
+    (
+        "interactive_privilege_gradient_grouped",
+        "interactive/privilege-gradient",
+        "privilege-gradient/ad_tiers_grouped.tml",
+        {},
+    ),
+]
+
 
 def _upload(path: Path) -> dict:
     return {"file": (path.name, path.read_bytes(), "application/octet-stream")}
@@ -94,6 +112,43 @@ def build() -> dict[str, str]:
         if route != "threat-model":  # threat models have no /validate route
             validation = client.post(f"/validate/{route}", files=_upload(TEMPLATES / template))
             out[f"api/validate_{name}.json"] = as_json(ok(validation).json())
+    # Trend chart (Matplotlib, no interactive view): its statistics and validation
+    trend = TEMPLATES / "trends" / "engagement_metrics.toml"
+    out["api/analyze_trend.json"] = as_json(ok(client.post("/analyze/trend", files=_upload(trend))).json())
+    out["api/validate_trend.json"] = as_json(ok(client.post("/validate/trend", files=_upload(trend))).json())
+    # Grouping: the groups /analyze lists, a collapsed attack graph, a grouped gradient
+    for name, route, template, params in GROUPING:
+        out[f"api/{name}.json"] = as_json(
+            ok(client.post(f"/{route}", files=_upload(TEMPLATES / template), params=params)).json()
+        )
+    # Drift of a privilege gradient: picture, change summary and inversions
+    drift = {
+        "old_file": (
+            "q1.tml",
+            (TEMPLATES / "drift/privilege_gradient_q1.tml").read_bytes(),
+            "application/octet-stream",
+        ),
+        "new_file": (
+            "q2.tml",
+            (TEMPLATES / "drift/privilege_gradient_q2.tml").read_bytes(),
+            "application/octet-stream",
+        ),
+    }
+    out["api/interactive_drift_privilege_gradient.json"] = as_json(
+        ok(client.post("/interactive/drift", files=drift)).json()
+    )
+    q1, q2 = (
+        (TEMPLATES / "drift/privilege_gradient_q1.tml").read_bytes(),
+        (TEMPLATES / "drift/privilege_gradient_q2.tml").read_bytes(),
+    )
+    series = [
+        ("files", (name, data, "application/octet-stream"))
+        for name, data in (("q1.tml", q1), ("q2.tml", q2), ("q3.tml", q1))
+    ]
+    out["api/diff_series_privilege_gradient.json"] = as_json(ok(client.post("/diff/series", files=series)).json())
+    out["api/diff_compare_privilege_gradient.json"] = as_json(
+        ok(client.post("/diff/compare", files=drift, params={"generate_report": "true"})).json()
+    )
     files = [
         ("manifest", ("engagement.toml", (ENGAGEMENT / "engagement.toml").read_bytes(), "application/octet-stream"))
     ]

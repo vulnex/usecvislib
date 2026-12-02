@@ -17,6 +17,18 @@ import { TemplateType, detectTemplateType, validateTemplateType } from './templa
 // Tests run from frontend/; the templates sit beside it
 const template = (path) => readFileSync(resolve(process.cwd(), '..', 'templates', path), 'utf8')
 
+describe('trend templates', () => {
+  it('trends/engagement_metrics.toml is a trend chart', () => {
+    expect(detectTemplateType(template('trends/engagement_metrics.toml'), 'toml').type).toBe(TemplateType.TREND)
+  })
+
+  it('tidy rows count too, and a matrix stays a matrix', () => {
+    const rows = JSON.stringify({ trend: { name: 'x' }, rows: [{ t: '2026-10-01', metric: 'Hosts', value: 3 }] })
+    expect(detectTemplateType(rows, 'json').type).toBe(TemplateType.TREND)
+    expect(detectTemplateType(template('matrices/control_coverage.toml'), 'toml').type).toBe(TemplateType.MATRIX)
+  })
+})
+
 describe('matrix templates', () => {
   it.each(['matrices/hardening_scorecard.toml', 'matrices/control_coverage.toml', 'matrices/attack_mitigation_assets.toml'])(
     '%s is a matrix',
