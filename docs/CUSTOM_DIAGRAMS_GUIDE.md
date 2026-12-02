@@ -1199,4 +1199,4 @@ cd = CustomDiagrams()
 
 ---
 
-**USecVisLib** v0.7.1 - Universal Security Visualization Library
+**USecVisLib** v0.7.2 - Universal Security Visualization Library
