@@ -33,6 +33,8 @@ const read = (value) => (typeof value === 'function' ? value() : value)
  * @param {Function} [options.interactiveParams] - extra /interactive query parameters (e.g. { mode })
  * @param {string|Function|null} [options.templateType] - TemplateType the file should be; null skips the check
  * @param {string|Function} options.downloadName - file name prefix of the downloaded picture (e.g. 'kill_chain')
+ * @param {string} [options.defaultEngine='svg'] - engine at start and after a reset; 'graphviz' is the
+ *   module's own renderer (Graphviz or Matplotlib), the only one of modules without an SVG engine
  * @param {string|Function} [options.defaultStyle=defaultSvgStyle] - style at start and after a reset (sv_dark when the browser prefers dark)
  * @param {string} [options.templateName='template.toml'] - saved template name when the file had none
  * @param {Function} [options.onClear] - clear the panel's own results too
@@ -46,6 +48,7 @@ export function useVisualization (options) {
     interactiveParams = () => ({}),
     templateType = null,
     downloadName,
+    defaultEngine = 'svg',
     defaultStyle = defaultSvgStyle,
     templateName = 'template.toml',
     onClear = () => {},
@@ -66,7 +69,7 @@ export function useVisualization (options) {
   // The output choices
   const format = ref('png')
   const style = ref(read(defaultStyle))
-  const renderEngine = ref('svg') // interactive by default; Graphviz one click away
+  const renderEngine = ref(defaultEngine) // interactive by default; Graphviz one click away
 
   // The results
   const loading = ref(false)
@@ -159,7 +162,7 @@ export function useVisualization (options) {
     fileName.value = ''
     fileFormat.value = 'toml'
     format.value = 'png'
-    renderEngine.value = 'svg'
+    renderEngine.value = defaultEngine
     isConfigValid.value = false
     templateMismatch.value = null
     onReset()

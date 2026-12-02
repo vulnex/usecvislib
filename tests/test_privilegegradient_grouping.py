@@ -187,9 +187,18 @@ def test_group_stats(tmp_path):
     stats = _pg(tmp_path, data, group_by="role").get_stats()
     assert stats["groups"]["tier2/workstation"] == {
         "label": "workstation", "zone": "tier2", "members": 3, "inversions": 4, "max_severity": "high",
+        "collapsed_in_file": None,
     }  # fmt: skip
     assert stats["groups"]["tier1/server"]["label"] == "Member servers"
     assert "groups" not in _pg(tmp_path).get_stats()
+
+
+def test_group_stats_say_what_the_file_collapses(tmp_path):
+    """A group's own collapsed setting wins over any collapse option, so the stats report it."""
+    data = {**AD, "groups": {"tier2/workstation": {"collapsed": True}, "tier1/server": {"collapsed": False}}}
+    groups = _pg(tmp_path, data, group_by="role", collapse="none").get_stats()["groups"]
+    assert groups["tier2/workstation"]["collapsed_in_file"] is True
+    assert groups["tier1/server"]["collapsed_in_file"] is False
 
 
 def test_summary_label_lines():
@@ -370,7 +379,11 @@ class TestApi:
         assert response.status_code == 200, response.text
         assert response.json()["groups"]["tier2/workstation"] == {
             "label": "workstation", "zone": "tier2", "members": 3, "inversions": 4, "max_severity": "high",
+            "collapsed_in_file": None,
         }  # fmt: skip
+        pinned = {**AD, "groups": {"tier2/workstation": {"collapsed": True}}}
+        response = client.post("/analyze/privilege-gradient", params={"group_by": "role"}, files=self._file(pinned))
+        assert response.json()["groups"]["tier2/workstation"]["collapsed_in_file"] is True
 
     def test_size_limit_is_a_client_error(self, client):
         response = client.post("/visualize/privilege-gradient", files=self._file(TestSizeLimit._big(10001)))

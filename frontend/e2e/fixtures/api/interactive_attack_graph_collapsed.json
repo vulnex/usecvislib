@@ -1,0 +1,281 @@
+{
+ "model": {
+  "edges": [
+   {
+    "from": "attacker",
+    "id": "attacker>__group_192_168_1_0_24#0",
+    "kind": "network",
+    "label": "Internet Access",
+    "to": "__group_192_168_1_0_24"
+   },
+   {
+    "from": "__group_192_168_1_0_24",
+    "id": "__group_192_168_1_0_24>__group_192_168_2_0_24#0",
+    "kind": "network",
+    "label": "Internal Network",
+    "to": "__group_192_168_2_0_24"
+   },
+   {
+    "from": "__group_192_168_2_0_24",
+    "id": "__group_192_168_2_0_24>__group_192_168_3_0_24#0",
+    "kind": "network",
+    "label": "DB Connection",
+    "to": "__group_192_168_3_0_24"
+   },
+   {
+    "from": "attacker",
+    "id": "attacker>exploit_web_rce#0",
+    "kind": "exploit",
+    "to": "exploit_web_rce"
+   },
+   {
+    "from": "exploit_web_rce",
+    "id": "exploit_web_rce>__group_192_168_1_0_24#0",
+    "kind": "exploit",
+    "to": "__group_192_168_1_0_24"
+   },
+   {
+    "from": "__group_192_168_1_0_24",
+    "id": "__group_192_168_1_0_24>exploit_pivot#0",
+    "kind": "exploit",
+    "to": "exploit_pivot"
+   },
+   {
+    "from": "exploit_pivot",
+    "id": "exploit_pivot>__group_192_168_2_0_24#0",
+    "kind": "exploit",
+    "to": "__group_192_168_2_0_24"
+   },
+   {
+    "from": "__group_192_168_2_0_24",
+    "id": "__group_192_168_2_0_24>exploit_sqli#0",
+    "kind": "exploit",
+    "to": "exploit_sqli"
+   },
+   {
+    "from": "exploit_sqli",
+    "id": "exploit_sqli>__group_192_168_3_0_24#0",
+    "kind": "exploit",
+    "to": "__group_192_168_3_0_24"
+   },
+   {
+    "from": "__group_192_168_2_0_24",
+    "id": "__group_192_168_2_0_24>exploit_db_default#0",
+    "kind": "exploit",
+    "to": "exploit_db_default"
+   },
+   {
+    "from": "exploit_db_default",
+    "id": "exploit_db_default>__group_192_168_3_0_24#0",
+    "kind": "exploit",
+    "to": "__group_192_168_3_0_24"
+   }
+  ],
+  "facets": {
+   "kind": [
+    "host",
+    "group",
+    "exploit"
+   ],
+   "severity": [
+    "critical",
+    "high"
+   ],
+   "zone": [
+    "external"
+   ]
+  },
+  "groups": {},
+  "metadata": {
+   "author": "VULNEX",
+   "date": "2025-12-25",
+   "description": "Basic attack graph example for learning",
+   "last_modified": "2025-12-25",
+   "type": "Attack Graph",
+   "version": "1.0.0"
+  },
+  "module": "attackgraph",
+  "nodes": {
+   "__group_192_168_1_0_24": {
+    "cvss": 9.8,
+    "kind": "group",
+    "label": "192.168.1.0/24",
+    "lists": [
+     {
+      "items": [
+       "Web Server",
+       "Web RCE",
+       "Web User",
+       "Web Root",
+       "HTTP",
+       "Privilege Escalation"
+      ],
+      "label": "Members"
+     }
+    ],
+    "severity": "critical"
+   },
+   "__group_192_168_2_0_24": {
+    "cvss": 8.1,
+    "kind": "group",
+    "label": "192.168.2.0/24",
+    "lists": [
+     {
+      "items": [
+       "Application Server",
+       "SQL Injection",
+       "App Access",
+       "REST API"
+      ],
+      "label": "Members"
+     }
+    ],
+    "severity": "high"
+   },
+   "__group_192_168_3_0_24": {
+    "cvss": 7.5,
+    "kind": "group",
+    "label": "192.168.3.0/24",
+    "lists": [
+     {
+      "items": [
+       "Database",
+       "Default Credentials",
+       "DB Read",
+       "DB Admin",
+       "MySQL"
+      ],
+      "label": "Members"
+     }
+    ],
+    "severity": "high"
+   },
+   "attacker": {
+    "description": "External threat actor",
+    "facets": {
+     "zone": "external"
+    },
+    "fields": [
+     {
+      "label": "Zone",
+      "value": "external"
+     }
+    ],
+    "kind": "host",
+    "label": "Attacker"
+   },
+   "exploit_db_default": {
+    "description": "Login with default credentials",
+    "fields": [
+     {
+      "label": "Vulnerability",
+      "value": "vuln_db_default"
+     }
+    ],
+    "kind": "exploit",
+    "label": "Default Creds",
+    "lists": [
+     {
+      "items": [
+       "__group_192.168.2.0/24"
+      ],
+      "label": "Preconditions"
+     },
+     {
+      "items": [
+       "__group_192.168.3.0/24"
+      ],
+      "label": "Postconditions"
+     }
+    ]
+   },
+   "exploit_pivot": {
+    "description": "Use web server to pivot internally",
+    "kind": "exploit",
+    "label": "Pivot to App Server",
+    "lists": [
+     {
+      "items": [
+       "__group_192.168.1.0/24"
+      ],
+      "label": "Preconditions"
+     },
+     {
+      "items": [
+       "__group_192.168.2.0/24"
+      ],
+      "label": "Postconditions"
+     }
+    ]
+   },
+   "exploit_sqli": {
+    "description": "SQL injection to extract data",
+    "fields": [
+     {
+      "label": "Vulnerability",
+      "value": "vuln_app_sqli"
+     }
+    ],
+    "kind": "exploit",
+    "label": "SQL Injection Exploit",
+    "lists": [
+     {
+      "items": [
+       "__group_192.168.2.0/24"
+      ],
+      "label": "Preconditions"
+     },
+     {
+      "items": [
+       "__group_192.168.3.0/24"
+      ],
+      "label": "Postconditions"
+     }
+    ]
+   },
+   "exploit_web_rce": {
+    "description": "Exploit RCE to get shell",
+    "fields": [
+     {
+      "label": "Vulnerability",
+      "value": "vuln_web_rce"
+     }
+    ],
+    "kind": "exploit",
+    "label": "Web RCE Exploit",
+    "lists": [
+     {
+      "items": [
+       "attacker"
+      ],
+      "label": "Preconditions"
+     },
+     {
+      "items": [
+       "__group_192.168.1.0/24"
+      ],
+      "label": "Postconditions"
+     }
+    ]
+   }
+  },
+  "title": "Simple Network Attack",
+  "version": 1,
+  "views": {
+   "critical": [
+    {
+     "id": "attacker",
+     "score": 2.0
+    },
+    {
+     "id": "exploit_web_rce",
+     "score": 2.0
+    }
+   ],
+   "entries": [
+    "attacker"
+   ]
+  }
+ },
+ "svg": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1551.15\" height=\"282.43\" viewBox=\"-44 -44 1551.15 282.43\" preserveAspectRatio=\"xMidYMid meet\" class=\"usv-svg usv-attackgraph\" data-usv-engine=\"svg\" data-usv-module=\"attackgraph\" data-usv-theme=\"sv_default\"><defs><filter id=\"usv-shadow-0\" x=\"-20%\" y=\"-20%\" width=\"140%\" height=\"140%\"><feDropShadow dx=\"0\" dy=\"1.2\" stdDeviation=\"2.2\" flood-color=\"#0f172a\" flood-opacity=\"0.28\" /></filter><marker id=\"usv-arrow-1\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 9 5 L 0 9 z\" fill=\"#3b82c4\" /></marker><marker id=\"usv-arrow-2\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 9 5 L 0 9 z\" fill=\"#c0392b\" /></marker></defs><style type=\"text/css\">\n.usv-attackgraph text { font-family: Helvetica Neue, Helvetica, Arial, sans-serif; }\n.usv-attackgraph .usv-node:hover rect, .usv-attackgraph .usv-node:hover polygon { stroke-width: 2.2; }\n</style><rect x=\"-44\" y=\"-44\" width=\"1551.15\" height=\"282.43\" rx=\"0\" fill=\"#f8fafc\" stroke=\"none\" stroke-width=\"0\" /><g class=\"usv-edge usv-edge--network\" data-from=\"attacker\" data-to=\"__group_192_168_1_0_24\"><path d=\"M 116.13 52.43 C 124.8 52.12 133.63 51.95 142 52 C 209.8 52.44 285.93 53.41 345.78 54.29 L 356 54.44\" fill=\"none\" stroke=\"#3b82c4\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--network\" data-from=\"__group_192_168_1_0_24\" data-to=\"__group_192_168_2_0_24\"><path d=\"M 550.1 55.13 C 558.52 55.08 566.91 55.03 575 55 C 667.44 54.62 690.56 54.62 783 55 C 787.8 55.02 792.71 55.04 797.67 55.07 L 807.9 55.13\" fill=\"none\" stroke=\"#3b82c4\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--network\" data-from=\"__group_192_168_2_0_24\" data-to=\"__group_192_168_3_0_24\"><path d=\"M 1002.3 29.69 C 1019.1 26.07 1036.5 22.94 1053 21 C 1125.8 12.45 1145.2 12.45 1218 21 C 1231.3 22.56 1245.2 24.9 1258.8 27.63 L 1268.7 29.69\" fill=\"none\" stroke=\"#3b82c4\" stroke-width=\"1.6\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--exploit\" data-from=\"attacker\" data-to=\"exploit_web_rce\"><path d=\"M 116.14 68.66 C 129.15 71.54 143.18 74.65 156.89 77.69 L 166.79 79.89\" fill=\"none\" stroke=\"#c0392b\" stroke-width=\"2.4\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-2)\" /></g><g class=\"usv-edge usv-edge--exploit\" data-from=\"exploit_web_rce\" data-to=\"__group_192_168_1_0_24\"><path d=\"M 305.03 82.66 C 318 80.31 331.85 77.79 345.69 75.28 L 355.74 73.46\" fill=\"none\" stroke=\"#c0392b\" stroke-width=\"2.4\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-2)\" /></g><g class=\"usv-edge usv-edge--exploit\" data-from=\"__group_192_168_1_0_24\" data-to=\"exploit_pivot\"><path d=\"M 550.3 72.77 C 563.71 75.1 577.44 77.49 590.68 79.8 L 600.7 81.54\" fill=\"none\" stroke=\"#c0392b\" stroke-width=\"2.4\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-2)\" /></g><g class=\"usv-edge usv-edge--exploit\" data-from=\"exploit_pivot\" data-to=\"__group_192_168_2_0_24\"><path d=\"M 757.09 81.58 C 770.22 79.29 784.07 76.88 797.81 74.49 L 807.77 72.75\" fill=\"none\" stroke=\"#c0392b\" stroke-width=\"2.4\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-2)\" /></g><g class=\"usv-edge usv-edge--exploit\" data-from=\"__group_192_168_2_0_24\" data-to=\"exploit_sqli\"><path d=\"M 1002.2 56 C 1015.7 56 1029.4 56 1042.7 56 L 1052.8 56\" fill=\"none\" stroke=\"#c0392b\" stroke-width=\"2.4\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-2)\" /></g><g class=\"usv-edge usv-edge--exploit\" data-from=\"exploit_sqli\" data-to=\"__group_192_168_3_0_24\"><path d=\"M 1218 56 C 1231.1 56 1244.8 56 1258.4 56 L 1268.7 56\" fill=\"none\" stroke=\"#c0392b\" stroke-width=\"2.4\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-2)\" /></g><g class=\"usv-edge usv-edge--exploit\" data-from=\"__group_192_168_2_0_24\" data-to=\"exploit_db_default\"><path d=\"M 1002.2 85.48 C 1023.7 92.07 1046.1 98.92 1066.2 105.07 L 1075.8 108.03\" fill=\"none\" stroke=\"#c0392b\" stroke-width=\"2.4\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-2)\" /></g><g class=\"usv-edge usv-edge--exploit\" data-from=\"exploit_db_default\" data-to=\"__group_192_168_3_0_24\"><path d=\"M 1195 108.06 C 1214.6 102.07 1237.1 95.18 1259.2 88.43 L 1268.9 85.44\" fill=\"none\" stroke=\"#c0392b\" stroke-width=\"2.4\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-2)\" /></g><g class=\"usv-node usv-node--host\" data-kind=\"host\" data-label=\"Attacker\" data-node-id=\"attacker\"><rect x=\"0\" y=\"35.58\" width=\"116\" height=\"40.85\" rx=\"10\" fill=\"#3d5a80\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"58\" y=\"59.58\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Attacker</text></g><g class=\"usv-node usv-node--group usv-sev--critical\" data-cluster-id=\"n_192_168_1_0_24\" data-collapsed=\"true\" data-cvss=\"9.8\" data-hosts=\"1\" data-kind=\"group\" data-label=\"192.168.1.0/24\" data-max-cvss=\"9.8\" data-member-count=\"6\" data-node-id=\"__group_192_168_1_0_24\" data-severity=\"critical\" data-vulnerabilities=\"1\"><rect x=\"355.85\" y=\"26.15\" width=\"194.3\" height=\"59.7\" rx=\"10\" fill=\"#8b0000\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"453\" y=\"50.15\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">192.168.1.0/24</text><text x=\"453\" y=\"69\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">1 host · 1 vuln · 1 service</text></g><g class=\"usv-node usv-node--group usv-sev--high\" data-cluster-id=\"n_192_168_2_0_24\" data-collapsed=\"true\" data-cvss=\"8.1\" data-hosts=\"1\" data-kind=\"group\" data-label=\"192.168.2.0/24\" data-max-cvss=\"8.1\" data-member-count=\"4\" data-node-id=\"__group_192_168_2_0_24\" data-severity=\"high\" data-vulnerabilities=\"1\"><rect x=\"807.85\" y=\"26.15\" width=\"194.3\" height=\"59.7\" rx=\"10\" fill=\"#e74c3c\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"905\" y=\"50.15\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">192.168.2.0/24</text><text x=\"905\" y=\"69\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">1 host · 1 vuln · 1 service</text></g><g class=\"usv-node usv-node--group usv-sev--high\" data-cluster-id=\"n_192_168_3_0_24\" data-collapsed=\"true\" data-cvss=\"7.5\" data-hosts=\"1\" data-kind=\"group\" data-label=\"192.168.3.0/24\" data-max-cvss=\"7.5\" data-member-count=\"5\" data-node-id=\"__group_192_168_3_0_24\" data-severity=\"high\" data-vulnerabilities=\"1\"><rect x=\"1268.85\" y=\"26.15\" width=\"194.3\" height=\"59.7\" rx=\"10\" fill=\"#e74c3c\" stroke=\"#1e293b\" stroke-width=\"1\" filter=\"url(#usv-shadow-0)\" /><text x=\"1366\" y=\"50.15\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">192.168.3.0/24</text><text x=\"1366\" y=\"69\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">1 host · 1 vuln · 1 service</text></g><g class=\"usv-node usv-node--exploit\" data-kind=\"exploit\" data-label=\"Web RCE Exploit\" data-node-id=\"exploit_web_rce\"><polygon points=\"179.02,74.58 292.98,74.58 304.98,86.58 304.98,103.42 292.98,115.42 179.02,115.42 167.02,103.42 167.02,86.58\" fill=\"#8e44ad\" stroke=\"#1e293b\" stroke-width=\"1\" stroke-linejoin=\"round\" filter=\"url(#usv-shadow-0)\" /><text x=\"236\" y=\"98.58\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Web RCE Exploit</text></g><g class=\"usv-node usv-node--exploit\" data-kind=\"exploit\" data-label=\"Pivot to App Server\" data-node-id=\"exploit_pivot\"><polygon points=\"612.95,74.58 745.05,74.58 757.05,86.58 757.05,103.42 745.05,115.42 612.95,115.42 600.95,103.42 600.95,86.58\" fill=\"#8e44ad\" stroke=\"#1e293b\" stroke-width=\"1\" stroke-linejoin=\"round\" filter=\"url(#usv-shadow-0)\" /><text x=\"679\" y=\"98.58\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Pivot to App Server</text></g><g class=\"usv-node usv-node--exploit\" data-kind=\"exploit\" data-label=\"SQL Injection Exploit\" data-node-id=\"exploit_sqli\"><polygon points=\"1065.01,35.58 1205.99,35.58 1217.99,47.58 1217.99,64.42 1205.99,76.42 1065.01,76.42 1053.01,64.42 1053.01,47.58\" fill=\"#8e44ad\" stroke=\"#1e293b\" stroke-width=\"1\" stroke-linejoin=\"round\" filter=\"url(#usv-shadow-0)\" /><text x=\"1135.5\" y=\"59.58\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">SQL Injection Exploit</text></g><g class=\"usv-node usv-node--exploit\" data-kind=\"exploit\" data-label=\"Default Creds\" data-node-id=\"exploit_db_default\"><polygon points=\"1088.06,105.58 1182.94,105.58 1194.94,117.58 1194.94,134.43 1182.94,146.43 1088.06,146.43 1076.06,134.43 1076.06,117.58\" fill=\"#8e44ad\" stroke=\"#1e293b\" stroke-width=\"1\" stroke-linejoin=\"round\" filter=\"url(#usv-shadow-0)\" /><text x=\"1135.5\" y=\"129.57\" text-anchor=\"middle\" font-size=\"13\" fill=\"#ffffff\">Default Creds</text></g><g class=\"usv-badge usv-badge--cvss\" data-value=\"9.8\" data-ref=\"__group_192_168_1_0_24\"><rect x=\"532.17\" y=\"18.04\" width=\"27.96\" height=\"16.22\" rx=\"8.11\" fill=\"#0f172a\" stroke=\"#f8fafc\" stroke-width=\"1.62\" /><text x=\"546.15\" y=\"29.8\" text-anchor=\"middle\" font-size=\"10.14\" font-weight=\"bold\" fill=\"#ffffff\">9.8</text></g><g class=\"usv-badge usv-badge--cvss\" data-value=\"8.1\" data-ref=\"__group_192_168_2_0_24\"><rect x=\"984.25\" y=\"18.04\" width=\"27.8\" height=\"16.22\" rx=\"8.11\" fill=\"#0f172a\" stroke=\"#f8fafc\" stroke-width=\"1.62\" /><text x=\"998.15\" y=\"29.8\" text-anchor=\"middle\" font-size=\"10.14\" font-weight=\"bold\" fill=\"#ffffff\">8.1</text></g><g class=\"usv-badge usv-badge--cvss\" data-value=\"7.5\" data-ref=\"__group_192_168_3_0_24\"><rect x=\"1445.28\" y=\"18.04\" width=\"27.73\" height=\"16.22\" rx=\"8.11\" fill=\"#0f172a\" stroke=\"#f8fafc\" stroke-width=\"1.62\" /><text x=\"1459.15\" y=\"29.8\" text-anchor=\"middle\" font-size=\"10.14\" font-weight=\"bold\" fill=\"#ffffff\">7.5</text></g><text x=\"-22\" y=\"-19.8\" text-anchor=\"start\" font-size=\"15\" font-weight=\"600\" fill=\"#111827\" opacity=\"0.65\" letter-spacing=\"0.4\">Simple Network Attack</text><g class=\"usv-edge-label\" data-from=\"attacker\" data-to=\"__group_192_168_1_0_24\"><text x=\"236\" y=\"49.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">Internet Access</text><text x=\"236\" y=\"49.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#64748b\">Internet Access</text></g><g class=\"usv-edge-label\" data-from=\"__group_192_168_1_0_24\" data-to=\"__group_192_168_2_0_24\"><text x=\"679\" y=\"51.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">Internal Network</text><text x=\"679\" y=\"51.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#64748b\">Internal Network</text></g><g class=\"usv-edge-label\" data-from=\"__group_192_168_2_0_24\" data-to=\"__group_192_168_3_0_24\"><text x=\"1135.5\" y=\"11.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">DB Connection</text><text x=\"1135.5\" y=\"11.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#64748b\">DB Connection</text></g><g class=\"usv-legend\"><rect x=\"0\" y=\"201.83\" width=\"17.68\" height=\"11.05\" rx=\"3\" fill=\"#3d5a80\" stroke=\"#1e293b\" stroke-width=\"1.2\" /><text x=\"23.2\" y=\"211.23\" text-anchor=\"start\" font-size=\"11.05\" fill=\"#111827\">Host</text><rect x=\"71.02\" y=\"201.83\" width=\"17.68\" height=\"11.05\" rx=\"3\" fill=\"#8e44ad\" stroke=\"#1e293b\" stroke-width=\"1.2\" /><text x=\"94.22\" y=\"211.23\" text-anchor=\"start\" font-size=\"11.05\" fill=\"#111827\">Exploit</text><path d=\"M 154.64 207.36 L 183.37 207.36\" fill=\"none\" stroke=\"#c0392b\" stroke-width=\"2.4\" stroke-linecap=\"round\" /><text x=\"188.89\" y=\"211.23\" text-anchor=\"start\" font-size=\"11.05\" fill=\"#111827\">Attack step</text><path d=\"M 274.9 207.36 L 303.63 207.36\" fill=\"none\" stroke=\"#3b82c4\" stroke-width=\"1.6\" stroke-linecap=\"round\" /><text x=\"309.15\" y=\"211.23\" text-anchor=\"start\" font-size=\"11.05\" fill=\"#111827\">Network path</text></g></svg>"
+}

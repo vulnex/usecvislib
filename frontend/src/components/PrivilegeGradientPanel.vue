@@ -90,6 +90,19 @@
           </div>
         </div>
 
+        <!-- Grouping: group by, collapse, node target, keep inversions -->
+        <GroupingControls
+          v-model="grouping"
+          :groups="groups"
+          :loading="groupsLoading"
+          :expandable="renderEngine === 'svg' ? expandable : null"
+          keep-option
+          group-by-placeholder="as in the file (a component field, e.g. role)"
+          :group-by-hints="['role', 'type', 'owner']"
+          id-prefix="pg-grouping"
+          @expand="expandAndRedraw"
+        />
+
         <div class="actions">
           <button class="btn btn-primary" @click="generateVisualization" :disabled="!canGenerate || loading">
             <span v-if="loading" class="spinner"></span>
@@ -120,7 +133,7 @@
           </button>
         </div>
         <!-- SVG engine: interactive preview, whatever the download format -->
-        <InteractiveSvg v-if="svgText" :svg-text="svgText" :model="svgModel" :export-html="svgExport" />
+        <InteractiveSvg v-if="svgText" :svg-text="svgText" :model="svgModel" :export-html="svgExport" @select="onSelect" />
         <!-- PDF cannot be previewed in img tag -->
         <div v-else-if="format === 'pdf'" class="pdf-notice">
           <div class="pdf-icon">&#x1F4C4;</div>
@@ -217,6 +230,8 @@ import { useVisualization } from '../composables/useVisualization.js'
 import ConfigEditor from './ConfigEditor.vue'
 import ZoomableImage from './ZoomableImage.vue'
 import InteractiveSvg from './InteractiveSvg.vue'
+import GroupingControls from './interactive/GroupingControls.vue'
+import { useGrouping } from '../composables/useGrouping.js'
 import TemplateMetadata from './TemplateMetadata.vue'
 import {
   visualizePrivilegeGradientFromContent,
@@ -240,7 +255,8 @@ const {
   run, generateVisualization, downloadImage, saveTemplate
 } = useVisualization({
   route: 'privilege-gradient',
-  fetchPicture: (p) => visualizePrivilegeGradientFromContent(p.content, p.format, p.style, p.fileFormat, p.renderEngine),
+  fetchPicture: (p) => visualizePrivilegeGradientFromContent(p.content, p.format, p.style, p.fileFormat, p.renderEngine, groupingParams()),
+  interactiveParams: () => groupingParams(),
   templateType: TemplateType.PRIVILEGE_GRADIENT || 'privilege-gradient',
   downloadName: 'privilege_gradient',
   onClear: () => {
@@ -248,8 +264,24 @@ const {
   },
   onGenerate: () => {
     inversions.value = null
-  }
+  },
+  onReset: () => resetGrouping()
 })
+
+// Grouping: the file's groups for the collapse picker, and expanding a collapsed card
+const {
+  grouping, groups, groupsLoading, expandable, params: groupingParams, onSelect, expand, reset: resetGrouping
+} = useGrouping({
+  content: editorContent,
+  fileFormat,
+  svgText,
+  analyze: (content, configFormat, params) => analyzePrivilegeGradientFromContent(content, configFormat, params)
+})
+
+function expandAndRedraw (groupId) {
+  expand(groupId)
+  generateVisualization()
+}
 
 // SVG-engine presets (sv_*) and Graphviz presets (pg_*) are not interchangeable
 const SVG_ENGINE_STYLES = ['sv_default', 'sv_dark', 'sv_security', 'sv_corporate', 'sv_minimal']
@@ -278,7 +310,8 @@ async function analyzeStructure() {
   await run(async () => {
     inversions.value = null
     validation.value = null
-    stats.value = await analyzePrivilegeGradientFromContent(editorContent.value, fileFormat.value)
+    const { group_by: groupBy } = groupingParams()
+    stats.value = await analyzePrivilegeGradientFromContent(editorContent.value, fileFormat.value, groupBy ? { group_by: groupBy } : {})
   }, 'Failed to analyze structure')
 }
 

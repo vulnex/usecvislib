@@ -58,6 +58,7 @@ The main navigation tabs for visualization modules:
 | **Architecture** | 🏗️ | Component diagrams and dependency graphs |
 | **Privilege Gradient** | 🛡️ | Trust zone visualization with inversion detection |
 | **Matrix** | ▦ | Scorecards and coverage grids: rows by columns, each cell in a named state (SVG engine only) |
+| **Trend** | 📈 | Metrics over time across snapshots: hosts, findings by severity, exploitable paths |
 | **Binary Analysis** | 📊 | Analyze binary file patterns |
 
 ### Tools Dropdown
@@ -225,7 +226,8 @@ Export configuration data to various formats for reporting.
 
 ### File Compare
 
-Compare two configuration files to track changes.
+Compare two configuration files (**Two versions**), or an ordered series of
+versions (**Series**), to track changes.
 
 **Usage:**
 1. Upload the original (old) file
@@ -256,6 +258,22 @@ modified elements are marked, and a **change** filter picks them out. Tick
 **Only changes and their neighbours** to hide the rest. **Export HTML** saves
 the drift picture as an offline page. See
 [Drift pictures](INTERACTIVE_GUIDE.md#drift-pictures).
+
+The drift picture takes the same [grouping options](#grouping-attack-graphs-and-privilege-gradients)
+as the panels (the groups are those of the modified file); **Redraw** applies
+them. For privilege gradients, a **Privilege inversions** table lists the
+inversions the modified file adds (**New**), changes (**Changed**: trust gap
+or severity) and removes (**Fixed**); clicking a row selects that connection
+in the picture.
+
+**Series:** add 2 to 20 versions of one configuration (snapshots, weekly
+exports...). They are listed sorted by name; the arrows reorder them, oldest
+first. **Compare N Versions** shows a row per step (v1 → v2, v2 → v3, ...)
+with the counts of added, removed and modified elements, and a **Net** row
+from the first version to the last. Something added in one step and removed
+in a later one shows in the steps only. **Changes** lists a step's changes;
+**Open** compares that pair as two versions, with its drift picture for
+attack graphs and privilege gradients.
 
 ### Engagement
 
@@ -428,6 +446,26 @@ Several templates include icons by default:
 Templates with icons have `_with_icons` in their filename. Non-icon versions are also available for comparison.
 
 ---
+
+## Grouping (Attack Graphs and Privilege Gradients)
+
+Large attack graphs and privilege gradients can draw groups of hosts or
+components as one summary card. The Attack Graph and Privilege Gradient
+panels (and the drift picture in File Compare) have these options, under
+the engine and style:
+
+| Option | What it does |
+|--------|--------------|
+| **Group by** | Attack graphs: a host field (e.g. `zone`, `os`) or `ip/N` (networks such as `ip/24`). Privilege gradients: a component field (e.g. `role`); groups never span zones. Empty: as in the file (`graph.group_by` / `gradient.group_by`). |
+| **Collapse** | *As in the file*, *None*, *All groups*, *Largest first, up to a node count* (with **Node target**), or *Chosen groups*: tick the groups to collapse. The list comes from the file and the Group by value. |
+| **Keep components in an inversion** | Privilege gradients: the members of a collapsed group that take part in an inversion stay drawn next to its card. |
+
+With the SVG engine, selecting a collapsed card shows **Expand this group**:
+the picture is drawn again with that group open and the others still
+collapsed. A group the file collapses or opens itself
+(`[groups."<id>"] collapsed = true` / `false`) always follows the file: it
+shows as *set in the file* in the list, and its card says so instead of
+offering Expand. Downloads (PNG, PDF, SVG, Graphviz) use the same options.
 
 ## Advanced Graph Analysis (Attack Graphs)
 
@@ -868,6 +906,22 @@ severity = "low"
 
 ---
 
+## Trend Panel
+
+The Trend panel draws how metrics evolve across snapshots: one panel per
+metric, all sharing the time axis. Series that name the same `panel` are
+drawn together, and a panel can stack its series (e.g. findings by
+severity). Start from `templates/trends/engagement_metrics.toml`; the
+format is described in `usecvislib/trend.py`.
+
+| Control | Description |
+|---------|-------------|
+| **Output Format** | PNG, SVG or PDF (Matplotlib; there is no interactive view) |
+| **Style** | `tr_default`, `tr_light`, `tr_dark`, `tr_print`, `tr_minimal`, `tr_corporate` |
+| **Generate Visualization** | Draw the chart |
+| **Analyze** | Series, panels, points and time span, and per series its first, last, min, max and change |
+| **Validate** | Check the definition (no series, series without points, repeated names, unknown kinds) |
+
 ## Privilege Gradient Panel
 
 The Privilege Gradient panel visualizes trust zone hierarchies and detects privilege gradient inversions — cases where a lower-trust component has influence over a higher-trust component.
@@ -883,6 +937,9 @@ A privilege gradient graph maps how trust, control, and resources are distribute
 - **Automatic Inversion Detection**: Flags where lower-trust components influence higher-trust ones
 - **Severity Classification**: Critical (gap >= 3), High (gap >= 2), Medium (gap = 1)
 - **Compact Legend**: Inline legend showing influence type colors and inversion marker
+
+Components can be grouped and groups collapsed into summary cards: see
+[Grouping](#grouping-attack-graphs-and-privilege-gradients).
 
 ### Actions
 

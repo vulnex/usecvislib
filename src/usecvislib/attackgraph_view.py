@@ -443,7 +443,11 @@ def summary_label_lines(mark: ElementMark) -> list[str]:
 
 
 def group_stats(data: dict[str, Any], group_by: Optional[str] = None) -> dict[str, dict[str, Any]]:
-    """Per-group counts for statistics: hosts, vulnerabilities and the highest CVSS."""
+    """Per-group counts for statistics: hosts, vulnerabilities and the highest CVSS.
+
+    ``collapsed_in_file`` is the file's own ``[groups."<id>"] collapsed`` (it
+    wins over any collapse option), or None when the file does not set it.
+    """
     from .cvss_unified import get_cvss_score_unified
 
     graph = data.get("graph") if isinstance(data.get("graph"), dict) else {}
@@ -454,13 +458,30 @@ def group_stats(data: dict[str, Any], group_by: Optional[str] = None) -> dict[st
             gid = node_group.get(element_id)
             if gid is None:
                 continue
-            entry = stats.setdefault(gid, {"hosts": 0, "vulnerabilities": 0, "max_cvss": None})
+            entry = stats.setdefault(
+                gid,
+                {
+                    "hosts": 0,
+                    "vulnerabilities": 0,
+                    "max_cvss": None,
+                    "collapsed_in_file": _collapsed_in_file(data, gid),
+                },
+            )
             entry[section] += 1
             if section == "vulnerabilities" and isinstance(element, dict):
                 score, _ = get_cvss_score_unified(element.get("cvss"), element.get("cvss_vector"))
                 if score is not None and (entry["max_cvss"] is None or score > entry["max_cvss"]):
                     entry["max_cvss"] = score
     return stats
+
+
+def _collapsed_in_file(data: dict[str, Any], group_id: str) -> Optional[bool]:
+    """The file's own collapsed setting for a group, or None."""
+    meta = data.get("groups") if isinstance(data.get("groups"), dict) else {}
+    group_meta = meta.get(group_id)
+    if isinstance(group_meta, dict) and "collapsed" in group_meta:
+        return bool(group_meta["collapsed"])
+    return None
 
 
 def _section_items(section: Any) -> list[tuple[Any, Any]]:
