@@ -664,7 +664,7 @@ def _binary(o: _Options) -> None:
 
 
 def _drift(o: _Options) -> None:
-    """Modes 3 and 6 with --diff: the drift from an earlier version."""
+    """Modes 3, 6 and 14 with --diff: the drift from an earlier version."""
     from .diffrender import parse_diff_colors, render_diff
 
     try:
@@ -674,7 +674,7 @@ def _drift(o: _Options) -> None:
     result = render_diff(
         o.diff_old,
         o.inputfile,
-        visualization_type="attack_graph" if o.mode == 3 else "privilege_gradient",
+        visualization_type={3: "attack_graph", 6: "privilege_gradient", 14: "control_flow"}[o.mode],
         output=o.outputfile,
         format=o.format,
         render_engine=o.render_engine,
@@ -686,6 +686,15 @@ def _drift(o: _Options) -> None:
         max_nodes=o.max_nodes,
         keep=o.keep,
         keep_ids=o.keep_ids,
+        module_options=(
+            {
+                "view": _pick_view(o.visualization, ("function", "callgraph"), "function"),
+                "function": o.function,
+                "code": o.code,
+            }
+            if o.mode == 14
+            else None
+        ),
     )
     summary = result.summary
     print(f"Drift generated: {o.outputfile}.{o.format}")
@@ -1152,7 +1161,7 @@ def _main(argv: Optional[list[str]]) -> int:
     _check_options(o)
 
     # Execute based on mode
-    run = _drift if o.mode in (3, 6) and o.diff_old else _MODE_RUNNERS[o.mode]
+    run = _drift if o.mode in (3, 6, 14) and o.diff_old else _MODE_RUNNERS[o.mode]
     try:
         run(o)
 

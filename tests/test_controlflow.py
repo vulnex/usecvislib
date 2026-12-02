@@ -498,3 +498,196 @@ class TestRadare2:
         assert blocks["0x1000"]["indirect"] is True
         assert blocks["0x1020"]["tail_call"] == "sym.other"
         assert blocks["0x1010"]["calls"] == ["sym.imp.system"]
+
+
+# --------------------------------------------------------------- SVG engine
+
+
+class TestSvgEngine:
+    @pytest.mark.parametrize("template", TEMPLATES, ids=lambda p: p.stem)
+    @pytest.mark.parametrize("view", ["function", "callgraph"])
+    def test_every_template_both_views(self, tmp_path, template, view):
+        viz = ControlFlowGraph(str(template), str(tmp_path / "o"), format="svg", view=view, render_engine="svg")
+        viz.build()
+        svg = (tmp_path / "o.svg").read_text(encoding="utf-8")
+        assert 'data-usv-module="controlflow"' in svg and "usv-node" in svg
+
+    @pytest.mark.parametrize("style", ["sv_default", "sv_dark", "sv_print", "sv_corporate", "sv_minimal"])
+    def test_presets(self, tmp_path, style):
+        template = str(ROOT / "templates/control-flow/switch_dispatch.toml")
+        ControlFlowGraph(template, str(tmp_path / "o"), format="svg", styleid=style, render_engine="svg").build()
+        assert f'data-usv-theme="{style}"' in (tmp_path / "o.svg").read_text(encoding="utf-8")
+
+    def test_code_rows_are_monospace_and_keep_spaces(self, tmp_path):
+        viz = _one(
+            tmp_path,
+            [{"id": "a", "address": "0x10", "instructions": ["mov  eax,  1", "  ret"]}],
+            [],
+            format="svg",
+            render_engine="svg",
+        )
+        viz.build()
+        svg = (tmp_path / "out.svg").read_text(encoding="utf-8")
+        assert 'xml:space="preserve"' in svg and "white-space: pre" in svg and "DejaVu Sans Mono" in svg
+        assert ">mov  eax,  1</text>" in svg and ">  ret</text>" in svg
+
+    def test_measure_mono_counts_spaces(self):
+        from usecvislib.svgengine import metrics
+        from usecvislib.svgengine.scene import TextRow
+
+        assert metrics.measure_mono("  ab  ", 10) == 6 * 10 * metrics.MONO_ADVANCE
+        width, height = metrics.measure_rows(
+            [TextRow("x" * 20, 10, mono=True), TextRow("y", 12, bold=True)], "Helvetica"
+        )
+        assert width == 20 * 10 * metrics.MONO_ADVANCE and height == pytest.approx((10 + 12) * metrics.LINE_HEIGHT)
+
+    def test_drift_legend_and_title(self, tmp_path):
+        viz = ControlFlowGraph(
+            str(ROOT / "templates/control-flow/parse_packet_overflow.toml"), str(tmp_path / "o"), render_engine="svg"
+        )
+        viz.load()
+        from usecvislib.svgengine import render_svg_text
+
+        svg = render_svg_text(viz)
+        assert "parse_packet @ 0x401000" in svg and "taken (T)" in svg and "calls a sink" in svg
+
+
+class TestInteractiveModel:
+    def _model(self, template, **kwargs):
+        viz = ControlFlowGraph(str(ROOT / "templates/control-flow" / template), "unused", render_engine="svg", **kwargs)
+        viz.load()
+        return viz.interactive_model(details=kwargs.pop("details", "full"))
+
+    def test_function_view(self):
+        model = self._model("parse_packet_overflow.toml")
+        node = model["nodes"]["parse_packet__b3"]
+        assert node["label"] == "0x401038" and node["facets"]["calls"] == "sink"
+        fields = {f["label"]: f["value"] for f in node["fields"]}
+        assert fields["Function"] == "parse_packet" and fields["Address"] == "0x401038"
+        lists = {li["label"]: li["items"] for li in node["lists"]}
+        assert lists["Sinks"] == ["memcpy (Memory copy, CWE-120)"] and "call memcpy" in lists["Instructions"]
+        assert "CWE-120" in node["tags"]
+        views = model["views"]
+        assert views["sinks"] == {"memcpy": ["parse_packet__b3"]}
+        assert views["paths"][0]["paths"] == [
+            ["parse_packet__b0", "parse_packet__b1", "parse_packet__b2", "parse_packet__b3"]
+        ]
+        assert views["path_search"] is True and views["entries"] == ["parse_packet__b0"]
+
+    def test_minimal_drops_code(self):
+        viz = ControlFlowGraph(
+            str(ROOT / "templates/control-flow/parse_packet_overflow.toml"), "unused", render_engine="svg"
+        )
+        viz.load()
+        node = viz.interactive_model(details="minimal")["nodes"]["parse_packet__b3"]
+        assert set(node) == {"label", "kind", "facets"}
+
+    def test_loops_and_unreachable(self, tmp_path):
+        viz = _one(
+            tmp_path,
+            ["a", "b", "c", "island"],
+            [("a", "b", "fall"), ("b", "b", "true"), ("b", "c", "false")],
+            render_engine="svg",
+        )
+        model = viz.interactive_model()
+        assert list(model["views"]["loops"].values()) == [["f__b"]]
+        assert model["views"]["unreachable"] == {"unreachable from the entry": ["f__island"]}
+        assert model["nodes"]["f__b"]["facets"]["loop"] == "in a loop"
+
+    def test_call_graph(self):
+        model = self._model("service_call_graph.toml", view="callgraph")
+        views = model["views"]
+        assert {"id": "listen_loop", "score": 2.0} in views["complexity"]
+        assert "handle_request" in views["exposure"]["reach an input and a sink"]
+        assert views["paths"] and all(p["source"] == "main" for p in views["paths"])
+        assert model["nodes"]["system"]["facets"]["role"] == "external"
+
+    def test_report_findings(self):
+        from usecvislib.svgengine import report
+
+        sections = {s["title"]: s for s in report.findings(self._model("malware_unpacker_stub.toml"))}
+        assert [r["cells"][1] for r in sections["Sink calls"]["rows"]] == [
+            "VirtualAlloc (Memory / code injection, T1055)",
+            "VirtualProtect (Memory / code injection, T1055)",
+        ]
+        assert "not data flow" in sections["Sink calls"]["note"]
+        assert "Loops" in sections and "Indirect jumps" in sections
+        cg = {s["title"] for s in report.findings(self._model("service_call_graph.toml", view="callgraph"))}
+        assert cg == {"Functions by complexity", "Functions that reach an input and a sink"}
+
+    def test_html_page(self, tmp_path):
+        template = str(ROOT / "templates/control-flow/parse_packet_overflow.toml")
+        ControlFlowGraph(template, str(tmp_path / "p"), format="html", render_engine="svg").build()
+        page = (tmp_path / "p.html").read_text(encoding="utf-8")
+        assert page.startswith("<!DOCTYPE html>") and '"module":"controlflow"' in page
+
+
+class TestDrift:
+    V1 = str(ROOT / "templates/control-flow/auth_check_v1.toml")
+    V2 = str(ROOT / "templates/control-flow/auth_check_v2.toml")
+
+    def test_marks(self):
+        from usecvislib.diffrender import interactive_drift
+
+        drift = interactive_drift(self.V1, self.V2, "control_flow")["model"]["views"]["drift"]
+        assert drift["modified"] == ["check_login__length", "check_login__grant"]
+        assert "check_login__compare" in drift["added"]
+        assert drift["removed"] == ["check_login__length>check_login__grant#0"]
+
+    @pytest.mark.parametrize("engine", ["graphviz", "svg"])
+    @pytest.mark.parametrize("view", ["function", "callgraph"])
+    def test_both_engines_and_views(self, tmp_path, engine, view):
+        if engine == "graphviz" and shutil.which("dot") is None:
+            pytest.skip("Graphviz 'dot' binary required")
+        from usecvislib.diffrender import render_diff
+
+        result = render_diff(
+            self.V1,
+            self.V2,
+            "control_flow",
+            str(tmp_path / "d"),
+            format="svg",
+            render_engine=engine,
+            module_options={"view": view},
+        )
+        assert result.summary["total"] > 0 and (tmp_path / "d.svg").stat().st_size > 1000
+
+    def test_changes_only(self, tmp_path):
+        from usecvislib.diffrender import interactive_drift
+
+        model = interactive_drift(self.V1, self.V2, "control_flow", show_unchanged=False)["model"]
+        assert set(model["nodes"]) == {
+            "check_login__lookup", "check_login__length", "check_login__compare", "check_login__grant", "check_login__deny"
+        }  # fmt: skip
+
+    def test_identical_builds(self, tmp_path):
+        from usecvislib.diffrender import interactive_drift
+
+        assert interactive_drift(self.V1, self.V1, "control_flow")["summary"]["total"] == 0
+
+    @requires_dot
+    def test_cli(self, tmp_path, capsys):
+        args = ["-i", self.V2, "--diff", self.V1, "-o", str(tmp_path / "c"), "-m", "14", "-f", "png"]
+        assert usecvis.main(args) == 0
+        assert "Drift generated" in capsys.readouterr().out
+
+
+def test_engagement_links_by_cwe(tmp_path):
+    from usecvislib.engagement import Engagement
+
+    shutil.copy(ROOT / "templates/control-flow/parse_packet_overflow.toml", tmp_path / "cfg.toml")
+    (tmp_path / "vt.toml").write_text(
+        '[vulntree]\nname = "deps"\n[dependencies."libpkt"]\nname = "libpkt"\nversion = "1.4"\n'
+        '[[dependencies."libpkt".vulnerabilities]]\nid = "CVE-2026-0001"\nseverity = "high"\ncwe = "CWE-120"\n',
+        encoding="utf-8",
+    )
+    manifest = {
+        "engagement": {"name": "pkt"},
+        "pictures": [
+            {"id": "code", "module": "control_flow", "config": "cfg.toml"},
+            {"id": "deps", "module": "vuln_tree", "config": "vt.toml"},
+        ],
+    }
+    (tmp_path / "e.json").write_text(json.dumps(manifest), encoding="utf-8")
+    links = Engagement(tmp_path / "e.json").build()["links"]
+    assert any(link["kind"] == "cwe" and link["value"] == "CWE-120" for link in links)

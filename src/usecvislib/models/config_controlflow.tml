@@ -97,3 +97,80 @@ edge = {penwidth = "1.4", arrowsize = "0.8", fontname = "Helvetica", fontsize = 
 function = {shape = "box", style = "filled", fillcolor = "#ffffe0", color = "#7f7f7f", fontname = "Helvetica", fontcolor = "#000080", fontsize = "11"}
 external = {shape = "box", style = "filled", fillcolor = "#ffc0cb", color = "#7f7f7f", fontname = "Helvetica", fontcolor = "#000000", fontsize = "9"}
 cluster = {color = "#7f7f7f", fontcolor = "#000000", fontsize = "10", style = "solid"}
+
+# =============================================================================
+# SVG-engine presets (render_engine="svg"): interactive pictures, HTML export,
+# engagements. The `controlflow` table sets block, note, code and edge colors
+# (see svgengine/painters/controlflow.py DEFAULTS for every key); the font's
+# `mono` stack draws the instructions.
+# =============================================================================
+
+# SVG Default - clean light board
+[sv_default]
+meta = {engine = "svg"}
+title = {show = true, size = 15}
+page = {background = "#f8fafc", padding = 40, text = "#111827"}
+font = {family = "Helvetica Neue, Helvetica, Arial, sans-serif", size = 13, root_size = 16, mono = "DejaVu Sans Mono, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace"}
+card = {radius = 8, padding_x = 12, padding_y = 9, border_width = 1.2, min_width = 120, max_label_width = 260}
+node = {fill = "#ffffff", border = "#94a3b8", text = "#0f172a"}
+edge = {color = "#64748b", width = 1.5}
+effects = {shadow = true, shadow_blur = 2.0, hover_glow = true}
+badges = {cvss = false, fill = "#0f172a", text = "#ffffff"}
+cluster = {fill = "#eef2f7", border = "#cbd5e1", text = "#475569", label_size = 12, radius = 10}
+controlflow = {block_fill = "#ffffff", block_border = "#94a3b8", block_text = "#0f172a", code_color = "#334155", note_color = "#475569", entry_border = "#0f766e", exit_border = "#334155"}
+
+# SVG Dark - slate reversing board
+[sv_dark]
+meta = {engine = "svg"}
+title = {show = true, size = 15}
+page = {background = "#0f172a", padding = 40, text = "#e2e8f0"}
+font = {family = "Helvetica Neue, Helvetica, Arial, sans-serif", size = 13, root_size = 16, mono = "DejaVu Sans Mono, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace"}
+card = {radius = 8, padding_x = 12, padding_y = 9, border_width = 1.2, min_width = 120, max_label_width = 260}
+node = {fill = "#1e293b", border = "#475569", text = "#f1f5f9"}
+edge = {color = "#94a3b8", width = 1.5}
+effects = {shadow = false, shadow_blur = 2.0, hover_glow = true}
+badges = {cvss = false, fill = "#e2e8f0", text = "#0f172a"}
+cluster = {fill = "#162033", border = "#334155", text = "#94a3b8", label_size = 12, radius = 10}
+controlflow = {block_fill = "#1e293b", block_border = "#475569", block_text = "#f1f5f9", code_color = "#cbd5e1", note_color = "#94a3b8", entry_border = "#2dd4bf", exit_border = "#e2e8f0", sink_fill = "#450a0a", sink_border = "#f87171", sink_note = "#fca5a5", source_fill = "#172554", source_border = "#60a5fa", source_note = "#93c5fd", unreachable_fill = "#0f172a", unreachable_text = "#64748b", function_fill = "#1e293b", external_fill = "#0f172a", external_text = "#94a3b8", edge_true = "#4ade80", edge_false = "#f87171", edge_jump = "#60a5fa", edge_fall = "#94a3b8", edge_switch = "#c084fc", edge_exception = "#64748b", edge_call = "#94a3b8"}
+
+# SVG Print - black on white, for reports and paper
+[sv_print]
+meta = {engine = "svg"}
+title = {show = true, size = 15}
+page = {background = "#ffffff", padding = 40, text = "#111827"}
+font = {family = "Helvetica Neue, Helvetica, Arial, sans-serif", size = 13, root_size = 16, mono = "DejaVu Sans Mono, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace"}
+card = {radius = 2, padding_x = 12, padding_y = 9, border_width = 1.2, min_width = 120, max_label_width = 260}
+node = {fill = "#ffffff", border = "#111827", text = "#111827"}
+edge = {color = "#111827", width = 1.4}
+effects = {shadow = false, shadow_blur = 2.0, hover_glow = false}
+badges = {cvss = false, fill = "#111827", text = "#ffffff"}
+cluster = {fill = "#ffffff", border = "#9ca3af", text = "#374151", label_size = 12, radius = 2}
+controlflow = {block_fill = "#ffffff", block_border = "#111827", block_text = "#111827", code_color = "#111827", note_color = "#374151", entry_border = "#111827", exit_border = "#111827", sink_fill = "#f3f4f6", sink_border = "#111827", sink_note = "#111827", source_fill = "#ffffff", source_border = "#111827", source_note = "#111827", unreachable_fill = "#ffffff", unreachable_text = "#6b7280", function_fill = "#ffffff", external_fill = "#ffffff", external_text = "#374151", edge_true = "#111827", edge_false = "#6b7280", edge_jump = "#111827", edge_fall = "#6b7280", edge_switch = "#111827", edge_exception = "#9ca3af", edge_call = "#374151", max_lines = 10, max_chars = 56}
+
+# SVG Corporate - flat, square, report blue
+[sv_corporate]
+meta = {engine = "svg"}
+title = {show = true, size = 15}
+page = {background = "#ffffff", padding = 40, text = "#16324f"}
+font = {family = "Calibri, Carlito, Segoe UI, Arial, sans-serif", size = 13, root_size = 16, mono = "Consolas, DejaVu Sans Mono, Menlo, Liberation Mono, monospace"}
+card = {radius = 0, padding_x = 12, padding_y = 9, border_width = 1.2, min_width = 120, max_label_width = 260}
+node = {fill = "#ffffff", border = "#3d5a80", text = "#16324f"}
+edge = {color = "#6b7b8c", width = 1.4}
+effects = {shadow = false, shadow_blur = 2.0, hover_glow = true}
+badges = {cvss = false, fill = "#16324f", text = "#ffffff"}
+cluster = {fill = "#f4f7fb", border = "#b8c4d4", text = "#16324f", label_size = 12, radius = 0}
+controlflow = {block_fill = "#ffffff", block_border = "#3d5a80", block_text = "#16324f", code_color = "#1f3a5f", note_color = "#4a6382", entry_border = "#16324f", exit_border = "#3d5a80", function_fill = "#eef3f8", edge_jump = "#3d5a80", edge_fall = "#6b7b8c", edge_call = "#3d5a80"}
+
+# SVG Minimal - flat, hairline borders, short code
+[sv_minimal]
+meta = {engine = "svg"}
+title = {show = true, size = 14}
+page = {background = "#ffffff", padding = 32, text = "#475569"}
+font = {family = "Helvetica Neue, Helvetica, Arial, sans-serif", size = 12, root_size = 15, mono = "DejaVu Sans Mono, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace"}
+card = {radius = 6, padding_x = 10, padding_y = 7, border_width = 0.8, min_width = 100, max_label_width = 240}
+node = {fill = "#ffffff", border = "#cbd5e1", text = "#334155"}
+edge = {color = "#94a3b8", width = 1.1}
+effects = {shadow = false, shadow_blur = 2.0, hover_glow = false}
+badges = {cvss = false, fill = "#334155", text = "#ffffff"}
+cluster = {fill = "#ffffff", border = "#e2e8f0", text = "#94a3b8", label_size = 11, radius = 6}
+controlflow = {block_border = "#cbd5e1", code_color = "#475569", note_color = "#64748b", entry_border = "#64748b", exit_border = "#64748b", edge_true = "#22c55e", edge_false = "#ef4444", edge_jump = "#94a3b8", edge_fall = "#cbd5e1", max_lines = 5, max_chars = 40}

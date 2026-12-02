@@ -17,7 +17,7 @@
  * text (textContent); only http(s) values become links.
  */
 
-import { attach, facetLabel, formatHash, linkify, parseHash, safeHref } from './usv_interactive.js'
+import { attach, facetLabel, formatHash, linkify, parseHash, pathPairs, safeHref } from './usv_interactive.js'
 
 const STRIDE_TITLES = {
   S: 'Spoofing',
@@ -325,19 +325,21 @@ export function mountPage({ stage, viewport, bar, details, tip, model, findings 
   viewBtn.hidden = !overlayRows.childElementCount
   if (overlayRows.childElementCount) bar.append(overlayRows)
 
-  // Attack paths: the source / target pairs precomputed in the model (no server here)
-  const pairs = (model && model.views && model.views.attack_paths) || []
+  // Paths: the source / target pairs precomputed in the model (no server here)
+  const pairs = pathPairs(model && model.views)
+  const attackPaths = !!(model && model.views && model.views.attack_paths)
   let paths = []
   let pathIndex = 0
   const pathLine = el('div', 'line')
   const pathInfo = el('span', 'count')
   const select = el('select', 'pairs')
   if (pairs.length) {
-    select.setAttribute('aria-label', 'Attack path')
-    select.append(new Option('Attack paths…', ''))
+    select.setAttribute('aria-label', attackPaths ? 'Attack path' : 'Path')
+    select.append(new Option(attackPaths ? 'Attack paths…' : 'Paths…', ''))
     pairs.forEach((pair, i) => {
       const name = (id) => (model.nodes[id] || {}).label || id
-      select.append(new Option(`${name(pair.source)} → ${name(pair.target)}`, String(i)))
+      const note = pair.label ? ` (${pair.label})` : ''
+      select.append(new Option(`${name(pair.source)} → ${name(pair.target)}${note}`, String(i)))
     })
     select.addEventListener('change', () => {
       paths = pathsFor(select.value)
@@ -379,7 +381,8 @@ export function mountPage({ stage, viewport, bar, details, tip, model, findings 
     const s = whatIf.summary
     const metric = (text, better) => scenarioLine.append(el('span', better ? 'metric better' : 'metric', text))
     if (s && s.pairs.total) {
-      metric(`Attack paths ${s.paths.before} → ${s.paths.after}`, s.paths.after < s.paths.before)
+      const pathWord = model && model.views && model.views.attack_paths ? 'Attack paths' : 'Paths'
+      metric(`${pathWord} ${s.paths.before} → ${s.paths.after}`, s.paths.after < s.paths.before)
       metric(`Targets reachable ${s.pairs.before} → ${s.pairs.after} of ${s.pairs.total}`, s.pairs.after < s.pairs.before)
     }
     if (s && s.entries.length) metric(`Reachable from entry points ${s.reachable.before} → ${s.reachable.after}`, s.reachable.after < s.reachable.before)

@@ -25,6 +25,7 @@ import {
   formatHash,
   linkify,
   parseHash,
+  pathPairs,
   safeHref
 } from './usv_interactive.js'
 
@@ -928,5 +929,79 @@ group('facetLabel', () => {
 
   it('does not read inherited keys', () => {
     expect(facetLabel(model, 'coverage', 'toString')).toBe('toString')
+  })
+})
+
+group('control flow: generic paths, overlays and what-if', () => {
+  // entry a -> b -> c (exit, calls memcpy), and a -> c directly
+  const CF_SVG = `
+<svg xmlns="http://www.w3.org/2000/svg" class="usv-svg usv-controlflow" data-usv-engine="svg"
+     data-usv-module="controlflow" data-usv-theme="sv_default">
+  <g class="usv-edge" data-from="f__a" data-to="f__b" data-type="false"><path d="M0 0 L10 10"/></g>
+  <g class="usv-edge" data-from="f__b" data-to="f__c" data-type="fall"><path d="M0 0 L10 10"/></g>
+  <g class="usv-edge" data-from="f__a" data-to="f__c" data-type="true"><path d="M0 0 L10 10"/></g>
+  <g class="usv-node" data-node-id="f__a" data-label="0x10" data-kind="entry"><rect width="10" height="10"/></g>
+  <g class="usv-node" data-node-id="f__b" data-label="0x20" data-kind="normal"><rect width="10" height="10"/></g>
+  <g class="usv-node" data-node-id="f__c" data-label="0x30" data-kind="exit"><rect width="10" height="10"/></g>
+</svg>`
+  const CF_MODEL = {
+    version: MODEL_VERSION,
+    module: 'controlflow',
+    title: 'f',
+    nodes: {
+      f__a: { label: '0x10', kind: 'entry' },
+      f__b: { label: '0x20', kind: 'normal' },
+      f__c: { label: '0x30', kind: 'exit' }
+    },
+    edges: [
+      { id: 'f__a>f__b#0', from: 'f__a', to: 'f__b', kind: 'cf-false' },
+      { id: 'f__b>f__c#0', from: 'f__b', to: 'f__c', kind: 'cf-fall' },
+      { id: 'f__a>f__c#0', from: 'f__a', to: 'f__c', kind: 'cf-true' }
+    ],
+    groups: {},
+    facets: { kind: ['entry', 'normal', 'exit'] },
+    views: {
+      paths_kind: 'control-flow reachability (not data flow)',
+      sinks: { memcpy: ['f__c'] },
+      loops: {},
+      paths: [{ source: 'f__a', target: 'f__c', label: 'to memcpy', paths: [['f__a', 'f__c'], ['f__a', 'f__b', 'f__c']] }],
+      path_search: true,
+      entries: ['f__a']
+    }
+  }
+
+  beforeEach(() => {
+    document.body.innerHTML = CF_SVG
+    svg = document.querySelector('svg')
+    ctl = attach(svg, CF_MODEL)
+  })
+
+  it('pathPairs reads attack_paths first, then the generic paths', () => {
+    expect(pathPairs({ attack_paths: [{ source: 'x' }], paths: [{ source: 'y' }] })).toEqual([{ source: 'x' }])
+    expect(pathPairs(CF_MODEL.views)).toBe(CF_MODEL.views.paths)
+    expect(pathPairs({})).toEqual([])
+    expect(pathPairs(null)).toEqual([])
+  })
+
+  it('lists the non-empty views as overlays, not the paths, flags or notes', () => {
+    const names = ctl.overlays().map((o) => o.name)
+    expect(names).toEqual(['sinks'])
+    expect(ctl.overlays()[0].title).toBe('Sinks')
+  })
+
+  it('offers Remove block on blocks but not the entry, Block edge on edges', () => {
+    expect(ctl.whatIfAction({ type: 'node', id: 'f__b' })).toBe('Remove block')
+    expect(ctl.whatIfAction({ type: 'node', id: 'f__c' })).toBe('Remove block')
+    expect(ctl.whatIfAction({ type: 'node', id: 'f__a' })).toBeNull()
+    expect(ctl.whatIfAction({ type: 'edge', id: 'f__a>f__c#0' })).toBe('Block edge')
+  })
+
+  it('counts paths to the sink before and after a scenario', () => {
+    expect(ctl.findPaths('f__a', 'f__c')).toHaveLength(2)
+    ctl.toggleWhatIf({ type: 'edge', id: 'f__a>f__c#0' })
+    const summary = ctl.state().whatIf.summary
+    expect(summary.paths).toEqual({ before: 2, after: 1 })
+    ctl.toggleWhatIf({ type: 'node', id: 'f__b' })
+    expect(ctl.state().whatIf.summary.paths.after).toBe(0)
   })
 })

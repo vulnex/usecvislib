@@ -458,6 +458,97 @@ def _section_map(model: dict) -> list[dict]:
     return [_section(title, ["Region", "Kind", "Offset", "Size", "Entropy"], rows)] if rows else []
 
 
+_CF_NOTE = "A call to one of these APIs is not a bug by itself; paths are control-flow reachability, not data flow."
+
+
+def _control_flow(model: dict) -> list[dict]:
+    views = model.get("views") or {}
+    nodes = model.get("nodes") or {}
+    label = lambda node_id: str(nodes.get(node_id, {}).get("label") or node_id)  # noqa: E731
+    sections = []
+    path_counts: dict[str, int] = {}
+    for pair in views.get("paths") or []:
+        path_counts[pair.get("target", "")] = path_counts.get(pair.get("target", ""), 0) + len(pair.get("paths") or [])
+
+    if "complexity" in views:  # call graph
+        rows = [
+            (
+                _node(item["id"]),
+                [
+                    label(item["id"]),
+                    str(int(item.get("score", 0))),
+                    _field(nodes.get(item["id"], {}), "Blocks"),
+                    _field(nodes.get(item["id"], {}), "Loops"),
+                    "; ".join(_list(nodes.get(item["id"], {}), "Sinks")),
+                ],
+            )
+            for item in sorted(views["complexity"], key=lambda i: -float(i.get("score", 0)))
+            if item.get("id") in nodes
+        ]
+        if rows:
+            sections.append(
+                _section("Functions by complexity", ["Function", "Complexity", "Blocks", "Loops", "Sink calls"], rows)
+            )
+        exposure = views.get("exposure") or {}
+        both = exposure.get("reach an input and a sink") or []
+        rows = [(_node(i), [label(i)]) for i in both if i in nodes]
+        if rows:
+            sections.append(
+                _section(
+                    "Functions that reach an input and a sink",
+                    ["Function"],
+                    rows,
+                    note="Themselves or through their callees; the order and the data flow are not known.",
+                )
+            )
+        return sections
+
+    rows = []
+    for api, ids in (views.get("sinks") or {}).items():
+        for node_id in ids:
+            if node_id not in nodes:
+                continue
+            detail = next((d for d in _list(nodes[node_id], "Sinks") if d.startswith(f"{api} (")), api)
+            rows.append((_node(node_id), [label(node_id), detail, str(path_counts.get(node_id, 0))]))
+    if rows:
+        sections.append(_section("Sink calls", ["Block", "Call", "Paths from the entry"], rows, note=_CF_NOTE))
+    rows = [
+        (_node(node_id), [label(node_id), api])
+        for api, ids in (views.get("sources") or {}).items()
+        for node_id in ids
+        if node_id in nodes
+    ]
+    if rows:
+        sections.append(_section("Input calls", ["Block", "Call"], rows))
+    rows = [
+        (_node(ids[0]), [name, str(len(ids))])
+        for name, ids in (views.get("loops") or {}).items()
+        if ids and ids[0] in nodes
+    ]
+    if rows:
+        sections.append(_section("Loops", ["Loop", "Blocks"], rows))
+    rows = [
+        (_node(node_id), [label(node_id)])
+        for ids in (views.get("unreachable") or {}).values()
+        for node_id in ids
+        if node_id in nodes
+    ]
+    if rows:
+        sections.append(_section("Unreachable blocks", ["Block"], rows))
+    rows = [
+        (_node(node_id), [label(node_id), _field(node, "Ends with")])
+        for node_id, node in nodes.items()
+        if _field(node, "Ends with")
+    ]
+    if rows:
+        sections.append(
+            _section(
+                "Indirect jumps", ["Block", "Note"], rows, note="The CFG may be incomplete where targets are unknown."
+            )
+        )
+    return sections
+
+
 _FINDINGS = {
     "dfd": _threat_model,
     "attackgraph": _attack_graph,
@@ -470,6 +561,7 @@ _FINDINGS = {
     "attacktrees": _attack_tree,
     "sectionmap": _section_map,
     "matrix": _matrix,
+    "controlflow": _control_flow,
 }
 
 

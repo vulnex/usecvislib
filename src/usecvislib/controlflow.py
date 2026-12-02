@@ -84,6 +84,7 @@ import networkx as nx
 
 from . import utils
 from .base import VisualizationBase
+from .drift import DriftStylingMixin, ElementMark
 
 try:  # Graphviz is optional at import time
     from graphviz import Digraph
@@ -266,7 +267,7 @@ def _str_list(value: Any) -> list[str]:
 # ------------------------------------------------------------- the module
 
 
-class ControlFlowGraph(VisualizationBase):
+class ControlFlowGraph(DriftStylingMixin, VisualizationBase):
     """Control flow graph: one function's blocks, or the call graph (Graphviz)."""
 
     STYLE_FILE = "config_controlflow.tml"
@@ -312,6 +313,9 @@ class ControlFlowGraph(VisualizationBase):
             raise ControlFlowError("radius must be a non-negative integer")
         self.radius = radius
         self.dot: Optional[Any] = None
+        # Drift view (diffrender): change marks of a merged pair of builds
+        self.diff_marks: Optional[Any] = None
+        self.show_unchanged = True
         self.functions: dict[str, Function] = {}
         self.calls: list[tuple[str, str]] = []  # (caller, callee) in order, repeats kept
         self.entry_function = ""
@@ -956,6 +960,14 @@ class ControlFlowGraph(VisualizationBase):
         none). A block id or address: the blocks within ``radius`` edges of
         it, either direction.
         """
+        if self.diff_marks is not None and not self.show_unchanged:
+            changed = {b for b in func.blocks if self.node_change(func.blocks[b].gid) not in (None, "unchanged")}
+            graph = self.block_graph(func.id)
+            near = set(changed)
+            for b in changed:
+                near.update(graph.predecessors(b))
+                near.update(graph.successors(b))
+            return [b for b in func.blocks if b in near] or list(func.blocks)
         if self.focus == "all":
             return list(func.blocks)
         if self.focus == "sinks":
@@ -968,6 +980,25 @@ class ControlFlowGraph(VisualizationBase):
         graph = self.block_graph(func.id).to_undirected()
         near = nx.single_source_shortest_path_length(graph, center, cutoff=self.radius)
         return [b for b in func.blocks if b in near]
+
+    def node_change(self, node_id: str) -> Optional[str]:
+        """Drift status of a block (global id) or a function: added, removed, modified, unchanged."""
+        if self.diff_marks is None:
+            return None
+        mark = self.diff_marks.nodes.get(node_id)
+        return mark[0] if mark else None
+
+    def _node_mark(self, node_id: str) -> Optional[ElementMark]:
+        if self.diff_marks is None or node_id not in self.diff_marks.nodes:
+            return None
+        status, changed = self.diff_marks.nodes[node_id]
+        return ElementMark(diff=status, changed=list(changed))
+
+    def edge_change(self, key: tuple[str, str, str]) -> Optional[str]:
+        """Drift status of an edge ``(from global id, to global id, type)`` or a call ``(a, b, "call")``."""
+        if self.diff_marks is None:
+            return None
+        return self.diff_marks.edges.get(key)
 
     @staticmethod
     def _callee_label(name: str) -> str:
@@ -1045,6 +1076,8 @@ class ControlFlowGraph(VisualizationBase):
             self.dot.attr(
                 label=f"{self._title()}\n{title}\n{len(shown)} of {len(func.blocks)} blocks ({self._focus_text()})"
             )
+        if self.diff_marks is not None:
+            self.dot.attr(label=self._diff_title(f"{self._title()} · {title}"))
         for block in (func.blocks[b] for b in shown):
             attrs = dict(style["block"])
             kinds = {h["kind"] for h in hits.get(block.gid, [])}
@@ -1059,6 +1092,7 @@ class ControlFlowGraph(VisualizationBase):
             elif block.kind == "exit":
                 attrs.update(style["exit"])
             label = self._block_label(func, block, hits, level, max_lines, max_chars, style, hidden_out[block.id])
+            label = self._style_diff_node(attrs, label, self._node_mark(block.gid))
             self.dot.node(utils.sanitize_node_id(block.gid), label=label, **utils.stringify_dict(attrs))
 
         colors = style["edges"]
@@ -1077,6 +1111,11 @@ class ControlFlowGraph(VisualizationBase):
             if (edge.source, edge.target) in back:
                 attrs["style"] = "dashed"
                 attrs["constraint"] = "false"
+            change = self.edge_change(
+                (f"{func.id}{GLOBAL_SEP}{edge.source}", f"{func.id}{GLOBAL_SEP}{edge.target}", edge.type)
+            )
+            if change:
+                self._style_diff_edge(attrs, ElementMark(diff=change))
             self.dot.edge(
                 utils.sanitize_node_id(f"{func.id}{GLOBAL_SEP}{edge.source}"),
                 utils.sanitize_node_id(f"{func.id}{GLOBAL_SEP}{edge.target}"),
@@ -1180,6 +1219,7 @@ class ControlFlowGraph(VisualizationBase):
                     attrs["penwidth"] = "2"
                 if func.id == self.entry_function:
                     attrs.update(style["entry"])
+            label = self._style_diff_node(attrs, label, self._node_mark(func.id))
             target.node(utils.sanitize_node_id(func.id), label=label, **utils.stringify_dict(attrs))
 
         for index, (group, members) in enumerate(groups.items()):
@@ -1198,12 +1238,242 @@ class ControlFlowGraph(VisualizationBase):
             attrs = dict(edge_style)
             if data["count"] > 1:
                 attrs["label"] = f"x{data['count']}"
+            change = self.edge_change((caller, callee, "call"))
+            if change:
+                self._style_diff_edge(attrs, ElementMark(diff=change))
             self.dot.edge(utils.sanitize_node_id(caller), utils.sanitize_node_id(callee), **utils.stringify_dict(attrs))
 
     def _draw_impl(self, outputfile: str) -> None:
         if self.dot is None:
             raise ControlFlowError("Graph not rendered; call render() first")
         utils.render_graph(self.dot, outputfile)
+
+    # -------------------------------------------------------- interactive model
+
+    _BLOCK_KEYS = frozenset(
+        {"id", "address", "size", "instructions", "calls", "kind", "indirect", "tail_call", "section", "attrs"}
+    )
+    _FUNCTION_KEYS = frozenset(
+        {
+            "id",
+            "name",
+            "address",
+            "size",
+            "signature",
+            "external",
+            "library",
+            "section",
+            "tags",
+            "attrs",
+            "blocks",
+            "edges",
+        }
+    )
+
+    def _model_extras(self) -> list[tuple[Any, dict, frozenset]]:
+        """Users' own fields on blocks (function view) or functions (call graph)."""
+        raw = self.inputdata.get("functions", [])
+        if isinstance(raw, dict):
+            raw = [{"id": k, **(v if isinstance(v, dict) else {})} for k, v in raw.items()]
+        extras: list[tuple[Any, dict, frozenset]] = []
+        for entry in raw if isinstance(raw, list) else []:
+            if not isinstance(entry, dict):
+                continue
+            fid = str(entry.get("id") or entry.get("name") or "")
+            if self.view == "callgraph":
+                extras.append((fid, entry, self._FUNCTION_KEYS))
+                continue
+            for block in entry.get("blocks", []) or []:
+                if isinstance(block, dict):
+                    bid = str(block.get("id") or _address(block.get("address")) or "")
+                    extras.append((f"{fid}{GLOBAL_SEP}{bid}", block, self._BLOCK_KEYS))
+        return extras
+
+    def _enrich_model(self, model: Any) -> None:
+        """Block or function details, facets, and the overlay and path views."""
+        found = self.api_calls()
+        if self.view == "callgraph":
+            self._enrich_callgraph(model, found)
+        else:
+            self._enrich_function(model, found)
+
+    @staticmethod
+    def _hit_text(hit: dict[str, Any]) -> str:
+        ids = hit["cwe"] + hit["attack"]
+        return f"{hit['api']} ({hit['label']}{', ' + ', '.join(ids) if ids else ''})"
+
+    def _enrich_function(self, model: Any, found: dict[str, list[dict[str, Any]]]) -> None:
+        func = self._shown_function()
+        analysis = self.analyze_function(func.id)
+        shown = self.shown_blocks(func)
+        hits: dict[str, list[dict[str, Any]]] = {}
+        for hit in found["sinks"] + found["sources"]:
+            hits.setdefault(hit["gid"], []).append(hit)
+        in_loop: dict[str, int] = {}
+        for loop in analysis["loops"]:
+            for b in loop["blocks"]:
+                in_loop[b] = max(in_loop.get(b, 0), loop["depth"])
+        unreachable = set(analysis["unreachable"])
+        model.add_facet("loop", ["in a loop", "not in a loop"])
+        model.add_facet("calls", ["sink", "input", "other calls", "no calls"])
+
+        def node_id(block_id: str) -> Optional[str]:
+            node = model.node(func.blocks[block_id].gid)
+            return node.id if node is not None else None
+
+        for block_id in shown:
+            block = func.blocks[block_id]
+            node = model.node(block.gid)
+            if node is None:
+                continue
+            node.add_field("Function", func.label)
+            node.add_field("Address", block.address)
+            node.add_field("Block", block.id)
+            node.add_field("Size", block.size)
+            node.add_field("Kind", block.kind)
+            if in_loop.get(block_id):
+                node.add_field("Loop depth", in_loop[block_id])
+            if block_id in unreachable:
+                node.add_field("Reachable", "no (not reachable from the entry)")
+            if block.indirect:
+                node.add_field("Ends with", "an indirect jump (targets unknown)")
+            if block.tail_call:
+                node.add_field("Tail call", block.tail_call)
+            node.add_field("Section", block.section)
+            block_hits = hits.get(block.gid, [])
+            node.add_list("Sinks", [self._hit_text(h) for h in block_hits if h["kind"] == "sink"])
+            node.add_list("Inputs", [self._hit_text(h) for h in block_hits if h["kind"] == "source"])
+            node.add_list("Calls", list(dict.fromkeys(self._callee_label(c) for c in block.calls)))
+            node.add_list("Instructions", block.instructions)
+            node.add_tags(
+                [i for h in block_hits for i in h["cwe"] + h["attack"]]
+                + func.tags.get("cwe", [])
+                + func.tags.get("attack", [])
+            )
+            model.set_facet(node, "loop", "in a loop" if in_loop.get(block_id) else "not in a loop")
+            kinds = {h["kind"] for h in block_hits}
+            model.set_facet(
+                node,
+                "calls",
+                "sink"
+                if "sink" in kinds
+                else "input"
+                if "source" in kinds
+                else "other calls"
+                if block.calls
+                else "no calls",
+            )
+            for hit in block_hits:
+                if hit["kind"] == "sink":
+                    model.set_facet(node, "sink category", hit["label"])
+        for edge in func.edges:
+            for drawn in model.edges_between(func.blocks[edge.source].gid, func.blocks[edge.target].gid):
+                drawn.add_field("Type", edge.type + (f" ({edge.label})" if edge.label else ""))
+
+        loops = {}
+        for i, loop in enumerate(analysis["loops"], start=1):
+            ids = [n for n in (node_id(b) for b in loop["blocks"] if b in func.blocks) if n]
+            if ids:
+                header = func.blocks[loop["header"]]
+                loops[f"loop {i} at {header.address or header.id} (depth {loop['depth']})"] = ids
+        if loops:
+            model.views["loops"] = loops
+        sinks: dict[str, list[str]] = {}
+        sources: dict[str, list[str]] = {}
+        for hit in found["sinks"] + found["sources"]:
+            if hit["function"] != func.id:
+                continue
+            nid = node_id(hit["block"])
+            if nid:
+                target = sinks if hit["kind"] == "sink" else sources
+                target.setdefault(hit["api"], [])
+                if nid not in target[hit["api"]]:
+                    target[hit["api"]].append(nid)
+        if sinks:
+            model.views["sinks"] = sinks
+        if sources:
+            model.views["sources"] = sources
+        gone = [n for n in (node_id(b) for b in analysis["unreachable"]) if n]
+        if gone:
+            model.views["unreachable"] = {"unreachable from the entry": gone}
+        paths = []
+        for entry in self.precomputed_paths(found)["sink_paths"]:
+            if entry["function"] != func.id:
+                continue
+            drawn = [[node_id(b) for b in path] for path in entry["paths"]]
+            drawn = [p for p in drawn if all(p)]
+            if drawn:
+                paths.append(
+                    {"source": drawn[0][0], "target": drawn[0][-1], "label": f"to {entry['api']}", "paths": drawn}
+                )
+        if paths:
+            model.views["paths"] = paths
+        model.views["path_search"] = True
+        entry_node = node_id(func.entry) if func.entry else None
+        if entry_node:
+            model.views["entries"] = [entry_node]
+
+    def _enrich_callgraph(self, model: Any, found: dict[str, list[dict[str, Any]]]) -> None:
+        sink_fns = {h["function"] for h in found["sinks"]}
+        source_fns = {h["function"] for h in found["sources"]}
+        model.add_facet("role", ["calls a sink", "calls an input", "external", "other"])
+        complexity = []
+        for func in self.functions.values():
+            node = model.node(func.id)
+            if node is None:
+                continue
+            node.add_field("Address", func.address)
+            node.add_field("Signature", func.signature)
+            node.add_field("Library", func.library)
+            node.add_field("Section", func.section)
+            if func.external:
+                hit = self.classify_api(func.id)
+                if hit:
+                    node.add_field("Catalog", self._hit_text(hit))
+                    node.add_tags(hit["cwe"] + hit["attack"])
+                model.set_facet(node, "role", "external")
+            else:
+                if func.blocks:
+                    a = self.analyze_function(func.id)
+                    node.add_field("Blocks", a["blocks"])
+                    node.add_field("Complexity", a["complexity"])
+                    node.add_field("Loops", len(a["loops"]))
+                    complexity.append({"id": node.id, "score": float(a["complexity"])})
+                node.add_list("Sinks", [self._hit_text(h) for h in found["sinks"] if h["function"] == func.id])
+                node.add_list("Inputs", [self._hit_text(h) for h in found["sources"] if h["function"] == func.id])
+                node.add_tags(func.tags.get("cwe", []) + func.tags.get("attack", []))
+                role = "calls a sink" if func.id in sink_fns else "calls an input" if func.id in source_fns else "other"
+                model.set_facet(node, "role", role)
+            if func.library or (func.external and not func.library):
+                model.set_facet(node, "library", func.library or "(unknown)")
+        if complexity:
+            model.views["complexity"] = complexity
+        exposure = self.exposure(found)
+        view = {}
+        for key, title in (
+            ("reach_both", "reach an input and a sink"),
+            ("reach_sink", "reach a sink"),
+            ("reach_source", "reach an input"),
+        ):
+            ids = [n.id for n in (model.node(f) for f in exposure[key]) if n is not None]
+            if ids:
+                view[title] = ids
+        if view:
+            model.views["exposure"] = view
+        by_target: dict[str, dict[str, Any]] = {}
+        for path in self.precomputed_paths(found)["entry_to_sink"]:
+            ids = [n.id if n else None for n in (model.node(f) for f in path)]
+            if all(ids) and len(ids) > 1:
+                # One picker entry per target, with every route to it
+                entry = by_target.setdefault(ids[-1], {"source": ids[0], "target": ids[-1], "paths": []})
+                entry["paths"].append(ids)
+        paths = list(by_target.values())
+        if paths:
+            model.views["paths"] = paths
+        model.views["path_search"] = True
+        entry = model.node(self.entry_function) if self.entry_function else None
+        if entry is not None:
+            model.views["entries"] = [entry.id]
 
     def _node_ids(self) -> list[tuple[Any, str]]:
         ids: list[tuple[Any, str]] = [(fid, "function") for fid in self.functions]

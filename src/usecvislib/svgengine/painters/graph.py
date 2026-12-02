@@ -564,7 +564,20 @@ def _paint_nodes(
             text_top = node.y - text_h / 2 + min(8.0, node.height * 0.16) / 2
         else:
             text_top = node.y - text_h / 2
-        group.extend(shapes.text_lines(node.x, text_top, lines, size, text_color))
+        if node.rows:
+            # Left-aligned rows (header, notes, code) from the top-left padding
+            card = theme["card"]
+            group.extend(
+                shapes.text_rows(
+                    x + float(card["padding_x"]),
+                    y + float(card["padding_y"]),
+                    node.rows,
+                    text_color,
+                    str(font.get("mono", "monospace")),
+                )
+            )
+        else:
+            group.extend(shapes.text_lines(node.x, text_top, lines, size, text_color))
         canvas.add("nodes", group)
 
         chip = _DIFF_CHIPS.get(node.diff or "")

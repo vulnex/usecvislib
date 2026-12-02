@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-60VfRKz5YATvRtNqbqG89BKyGfFG17jCtGZe+/GqRGc='; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OtDYOSCB7yM2XDWbIFPxUWQSje8k+gniPkZtBc5rwiQ='; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="generator" content="USecVisLib 0.7.2">
 <title>Simple network review</title>
 <style>
@@ -333,14 +333,44 @@ const OVERLAY_TITLES = {
   cycles: 'Cycles',
   chains: 'Cross-layer chains',
   state: 'States',
-  band: 'Entropy bands'
+  band: 'Entropy bands',
+  loops: 'Loops',
+  sinks: 'Sinks',
+  sources: 'Inputs',
+  unreachable: 'Unreachable',
+  complexity: 'Complexity',
+  exposure: 'Exposure'
 }
-const NOT_OVERLAYS = new Set(['attack_paths', 'metrics', 'implied', 'entries', 'requires', 'threats', 'facet_labels', 'worst_state'])
+const NOT_OVERLAYS = new Set([
+  'attack_paths',
+  'paths',
+  'path_search',
+  'paths_kind',
+  'metrics',
+  'implied',
+  'entries',
+  'requires',
+  'threats',
+  'facet_labels',
+  'worst_state'
+])
 
 // What-if actions per module: on node kinds, and on any edge
 const WHAT_IF_ACTIONS = {
   attackgraph: { node: { vulnerability: 'Mark patched', exploit: 'Mark patched' }, edge: 'Block' },
-  privilegegradient: { edge: 'Remove influence' }
+  privilegegradient: { edge: 'Remove influence' },
+  // Control flow: a block that never runs (a check that always fails), a branch never taken
+  controlflow: { node: { normal: 'Remove block', exit: 'Remove block', function: 'Remove function' }, edge: 'Block edge' }
+}
+
+/**
+ * The precomputed source / target path pairs of a model: attack graphs'
+ * views.attack_paths, or the generic views.paths (control flow).
+ */
+export function pathPairs(views) {
+  if (!views) return []
+  if (Array.isArray(views.attack_paths)) return views.attack_paths
+  return Array.isArray(views.paths) ? views.paths : []
 }
 
 /** A reference to a drawn element: {type: 'node' | 'edge' | 'group', id}. */
@@ -653,7 +683,7 @@ export function attach(svg, model, options = {}) {
    */
   function summarize() {
     const views = (usable && usable.views) || {}
-    const pairs = (Array.isArray(views.attack_paths) ? views.attack_paths : [])
+    const pairs = pathPairs(views)
       .filter((p) => p && nodes.has(p.source) && nodes.has(p.target))
       .map((p) => [p.source, p.target])
     const entries = [...new Set([...pairs.map(([source]) => source), ...(Array.isArray(views.entries) ? views.entries : [])])].filter((id) => nodes.has(id))
@@ -1931,19 +1961,21 @@ export function mountPage({ stage, viewport, bar, details, tip, model, findings 
   viewBtn.hidden = !overlayRows.childElementCount
   if (overlayRows.childElementCount) bar.append(overlayRows)
 
-  // Attack paths: the source / target pairs precomputed in the model (no server here)
-  const pairs = (model && model.views && model.views.attack_paths) || []
+  // Paths: the source / target pairs precomputed in the model (no server here)
+  const pairs = pathPairs(model && model.views)
+  const attackPaths = !!(model && model.views && model.views.attack_paths)
   let paths = []
   let pathIndex = 0
   const pathLine = el('div', 'line')
   const pathInfo = el('span', 'count')
   const select = el('select', 'pairs')
   if (pairs.length) {
-    select.setAttribute('aria-label', 'Attack path')
-    select.append(new Option('Attack paths…', ''))
+    select.setAttribute('aria-label', attackPaths ? 'Attack path' : 'Path')
+    select.append(new Option(attackPaths ? 'Attack paths…' : 'Paths…', ''))
     pairs.forEach((pair, i) => {
       const name = (id) => (model.nodes[id] || {}).label || id
-      select.append(new Option(`${name(pair.source)} → ${name(pair.target)}`, String(i)))
+      const note = pair.label ? ` (${pair.label})` : ''
+      select.append(new Option(`${name(pair.source)} → ${name(pair.target)}${note}`, String(i)))
     })
     select.addEventListener('change', () => {
       paths = pathsFor(select.value)
@@ -1985,7 +2017,8 @@ export function mountPage({ stage, viewport, bar, details, tip, model, findings 
     const s = whatIf.summary
     const metric = (text, better) => scenarioLine.append(el('span', better ? 'metric better' : 'metric', text))
     if (s && s.pairs.total) {
-      metric(`Attack paths ${s.paths.before} → ${s.paths.after}`, s.paths.after < s.paths.before)
+      const pathWord = model && model.views && model.views.attack_paths ? 'Attack paths' : 'Paths'
+      metric(`${pathWord} ${s.paths.before} → ${s.paths.after}`, s.paths.after < s.paths.before)
       metric(`Targets reachable ${s.pairs.before} → ${s.pairs.after} of ${s.pairs.total}`, s.pairs.after < s.pairs.before)
     }
     if (s && s.entries.length) metric(`Reachable from entry points ${s.reachable.before} → ${s.reachable.after}`, s.reachable.after < s.reachable.before)

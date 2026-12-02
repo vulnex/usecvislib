@@ -22,7 +22,8 @@
     <span>{{ changes }}</span>
     <template v-if="summary">
       <span v-if="summary.pairs.total" class="metric" :class="{ better: summary.paths.after < summary.paths.before }">
-        Attack paths {{ summary.paths.before }} → {{ summary.paths.after }}
+        {{ model && model.views && model.views.attack_paths ? 'Attack paths' : 'Paths' }} {{ summary.paths.before }} →
+        {{ summary.paths.after }}
       </span>
       <span v-if="summary.pairs.total" class="metric" :class="{ better: summary.pairs.after < summary.pairs.before }">
         Targets reachable {{ summary.pairs.before }} → {{ summary.pairs.after }} of {{ summary.pairs.total }}

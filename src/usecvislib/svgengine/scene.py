@@ -39,6 +39,22 @@ class StyleEngineMismatchError(utils.ConfigError):
 
 
 @dataclass
+class TextRow:
+    """One line of a node drawn as left-aligned rows (``SceneNode.rows``).
+
+    Rows let a node mix sizes, weights, colors and a monospace font (code),
+    which the centered ``lines`` cannot.
+    """
+
+    text: str
+    size: float  # font size in px
+    color: Optional[str] = None  # None: the node's text color
+    bold: bool = False
+    mono: bool = False  # the theme's monospace font; spaces kept
+    gap_before: float = 0.0  # extra space above the row, px
+
+
+@dataclass
 class SceneNode:
     """A single visual node (card) in the scene."""
 
@@ -64,6 +80,9 @@ class SceneNode:
     diff: Optional[str] = None  # drift view: "added" | "removed" | "modified" | "unchanged"
     layout_only: bool = False  # an invisible layout anchor: sent to the oracle, never painted
     data: dict[str, str] = field(default_factory=dict)  # extra data-* attributes
+    # Left-aligned rows drawn instead of ``lines`` (e.g. a header and code); the
+    # painter that sets them sizes the node with ``metrics.measure_rows``.
+    rows: list[TextRow] = field(default_factory=list)
 
 
 @dataclass

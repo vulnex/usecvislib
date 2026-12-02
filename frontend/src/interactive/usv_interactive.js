@@ -45,14 +45,44 @@ const OVERLAY_TITLES = {
   cycles: 'Cycles',
   chains: 'Cross-layer chains',
   state: 'States',
-  band: 'Entropy bands'
+  band: 'Entropy bands',
+  loops: 'Loops',
+  sinks: 'Sinks',
+  sources: 'Inputs',
+  unreachable: 'Unreachable',
+  complexity: 'Complexity',
+  exposure: 'Exposure'
 }
-const NOT_OVERLAYS = new Set(['attack_paths', 'metrics', 'implied', 'entries', 'requires', 'threats', 'facet_labels', 'worst_state'])
+const NOT_OVERLAYS = new Set([
+  'attack_paths',
+  'paths',
+  'path_search',
+  'paths_kind',
+  'metrics',
+  'implied',
+  'entries',
+  'requires',
+  'threats',
+  'facet_labels',
+  'worst_state'
+])
 
 // What-if actions per module: on node kinds, and on any edge
 const WHAT_IF_ACTIONS = {
   attackgraph: { node: { vulnerability: 'Mark patched', exploit: 'Mark patched' }, edge: 'Block' },
-  privilegegradient: { edge: 'Remove influence' }
+  privilegegradient: { edge: 'Remove influence' },
+  // Control flow: a block that never runs (a check that always fails), a branch never taken
+  controlflow: { node: { normal: 'Remove block', exit: 'Remove block', function: 'Remove function' }, edge: 'Block edge' }
+}
+
+/**
+ * The precomputed source / target path pairs of a model: attack graphs'
+ * views.attack_paths, or the generic views.paths (control flow).
+ */
+export function pathPairs(views) {
+  if (!views) return []
+  if (Array.isArray(views.attack_paths)) return views.attack_paths
+  return Array.isArray(views.paths) ? views.paths : []
 }
 
 /** A reference to a drawn element: {type: 'node' | 'edge' | 'group', id}. */
@@ -365,7 +395,7 @@ export function attach(svg, model, options = {}) {
    */
   function summarize() {
     const views = (usable && usable.views) || {}
-    const pairs = (Array.isArray(views.attack_paths) ? views.attack_paths : [])
+    const pairs = pathPairs(views)
       .filter((p) => p && nodes.has(p.source) && nodes.has(p.target))
       .map((p) => [p.source, p.target])
     const entries = [...new Set([...pairs.map(([source]) => source), ...(Array.isArray(views.entries) ? views.entries : [])])].filter((id) => nodes.has(id))

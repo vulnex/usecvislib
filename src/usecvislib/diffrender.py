@@ -100,6 +100,7 @@ def render_diff(
     max_nodes: Optional[int] = None,
     keep: Optional[str] = None,
     keep_ids: Optional[list[str]] = None,
+    module_options: Optional[dict[str, Any]] = None,
 ) -> DiffResult:
     """Render the drift between two versions and return the computed diff.
 
@@ -118,6 +119,8 @@ def render_diff(
         keep, keep_ids: Privilege gradient: components kept drawn in collapsed
             groups; ``keep="inversions"`` also keeps the endpoints of new, fixed
             and changed inversions.
+        module_options: The module's own drawing options (control flow:
+            ``view``, ``function``, ``code``...).
 
     Returns:
         The DiffResult between the two versions, computed on the same
@@ -144,6 +147,7 @@ def render_diff(
         max_nodes=max_nodes,
         keep=keep,
         keep_ids=keep_ids,
+        module_options=module_options,
     ) as (viz, result):
         viz.build()
     return result
@@ -167,6 +171,7 @@ def _merged_visualization(
     max_nodes: Optional[int],
     keep: Optional[str],
     keep_ids: Optional[list[str]],
+    module_options: Optional[dict[str, Any]] = None,
 ) -> Iterator[tuple[Any, DiffResult]]:
     """The drift visualization of two versions (not drawn yet) and their DiffResult.
 
@@ -205,6 +210,7 @@ def _merged_visualization(
             keep_ids=keep_ids,
             collapse=collapse,
             max_nodes=max_nodes,
+            **(module_options or {}),
         )
         viz.diff_marks = marks
         viz.diff_colors = colors
@@ -228,6 +234,7 @@ def interactive_drift(
     max_nodes: Optional[int] = None,
     keep: Optional[str] = None,
     keep_ids: Optional[list[str]] = None,
+    module_options: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
     """The drift picture (SVG engine) with its interactive model, from one render [IV7.1].
 
@@ -257,6 +264,7 @@ def interactive_drift(
             max_nodes=max_nodes,
             keep=keep,
             keep_ids=keep_ids,
+            module_options=module_options,
         ) as (viz, result),
     ):
         viz.load()
@@ -608,6 +616,174 @@ def _make_privilege_gradient(path: str, output: str, **options: Any) -> Any:
     return PrivilegeGradient(path, output, **options)
 
 
+# ------------------------------------------------------------- control flow
+
+
+def _control_flow_data(version: Union[str, Any]) -> dict[str, Any]:
+    """A control flow graph's loaded data (file path or ControlFlowGraph instance)."""
+    if isinstance(version, str | os.PathLike):
+        from .controlflow import ControlFlowGraph
+
+        version = ControlFlowGraph(str(version), "unused", validate_paths=False)
+    if not getattr(version, "_loaded", False):
+        version.load()
+    return version.inputdata if isinstance(version.inputdata, dict) else {}
+
+
+def _block_key(block: dict[str, Any]) -> str:
+    """A block's identity across versions: its address, else its id."""
+    from .controlflow import _address
+
+    return _address(block.get("address")) or str(block.get("id") or "")
+
+
+_CF_FUNCTION_FIELDS = ("name", "address", "size", "signature", "external", "library", "section", "tags")
+_CF_BLOCK_FIELDS = ("id", "address", "size", "instructions", "calls", "indirect", "tail_call", "section")
+
+
+def normalize_control_flow(data: dict[str, Any]) -> dict[str, Any]:
+    """A copy of control-flow data keyed for comparing two builds.
+
+    Functions by id; their blocks by address (else id), so a block keeps
+    its identity when its id changes; edges by ``"<from>-><to>:<type>"``
+    over those keys; top-level calls by ``"<from>-><to>"``.
+    """
+    data = copy.deepcopy(data)
+    raw = data.get("functions", [])
+    if isinstance(raw, dict):
+        raw = [{"id": k, **(v if isinstance(v, dict) else {})} for k, v in raw.items()]
+    functions: dict[str, Any] = {}
+    for entry in raw if isinstance(raw, list) else []:
+        if not isinstance(entry, dict) or not (entry.get("id") or entry.get("name")):
+            continue
+        fid = str(entry.get("id") or entry.get("name"))
+        blocks: dict[str, Any] = {}
+        ids: dict[str, str] = {}
+        for block in entry.get("blocks", []) or []:
+            if isinstance(block, dict):
+                key = _block_key(block)
+                if key:
+                    blocks[key] = {k: block[k] for k in _CF_BLOCK_FIELDS if k in block}
+                    ids[str(block.get("id") or key)] = key
+                    ids[key] = key
+        edges: dict[str, Any] = {}
+        for edge in entry.get("edges", []) or []:
+            if not isinstance(edge, dict):
+                continue
+            src = ids.get(str(edge.get("from")), _block_key({"address": edge.get("from")}))
+            dst = ids.get(str(edge.get("to")), _block_key({"address": edge.get("to")}))
+            etype = str(edge.get("type") or "jump")
+            edges[f"{src}->{dst}:{etype}"] = {
+                "from": src,
+                "to": dst,
+                "type": etype,
+                **({"label": edge["label"]} if edge.get("label") else {}),
+            }
+        functions[fid] = {
+            "fields": {k: entry[k] for k in _CF_FUNCTION_FIELDS if k in entry},
+            "blocks": blocks,
+            "edges": edges,
+        }
+    calls = {}
+    for call in data.get("calls", []) or []:
+        if isinstance(call, dict) and call.get("from") and call.get("to"):
+            calls[f"{call['from']}->{call['to']}"] = {"from": str(call["from"]), "to": str(call["to"])}
+    return {
+        "cfg": data.get("cfg") if isinstance(data.get("cfg"), dict) else {},
+        "functions": functions,
+        "calls": calls,
+        "analysis": data.get("analysis") if isinstance(data.get("analysis"), dict) else {},
+    }
+
+
+def merge_control_flows(
+    old: dict[str, Any], new: dict[str, Any], ignore_paths: Optional[list[str]] = None
+) -> tuple[dict[str, Any], DiffMarks]:
+    """Both builds as one control flow config, and each block's, function's and edge's change.
+
+    Blocks present in both are compared by their fields (``ignore_paths``
+    under ``functions.<id>.blocks.<key>`` as in ``compare_files()``); a
+    function is modified when any of its blocks or edges changed.
+    """
+    ignore = list(ignore_paths or [])
+    marks = DiffMarks()
+    merged_functions = []
+    for fid in [*new["functions"], *(f for f in old["functions"] if f not in new["functions"])]:
+        fn_new, fn_old = new["functions"].get(fid), old["functions"].get(fid)
+        base = fn_new or fn_old
+        blocks_out, statuses = _merge_elements(
+            f"functions.{fid}.blocks", (fn_old or {}).get("blocks", {}), (fn_new or {}).get("blocks", {}), ignore
+        )
+        # Block ids as drawn: the version's own id unless two blocks would share it
+        used: dict[str, int] = {}
+        for block in blocks_out.values():
+            used[str(block.get("id") or "")] = used.get(str(block.get("id") or ""), 0) + 1
+        drawn_id = {
+            key: (str(block.get("id")) if block.get("id") and used[str(block["id"])] == 1 else key)
+            for key, block in blocks_out.items()
+        }
+        blocks = []
+        for key, block in blocks_out.items():
+            blocks.append({**block, "id": drawn_id[key]})
+            status, changed = statuses[key]
+            if fn_new is None:
+                status = "removed"
+            elif fn_old is None:
+                status = "added"
+            marks.nodes[f"{fid}::{drawn_id[key]}"] = (status, changed)
+        edges_new, edges_old = (fn_new or {}).get("edges", {}), (fn_old or {}).get("edges", {})
+        edges = []
+        for key, edge in {**edges_old, **edges_new}.items():
+            if edge["from"] not in drawn_id or edge["to"] not in drawn_id:
+                continue
+            out = {**edge, "from": drawn_id[edge["from"]], "to": drawn_id[edge["to"]]}
+            edges.append(out)
+            status = (
+                "unchanged" if key in edges_new and key in edges_old else "added" if key in edges_new else "removed"
+            )
+            marks.edges[(f"{fid}::{out['from']}", f"{fid}::{out['to']}", out["type"])] = status
+        function = {"id": fid, **base["fields"]}
+        if not base["fields"].get("external"):
+            function["blocks"], function["edges"] = blocks, edges
+        merged_functions.append(function)
+        changed: list[str] = []
+        if fn_new is None or fn_old is None:
+            fn_status = "removed" if fn_new is None else "added"
+        else:
+            changed_parts = [k for k, (st, _) in statuses.items() if st != "unchanged"]
+            edge_changes = set(edges_new) ^ set(edges_old)
+            field_changes = [k for k in _CF_FUNCTION_FIELDS if fn_new["fields"].get(k) != fn_old["fields"].get(k)]
+            fn_status = "modified" if changed_parts or edge_changes or field_changes else "unchanged"
+            changed = field_changes + (["blocks"] if changed_parts else []) + (["edges"] if edge_changes else [])
+        marks.nodes[fid] = (fn_status, changed if fn_status == "modified" else [])
+
+    calls = [*new["calls"].values(), *(c for k, c in old["calls"].items() if k not in new["calls"])]
+    for key in {**old["calls"], **new["calls"]}:
+        a, b = key.split("->", 1)
+        marks.edges[(a, b, "call")] = (
+            "unchanged"
+            if key in new["calls"] and key in old["calls"]
+            else "added"
+            if key in new["calls"]
+            else "removed"
+        )
+    merged = {"cfg": new.get("cfg") or old.get("cfg") or {}, "functions": merged_functions}
+    if calls:
+        merged["calls"] = calls
+    if new.get("analysis"):
+        merged["analysis"] = new["analysis"]
+    return merged, marks
+
+
+def _make_control_flow(path: str, output: str, **options: Any) -> Any:
+    from .controlflow import ControlFlowGraph
+
+    for key in ("keep", "keep_ids", "collapse", "max_nodes"):
+        if options.pop(key, None):
+            logger.warning(f"{key} does not apply to control flow graphs; ignored")
+    return ControlFlowGraph(path, output, **options)
+
+
 _ADAPTERS: dict[str, _DriftAdapter] = {
     "attack_graph": _DriftAdapter(
         load=_attack_graph_data,
@@ -621,6 +797,12 @@ _ADAPTERS: dict[str, _DriftAdapter] = {
         merge=merge_privilege_gradients,
         make=_make_privilege_gradient,
         metadata=privilege_gradient_inversion_changes,
+    ),
+    "control_flow": _DriftAdapter(
+        load=_control_flow_data,
+        normalize=normalize_control_flow,
+        merge=merge_control_flows,
+        make=_make_control_flow,
     ),
 }
 SUPPORTED_TYPES = tuple(_ADAPTERS)
