@@ -1217,6 +1217,16 @@ class DiffResponse(BaseModel):
 # =============================================================================
 
 
+class SeriesDiffResponse(BaseModel):
+    """Comparison of an ordered series of versions."""
+
+    mode: str = Field(description="Visualization mode of the series")
+    sources: list[str] = Field(description="The uploaded files, in series order")
+    has_changes: bool = Field(description="Whether any step changed anything (the net change may still be empty)")
+    steps: list[DiffResponse] = Field(description="One comparison per consecutive pair: sources[i] -> sources[i + 1]")
+    overall: DiffResponse = Field(description="The net change, first -> last")
+
+
 class ValidationSeverity(str, Enum):
     """Validation issue severity."""
 

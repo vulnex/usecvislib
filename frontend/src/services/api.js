@@ -2229,6 +2229,23 @@ export async function exportDriftHtmlFromContent(oldContent, newContent, configF
   return response.data
 }
 
+/**
+ * Compare an ordered series of versions: each consecutive pair and the net change (POST /diff/series).
+ * @param {File[]} files - The versions in order, oldest first (2 to 20)
+ * @param {string[]} ignorePaths - Paths to ignore in every comparison
+ * @returns {Promise<{mode, sources: string[], has_changes, steps: object[], overall: object}>}
+ */
+export async function compareSeries(files, ignorePaths = []) {
+  const formData = new FormData()
+  for (const file of files) formData.append('files', file)
+  const params = ignorePaths.length ? { ignore_paths: ignorePaths.join(',') } : {}
+  const response = await api.post('/diff/series', formData, {
+    params,
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
+  return response.data
+}
+
 export async function compareContents(oldContent, newContent, configFormat = 'toml', ignorePaths = [], generateReport = false) {
   const oldFile = createFileFromContent(oldContent, 'old_config', configFormat)
   const newFile = createFileFromContent(newContent, 'new_config', configFormat)

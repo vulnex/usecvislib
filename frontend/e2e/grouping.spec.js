@@ -44,6 +44,7 @@ async function mockApi (page) {
     if (p === '/interactive/privilege-gradient') return json(fixture('interactive_privilege_gradient_grouped.json'))
     if (p === '/diff/compare') return json(fixture('diff_compare_privilege_gradient.json'))
     if (p === '/interactive/drift') return json(fixture('interactive_drift_privilege_gradient.json'))
+    if (p === '/diff/series') return json(fixture('diff_series_privilege_gradient.json'))
     if (p.startsWith('/visualize/')) return route.fulfill({ status: 200, contentType: 'image/png', body: PNG })
     if (p === '/images') return json(JSON.stringify({ images: [], total: 0 }))
     return json('{}')
@@ -114,7 +115,7 @@ test('drift: inversions table selects the connection; grouping redraws', async (
   await page.goto('/')
   await page.getByRole('button', { name: /Tools/ }).click()
   await page.getByRole('button', { name: /File Compare/ }).click()
-  const inputs = page.locator('input[type=file]')
+  const inputs = page.locator('.compare-uploads input[type=file]')
   // New first: a loaded file's input leaves the page, so the old one stays nth(0)
   await inputs.nth(1).setInputFiles(path.join(root, 'templates', 'drift/privilege_gradient_q2.tml'))
   await inputs.nth(0).setInputFiles(path.join(root, 'templates', 'drift/privilege_gradient_q1.tml'))
@@ -130,4 +131,44 @@ test('drift: inversions table selects the connection; grouping redraws', async (
   await page.locator('#drift-grouping-collapse').selectOption('all')
   await page.getByRole('button', { name: 'Redraw' }).click()
   await expect.poll(() => last(calls, '/interactive/drift').query).toMatchObject({ mode: 'privilege_gradient', collapse: 'all' })
+})
+
+test('series: steps and net change, a step opened as two versions', async ({ page }) => {
+  const calls = await mockApi(page)
+  await page.goto('/')
+  await page.getByRole('button', { name: /Tools/ }).click()
+  await page.getByRole('button', { name: /File Compare/ }).click()
+  await page.getByRole('tab', { name: 'Series' }).click()
+
+  const drift = path.join(root, 'templates', 'drift')
+  // Added out of order: the list sorts by name, and the arrows reorder
+  await page.locator('.series-compare input[type=file]').setInputFiles([
+    path.join(drift, 'privilege_gradient_q2.tml'),
+    path.join(drift, 'privilege_gradient_q1.tml')
+  ])
+  await expect(page.locator('.series-list li .name')).toHaveText(['privilege_gradient_q1.tml', 'privilege_gradient_q2.tml'])
+  await page.locator('.series-list li').nth(1).getByTitle('Move up').click()
+  await expect(page.locator('.series-list li .name').first()).toHaveText('privilege_gradient_q2.tml')
+  await page.locator('.series-list li').nth(0).getByTitle('Move down').click()
+
+  await page.getByRole('button', { name: /Compare 2 Versions/ }).click()
+  await expect.poll(() => calls.filter((c) => c.path === '/diff/series').length).toBe(1)
+
+  // The fixture is q1 -> q2 -> q1: two steps, no net change
+  const result = page.locator('.series-result')
+  await expect(result.locator('h3')).toHaveText('3 versions, 2 steps')
+  await expect(result.locator('tr.net')).toContainText('q1.tml → q3.tml')
+  await expect(result.locator('tr.net td.num').last()).toHaveText('0')
+  await result.locator('tbody tr').first().getByRole('button', { name: 'Changes' }).click()
+  await expect(result.locator('tr.details li')).toHaveCount(3)
+
+  // Open a step: the two-version view with its drift picture
+  await result.locator('tbody tr').first().getByRole('button', { name: 'Open' }).click()
+  await expect(page.getByRole('tab', { name: 'Two versions' })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.locator('.drift-inversions')).toBeVisible()
+  expect(calls.some((c) => c.path === '/diff/compare')).toBe(true)
+
+  // Back to the series: the list is still there
+  await page.getByRole('tab', { name: 'Series' }).click()
+  await expect(page.locator('.series-list li')).toHaveCount(2)
 })

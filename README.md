@@ -648,7 +648,7 @@ The FastAPI-based REST API provides programmatic access to all features.
 | **Mermaid** | `POST /visualize/mermaid`, `/analyze/mermaid`; `GET /mermaid/templates`, `/mermaid/template/{category}/{name}`, `/mermaid/themes`, `/mermaid/types` |
 | **Cloud** | `POST /visualize/cloud`, `/analyze/cloud`, `/cloud/generate-code`; `GET /cloud/templates`, `/cloud/template/{category}/{name}`, `/cloud/icons`, `/cloud/providers` |
 | **Interactive** | `POST /interactive/attack-tree`, `/interactive/threat-model`, `/interactive/attack-graph`, `/interactive/privilege-gradient`, `/interactive/component-diagram`, `/interactive/dependency-graph`, `/interactive/kill-chain`, `/interactive/timeline`, `/interactive/vuln-tree`, `/interactive/maestro` (picture and interactive model), `/interactive/drift` (drift picture and model), `/interactive/engagement` (manifest and its config files; `format=json` or `html`) |
-| **Drift and comparison** | `POST /diff/compare`, `/diff/render` (drift picture; summary in `X-Diff-Summary`, inversions in `X-Diff-Inversions`) |
+| **Drift and comparison** | `POST /diff/compare`, `/diff/series` (an ordered series of versions: each step and the net change), `/diff/render` (drift picture; summary in `X-Diff-Summary`, inversions in `X-Diff-Inversions`) |
 | **Batch, export, convert** | `POST /batch/visualize`, `/export/data`, `/export/sections`, `/convert` |
 | **Images and icons** | `POST /images/upload`; `GET /images`, `/images/{image_id}`, `/icons`, `/icons/categories` |
 | **Settings and styles** | `GET`/`PUT /settings`, `GET /styles`, `GET /templates`, `GET /progress/{job_id}` |

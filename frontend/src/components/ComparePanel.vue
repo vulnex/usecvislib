@@ -14,10 +14,35 @@
   <div class="panel">
     <div class="panel-header">
       <h2>Compare Configurations</h2>
-      <p>Compare two configuration files to see what changed between versions.</p>
+      <p>Compare two configuration files, or a series of versions, to see what changed.</p>
     </div>
 
     <div class="panel-body">
+      <div class="compare-mode" role="tablist" aria-label="Compare">
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="compareMode === 'pair'"
+          :class="['mode-btn', { active: compareMode === 'pair' }]"
+          @click="compareMode = 'pair'"
+        >
+          Two versions
+        </button>
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="compareMode === 'series'"
+          :class="['mode-btn', { active: compareMode === 'series' }]"
+          @click="compareMode = 'series'"
+        >
+          Series
+        </button>
+      </div>
+
+      <!-- Series: N versions in order; v-show keeps its list across a switch -->
+      <SeriesCompare v-show="compareMode === 'series'" ref="series" @open-pair="openPair" />
+
+      <template v-if="compareMode === 'pair'">
       <div class="form-section">
         <div class="compare-uploads">
           <!-- Old file upload -->
@@ -215,6 +240,7 @@
           <pre class="report-content">{{ diffResult.report }}</pre>
         </div>
       </div>
+      </template>
     </div>
   </div>
 </template>
@@ -232,6 +258,7 @@ import {
 } from '../services/api.js'
 import { detectTemplateType, TemplateType } from '../utils/template-detector.js'
 import InteractiveSvg from './InteractiveSvg.vue'
+import SeriesCompare from './SeriesCompare.vue'
 import GroupingControls from './interactive/GroupingControls.vue'
 import DriftInversions from './interactive/DriftInversions.vue'
 import { useGrouping } from '../composables/useGrouping.js'
@@ -243,6 +270,8 @@ watch(cleanTrigger, () => {
 })
 
 // State
+const compareMode = ref('pair') // 'pair' (two versions) or 'series'
+const series = ref(null)
 const oldContent = ref(null)
 const oldFileName = ref('')
 const oldFormat = ref('toml')
@@ -388,6 +417,23 @@ function clearNewFile() {
   }
 }
 
+// A series step opened as two versions: load both and compare (with the drift picture where there is one)
+async function openPair({ oldFile, newFile }) {
+  try {
+    const [oldText, newText] = await Promise.all([loadFile(oldFile), loadFile(newFile)])
+    oldContent.value = oldText
+    oldFileName.value = oldFile.name
+    oldFormat.value = detectFormat(oldFile.name)
+    newContent.value = newText
+    newFileName.value = newFile.name
+    newFormat.value = detectFormat(newFile.name)
+    compareMode.value = 'pair'
+    await compareConfigs()
+  } catch (err) {
+    error.value = err.message || 'Failed to read the files'
+  }
+}
+
 function resetPanel() {
   oldContent.value = null
   oldFileName.value = ''
@@ -402,6 +448,8 @@ function resetPanel() {
   drift.value = null
   driftFocus.value = null
   resetGrouping()
+  compareMode.value = 'pair'
+  if (series.value) series.value.clear()
 }
 
 // The drift picture exists for attack graphs and privilege gradients
@@ -785,6 +833,31 @@ function downloadReport() {
   gap: 0.4rem;
   font-size: 0.85rem;
   color: var(--text-secondary);
+}
+
+.compare-mode {
+  display: inline-flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  margin-bottom: 1.25rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius);
+  background: var(--bg-secondary);
+}
+
+.mode-btn {
+  padding: 0.45rem 1rem;
+  border: none;
+  border-radius: calc(var(--border-radius) - 2px);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.mode-btn.active {
+  background: var(--primary);
+  color: #fff;
 }
 
 .drift-actions {

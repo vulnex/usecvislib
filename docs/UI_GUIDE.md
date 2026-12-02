@@ -225,7 +225,8 @@ Export configuration data to various formats for reporting.
 
 ### File Compare
 
-Compare two configuration files to track changes.
+Compare two configuration files (**Two versions**), or an ordered series of
+versions (**Series**), to track changes.
 
 **Usage:**
 1. Upload the original (old) file
@@ -263,6 +264,15 @@ them. For privilege gradients, a **Privilege inversions** table lists the
 inversions the modified file adds (**New**), changes (**Changed**: trust gap
 or severity) and removes (**Fixed**); clicking a row selects that connection
 in the picture.
+
+**Series:** add 2 to 20 versions of one configuration (snapshots, weekly
+exports...). They are listed sorted by name; the arrows reorder them, oldest
+first. **Compare N Versions** shows a row per step (v1 → v2, v2 → v3, ...)
+with the counts of added, removed and modified elements, and a **Net** row
+from the first version to the last. Something added in one step and removed
+in a later one shows in the steps only. **Changes** lists a step's changes;
+**Open** compares that pair as two versions, with its drift picture for
+attack graphs and privilege gradients.
 
 ### Engagement
 

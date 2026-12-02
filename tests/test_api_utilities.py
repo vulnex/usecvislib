@@ -339,6 +339,55 @@ class TestExportData:
 # =============================================================================
 
 
+class TestDiffSeries:
+    """/diff/series: each step of an ordered series and the net change."""
+
+    DRIFT = Path(__file__).resolve().parent.parent / "templates" / "drift"
+
+    def _files(self, *names):
+        return [
+            ("files", (f"v{i}_{n}", (self.DRIFT / n).read_bytes(), "application/octet-stream"))
+            for i, n in enumerate(names)
+        ]
+
+    def test_steps_and_net_change(self):
+        q1, q2 = "privilege_gradient_q1.tml", "privilege_gradient_q2.tml"
+        response = client.post("/diff/series", files=self._files(q1, q2, q1))
+        assert response.status_code == 200, response.text
+        data = response.json()
+        assert data["mode"] == "privilege_gradient"
+        assert data["sources"] == [f"v0_{q1}", f"v1_{q2}", f"v2_{q1}"]
+        assert len(data["steps"]) == 2 and data["has_changes"] is True
+        first, back = data["steps"]
+        assert (first["old_source"], first["new_source"]) == (f"v0_{q1}", f"v1_{q2}")
+        assert first["summary"]["total"] == 3 and back["summary"]["total"] == 3
+        assert first["summary"]["added"] == back["summary"]["removed"]
+        # q1 -> q2 -> q1: every step changed something, the net change is nothing
+        assert data["overall"]["summary"]["total"] == 0 and data["overall"]["has_changes"] is False
+
+    def test_mode_and_ignore_paths(self):
+        names = ("attack_graph_week1.tml", "attack_graph_week2.tml")
+        plain = client.post("/diff/series", files=self._files(*names), params={"mode": "attack_graph"}).json()
+        ignored = client.post(
+            "/diff/series",
+            files=self._files(*names),
+            params={"mode": "attack_graph", "ignore_paths": "hosts,vulnerabilities"},
+        ).json()
+        assert ignored["overall"]["summary"]["total"] < plain["overall"]["summary"]["total"]
+        assert not any(c["path"].startswith(("hosts", "vulnerabilities")) for c in ignored["overall"]["changes"])
+
+    def test_limits(self):
+        one = client.post("/diff/series", files=self._files("privilege_gradient_q1.tml"))
+        assert one.status_code == 400 and "at least two" in one.json()["detail"]
+        many = client.post("/diff/series", files=self._files(*["privilege_gradient_q1.tml"] * 21))
+        assert many.status_code == 400 and "Maximum 20" in many.json()["detail"]
+        bad = [
+            ("files", ("a.exe", b"x", "application/octet-stream")),
+            ("files", ("b.toml", b"x", "application/octet-stream")),
+        ]
+        assert client.post("/diff/series", files=bad).status_code == 400
+
+
 class TestDiffCompare:
     """Test /diff/compare endpoint."""
 

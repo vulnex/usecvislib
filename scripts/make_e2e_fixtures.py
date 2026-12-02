@@ -133,6 +133,15 @@ def build() -> dict[str, str]:
     out["api/interactive_drift_privilege_gradient.json"] = as_json(
         ok(client.post("/interactive/drift", files=drift)).json()
     )
+    q1, q2 = (
+        (TEMPLATES / "drift/privilege_gradient_q1.tml").read_bytes(),
+        (TEMPLATES / "drift/privilege_gradient_q2.tml").read_bytes(),
+    )
+    series = [
+        ("files", (name, data, "application/octet-stream"))
+        for name, data in (("q1.tml", q1), ("q2.tml", q2), ("q3.tml", q1))
+    ]
+    out["api/diff_series_privilege_gradient.json"] = as_json(ok(client.post("/diff/series", files=series)).json())
     out["api/diff_compare_privilege_gradient.json"] = as_json(
         ok(client.post("/diff/compare", files=drift, params={"generate_report": "true"})).json()
     )

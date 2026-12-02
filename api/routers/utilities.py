@@ -26,7 +26,7 @@ from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from usecvislib import BinVis, CustomDiagrams, ThreatModeling
 from usecvislib import __version__ as lib_version
 from usecvislib.batch import BatchProcessor
-from usecvislib.diff import VisualizationDiff
+from usecvislib.diff import VisualizationDiff, compare_series
 from usecvislib.exporters import Exporter
 from usecvislib.threatmodeling import PyTMWrapper
 from usecvislib.utils import ConfigError, FileError, ReadConfigFile, USecVisLibError, detect_format
@@ -95,6 +95,7 @@ from ..schemas import (
     RenderEngine,
     ReportFormat,
     ReportResponse,
+    SeriesDiffResponse,
     ThreatLibraryItem,
     ThreatLibraryResponse,
     ThreatModelEngine,
@@ -964,41 +965,101 @@ def compare_configs(
         result.old_source = _upload_name(old_file.filename)
         result.new_source = _upload_name(new_file.filename)
 
-        # Build response
-        changes = []
-        for change in result.changes:
-            changes.append(
-                ChangeItem(
-                    change_type=ChangeType(change.change_type.value),
-                    path=change.path,
-                    old_value=change.old_value,
-                    new_value=change.new_value,
-                    description=change.description,
-                )
-            )
-
-        summary = DiffSummary(
-            added=result.summary["added"],
-            removed=result.summary["removed"],
-            modified=result.summary["modified"],
-            total=result.summary["total"],
-        )
-
         report = None
         if should_include_report:
             report = diff.summary_report(include_details=True, result=result)
 
         logger.info(
-            f"Compared {sanitize_filename_for_log(old_file.filename)} vs {sanitize_filename_for_log(new_file.filename)}: {summary.total} changes"
+            f"Compared {sanitize_filename_for_log(old_file.filename)} vs {sanitize_filename_for_log(new_file.filename)}: {result.summary['total']} changes"
         )
 
-        return DiffResponse(
-            has_changes=result.has_changes,
-            summary=summary,
-            old_source=old_file.filename,
-            new_source=new_file.filename,
-            changes=changes,
-            report=report,
+        return _diff_response(result, old_file.filename, new_file.filename, report)
+
+
+def _diff_response(result, old_source: Optional[str], new_source: Optional[str], report: Optional[str] = None):
+    """A library DiffResult as the API's DiffResponse."""
+    return DiffResponse(
+        has_changes=result.has_changes,
+        summary=DiffSummary(
+            added=result.summary["added"],
+            removed=result.summary["removed"],
+            modified=result.summary["modified"],
+            total=result.summary["total"],
+        ),
+        old_source=old_source,
+        new_source=new_source,
+        changes=[
+            ChangeItem(
+                change_type=ChangeType(change.change_type.value),
+                path=change.path,
+                old_value=change.old_value,
+                new_value=change.new_value,
+                description=change.description,
+            )
+            for change in result.changes
+        ],
+        report=report,
+    )
+
+
+MAX_SERIES_FILES = 20
+
+
+@router.post(
+    "/diff/series",
+    response_model=SeriesDiffResponse,
+    tags=["Comparison"],
+    summary="Compare an ordered series of versions (each step and the net change)",
+)
+@limiter.limit(RATE_LIMIT_ANALYZE)
+@in_worker
+def compare_series_configs(
+    request: Request,
+    files: list[UploadFile] = File(..., description="The versions in order, oldest first (2 to 20 files)"),
+    mode: Optional[VisualizationMode] = Query(
+        default=None, description="Visualization mode (auto-detected from the first file if not provided)"
+    ),
+    ignore_paths: Optional[str] = Query(
+        default=None, max_length=1000, description="Comma-separated paths to ignore in every comparison"
+    ),
+):
+    """
+    Compare versions in order: each consecutive pair (version 1 -> 2, 2 -> 3, ...)
+    and the net change from the first to the last. Something added in one step
+    and removed in a later one is in the steps but not in the net change.
+    """
+    if len(files) < 2:
+        raise HTTPException(status_code=400, detail="A series needs at least two files")
+    if len(files) > MAX_SERIES_FILES:
+        raise HTTPException(status_code=400, detail=f"Maximum {MAX_SERIES_FILES} files in a series")
+
+    temps = TempFiles()
+    with handle_errors(temps, (USecVisLibError, ValueError), internal_detail="Series comparison failed"):
+        for upload in files:
+            validate_config_file_extension(upload.filename)
+        paths = [temps.add(save_upload_file(upload)) for upload in files]
+
+        if mode is None:
+            mode = _detect_config_mode(ReadConfigFile(paths[0]))
+            if mode is None:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Could not auto-detect the visualization type. Please specify the 'mode' parameter.",
+                )
+        if mode not in _CONFIG_MODES:
+            raise HTTPException(status_code=400, detail=f"Comparison not supported for mode: {mode.value}")
+
+        ignore_list = [p.strip() for p in ignore_paths.split(",") if p.strip()] if ignore_paths else None
+        series = compare_series(paths, mode.value, ignore_paths=ignore_list)
+        names = [upload.filename for upload in files]
+
+        logger.info(f"Compared a series of {len(files)} versions ({mode.value})")
+        return SeriesDiffResponse(
+            mode=mode.value,
+            sources=names,
+            has_changes=series.has_changes,
+            steps=[_diff_response(step, names[i], names[i + 1]) for i, step in enumerate(series.steps)],
+            overall=_diff_response(series.overall, names[0], names[-1]),
         )
 
 
