@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Deprecated
+
+- **Shine pack** (`svgengine.apply_shine`, `apply_shine_file`, CLI `--shine`). The SVG engine (`render_engine="svg"`, CLI `--render-engine svg`) now paints every module shine supports, natively and interactively. Shine still works; the functions raise `DeprecationWarning` and the CLI prints a notice. It will be removed in a later release.
+
 ### Added
 
 - **Light and dark interactive pages**. The offline HTML page (`format="html"`, reports and engagement pages) follows the viewer's light/dark setting: it also holds the picture in the other colour scheme (`sv_dark` for a light preset, `sv_default` for a dark one) and shows the matching one, with a **Dark** / **Light** toggle in the header that keeps the selection and the what-if scenario. The page around the picture (bar, findings, tabs) has a dark colour scheme too. Static SVG, PNG and PDF output is unchanged.

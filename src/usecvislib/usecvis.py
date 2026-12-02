@@ -65,7 +65,7 @@ def Usage() -> None:
     print("  -t, --theme <theme>     Mermaid theme: default, dark, forest, neutral, base")
     print("  -d, --direction <dir>   Cloud diagram direction: TB, BT, LR, RL")
     print("")
-    print("  --shine                 Post-process SVG output with modern styling")
+    print("  --shine                 Deprecated: post-process Graphviz SVG output (use --render-engine svg)")
     print("                          (fonts, drop shadows, hover emphasis)")
     print("                          Requires -f svg; Graphviz modes only: 0, 1, 3, 6, 7, 8, 12")
     print("")
@@ -1078,9 +1078,15 @@ def _main(argv: Optional[list[str]]) -> int:
         run(o)
 
         if o.shine:
-            from .svgengine import apply_shine_file
+            import warnings
 
-            shined_path = apply_shine_file(f"{o.outputfile}.{o.format}")
+            from .svgengine import apply_shine_file
+            from .svgengine.shinepack import DEPRECATION
+
+            print(f"Warning: {DEPRECATION}", file=sys.stderr)
+            with warnings.catch_warnings():  # said once, above
+                warnings.simplefilter("ignore", DeprecationWarning)
+                shined_path = apply_shine_file(f"{o.outputfile}.{o.format}")
             print(f"Shine applied: {shined_path}")
 
     except FileNotFoundError as e:

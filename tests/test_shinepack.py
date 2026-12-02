@@ -26,6 +26,9 @@ from usecvislib.svgengine.shinepack import FILTER_ID, SHINE_MARKER, SVG_NS
 
 TESTS_DIR = Path(__file__).parent
 
+# Shine is deprecated; these tests check that it still works
+pytestmark = pytest.mark.filterwarnings("ignore:Shine is deprecated:DeprecationWarning")
+
 # Minimal Graphviz-shaped SVG: one node (filled polygon + text), one edge
 # (unfilled path), a forwarded extra class on the node group.
 MINIMAL_SVG = (
@@ -201,3 +204,36 @@ class TestShineTextFit:
         shined = Path(apply_shine_file(str(tmp_path / "t.svg"))).read_text(encoding="utf-8")
         assert 'lengthAdjust="spacingAndGlyphs"' in shined
         assert re.search(r'textLength="[\d.]+"[^>]*>Malicious Insider<', shined)
+
+
+class TestDeprecation:
+    @pytest.mark.filterwarnings("default")
+    def test_functions_warn(self, tmp_path):
+        with pytest.warns(DeprecationWarning, match="render_engine='svg'"):
+            apply_shine(MINIMAL_SVG)
+        path = tmp_path / "g.svg"
+        path.write_text(MINIMAL_SVG, encoding="utf-8")
+        with pytest.warns(DeprecationWarning, match="Shine is deprecated") as record:
+            apply_shine_file(str(path))
+        assert len(record) == 1  # the file variant warns once, not twice
+
+    @pytest.mark.filterwarnings("error::DeprecationWarning")
+    @pytest.mark.skipif(shutil.which("dot") is None, reason="Graphviz not installed")
+    def test_cli_says_so_once_on_stderr(self, tmp_path, capsys):
+        rc = usecvis.main(
+            [
+                "-i",
+                str(TESTS_DIR / "enterattacktrees.tml"),
+                "-o",
+                str(tmp_path / "s"),
+                "-f",
+                "svg",
+                "-m",
+                "0",
+                "--shine",
+            ]
+        )
+        assert rc == 0
+        err = capsys.readouterr().err
+        assert err.count("Shine is deprecated") == 1
+        assert SHINE_MARKER in (tmp_path / "s.svg").read_text(encoding="utf-8")
