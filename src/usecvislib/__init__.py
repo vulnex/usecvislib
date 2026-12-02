@@ -78,6 +78,7 @@ from .builders import (
     AttackGraphBuilder,
     AttackTreeBuilder,
     ComponentDiagramBuilder,
+    ControlFlowBuilder,
     DependencyGraphBuilder,
     KillChainBuilder,
     MatrixBuilder,
@@ -115,6 +116,7 @@ from .constants import (
     ThreatModelEngine,
     VisualizationType,
 )
+from .controlflow import ControlFlowError, ControlFlowGraph
 from .customdiagrams import CustomDiagramError, CustomDiagrams
 from .cvss import (
     CVSSVector,
@@ -329,6 +331,9 @@ __all__ = [
     "ConfigFormat",
     # Configuration
     "ConfigModel",
+    "ControlFlowBuilder",
+    "ControlFlowError",
+    "ControlFlowGraph",
     "CriticalNode",
     "CriticalNodeResult",
     "CrossLayerThreat",

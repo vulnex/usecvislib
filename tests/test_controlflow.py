@@ -1,0 +1,500 @@
+#
+# VULNEX -Universal Security Visualization Library-
+#
+# File: tests/test_controlflow.py
+# Author: Simon Roses Femerling
+# Created: 2026-12-02
+# Last Modified: 2026-12-02
+# Version: 0.7.2
+# License: Apache-2.0
+# Copyright (c) 2026 VULNEX. All rights reserved.
+# https://www.vulnex.com
+#
+
+"""Tests for the Control Flow Graph module (mode 14), its builder and the radare2 importer."""
+
+import json
+import shutil
+import time
+from pathlib import Path
+
+import pytest
+
+from usecvislib import ControlFlowBuilder, ControlFlowError, ControlFlowGraph, registry, usecvis
+from usecvislib.controlflow import load_catalog, normalize_api_name
+from usecvislib.importers.radare2 import from_radare2
+from usecvislib.mermaid import detect_visualization_type
+
+ROOT = Path(__file__).resolve().parent.parent
+TEMPLATES = sorted((ROOT / "templates" / "control-flow").glob("*.toml"))
+FIXTURES = Path(__file__).resolve().parent / "fixtures" / "controlflow"
+requires_dot = pytest.mark.skipif(shutil.which("dot") is None, reason="Graphviz 'dot' binary required")
+
+
+def _cfg(tmp_path, data, name="cfg.json", **options):
+    path = tmp_path / name
+    path.write_text(json.dumps(data), encoding="utf-8")
+    viz = ControlFlowGraph(str(path), str(tmp_path / "out"), **options)
+    viz.load()
+    return viz
+
+
+def _function(fid, blocks, edges, **extra):
+    """A function from block ids (or dicts) and (from, to, type) edges."""
+    return {
+        "id": fid,
+        **extra,
+        "blocks": [b if isinstance(b, dict) else {"id": b} for b in blocks],
+        "edges": [{"from": a, "to": b, "type": t} for a, b, t in edges],
+    }
+
+
+def _one(tmp_path, blocks, edges, **options):
+    return _cfg(tmp_path, {"cfg": {"name": "t"}, "functions": [_function("f", blocks, edges)]}, **options)
+
+
+# ------------------------------------------------------------------ loading
+
+
+class TestLoad:
+    def test_templates_load_and_validate_clean(self):
+        assert len(TEMPLATES) == 6
+        for template in TEMPLATES:
+            viz = ControlFlowGraph(str(template), "unused")
+            viz.load()
+            assert viz.validate() == [], template.name
+
+    def test_ids_addresses_and_kinds(self, tmp_path):
+        viz = _cfg(
+            tmp_path,
+            {
+                "cfg": {"name": "t", "entry": "f"},
+                "functions": [
+                    {
+                        "id": "f",
+                        "address": 4198400,
+                        "blocks": [{"address": "0x401000"}, {"address": 4198416, "calls": ["memcpy"]}],
+                        "edges": [{"from": "0x401000", "to": 4198416, "type": "fall"}],
+                    }
+                ],
+            },
+        )
+        func = viz.functions["f"]
+        assert func.address == "0x401000"
+        assert list(func.blocks) == ["0x401000", "0x401010"]  # the id defaults to the address
+        assert func.entry == "0x401000"
+        assert func.blocks["0x401000"].kind == "entry" and func.blocks["0x401010"].kind == "exit"
+        assert func.blocks["0x401010"].gid == "f::0x401010"
+        assert func.edges[0].source == "0x401000" and func.edges[0].target == "0x401010"  # edges by address
+        assert viz.functions["memcpy"].external and viz.functions["memcpy"].implicit
+        assert any("'memcpy' is called but not declared" in w for w in viz.warnings)
+
+    def test_functions_as_a_table(self, tmp_path):
+        viz = _cfg(tmp_path, {"cfg": {}, "functions": {"g": {"blocks": [{"id": "a"}]}}})
+        assert viz.entry_function == "g" and "a" in viz.functions["g"].blocks
+
+    def test_detected_as_control_flow(self):
+        from usecvislib.utils import ReadConfigFile
+
+        for template in TEMPLATES:
+            assert detect_visualization_type(ReadConfigFile(str(template))) == "control_flow"
+
+
+class TestValidation:
+    def test_messages(self, tmp_path):
+        viz = _cfg(
+            tmp_path,
+            {
+                "cfg": {"entry": "nope"},
+                "functions": [
+                    _function("f", ["a", "a", "b"], [("a", "b", "call"), ("a", "zz", "jump"), ("a", "b", "sideways")]),
+                    {"id": "f"},
+                    {"name": ""},
+                    {"id": "empty"},
+                ],
+                "calls": [{"from": "f"}],
+            },
+        )
+        problems = viz.validate()
+        text = "\n".join(problems)
+        assert "Duplicate function id: f" in text
+        assert "duplicate block id: a" in text
+        assert "'call' is not a block edge" in text
+        assert "unknown block 'zz'" in text
+        assert "unknown type 'sideways', using jump" in text
+        assert "cfg.entry 'nope' is not a function" in text
+        assert "Function #3 has no id" in text
+        assert "Function 'empty' has no blocks" in text
+        assert "Call #1 needs 'from' and 'to'" in text
+
+    def test_unreachable_is_reported(self, tmp_path):
+        viz = _one(tmp_path, ["a", "b", "island"], [("a", "b", "jump")])
+        assert any("1 block(s) unreachable from the entry: island" in p for p in viz.validate())
+
+    def test_external_blocks_are_ignored(self, tmp_path):
+        viz = _cfg(
+            tmp_path, {"functions": [{"id": "x", "external": True, "blocks": [{"id": "a"}]}, _function("f", ["a"], [])]}
+        )
+        assert not viz.functions["x"].blocks and any("is external" in w for w in viz.warnings)
+
+    def test_option_errors(self, tmp_path):
+        path = tmp_path / "c.json"
+        path.write_text("{}", encoding="utf-8")
+        for kwargs in ({"view": "tree"}, {"code": "all"}, {"group_by": "zone"}, {"radius": -1}):
+            with pytest.raises(ControlFlowError):
+                ControlFlowGraph(str(path), "out", **kwargs)
+
+
+# ----------------------------------------------------------------- analysis
+
+
+class TestAnalysis:
+    def test_diamond(self, tmp_path):
+        viz = _one(
+            tmp_path,
+            ["a", "b", "c", "d"],
+            [("a", "b", "true"), ("a", "c", "false"), ("b", "d", "fall"), ("c", "d", "jump")],
+        )
+        result = viz.analyze_function("f")
+        assert result["complexity"] == 2 and result["loops"] == [] and result["exits"] == ["d"]
+
+    def test_nested_loops(self, tmp_path):
+        # a -> b (outer header) -> c (inner header) -> c, c -> d -> b, b -> e
+        viz = _one(
+            tmp_path,
+            ["a", "b", "c", "d", "e"],
+            [
+                ("a", "b", "fall"),
+                ("b", "c", "false"),
+                ("b", "e", "true"),
+                ("c", "c", "true"),
+                ("c", "d", "false"),
+                ("d", "b", "jump"),
+            ],
+        )
+        result = viz.analyze_function("f")
+        loops = {loop["header"]: loop for loop in result["loops"]}
+        assert loops["b"]["blocks"] == ["b", "c", "d"] and loops["b"]["depth"] == 1
+        assert loops["c"]["blocks"] == ["c"] and loops["c"]["depth"] == 2
+        assert result["irreducible"] == []
+        assert result["complexity"] == 6 - 5 + 2
+
+    def test_irreducible(self, tmp_path):
+        # Two entries into the b <-> c cycle: no block dominates the other
+        viz = _one(
+            tmp_path, ["a", "b", "c"], [("a", "b", "true"), ("a", "c", "false"), ("b", "c", "jump"), ("c", "b", "jump")]
+        )
+        result = viz.analyze_function("f")
+        assert result["loops"] == [] and result["irreducible"] == [["b", "c"]]
+
+    def test_disconnected_parts_count_in_complexity(self, tmp_path):
+        viz = _one(tmp_path, ["a", "b", "x", "y"], [("a", "b", "jump"), ("x", "y", "jump")])
+        result = viz.analyze_function("f")
+        assert result["complexity"] == 2 - 4 + 2 * 2
+        assert result["unreachable"] == ["x", "y"]
+
+    def test_indirect_and_tail_calls(self, tmp_path):
+        viz = _one(tmp_path, [{"id": "a", "indirect": True}, {"id": "b", "tail_call": "g"}], [("a", "b", "fall")])
+        result = viz.analyze_function("f")
+        assert result["indirect_jumps"] == ["a"] and result["tail_calls"] == [{"block": "b", "to": "g"}]
+        assert ("f", "g") in viz.calls
+
+
+NORMALIZED = [
+    ("sym.imp.memcpy", "memcpy", False),
+    ("memcpy@plt", "memcpy", False),
+    ("strcpy@@GLIBC_2.2.5", "strcpy", False),
+    ("__imp_CreateProcessW", "CreateProcess", False),
+    ("__imp__CreateProcessA@40", "CreateProcess", False),
+    ("_CreateProcessA@40", "CreateProcess", False),
+    ("j_strcpy", "strcpy", False),
+    ("__memcpy_chk", "memcpy", True),
+    ("sym.imp.__sprintf_chk", "sprintf", True),
+    ("_memcpy", "memcpy", False),
+    ("imp.recv", "recv", False),
+    ("reloc.system", "system", False),
+    ("LoadLibraryExA", "LoadLibraryEx", False),
+    ("lstrcpyA", "lstrcpy", False),
+    ("wsprintfW", "wsprintf", False),
+    ("StrCpyW", "StrCpy", False),
+    ("GetProcAddress", "GetProcAddress", False),
+    ("RC4", "RC4", False),
+    ("MD5", "MD5", False),
+    ("fcn.00401000", "fcn.00401000", False),
+    ("ReadFile", "ReadFile", False),
+    ("CreateRemoteThreadEx", "CreateRemoteThreadEx", False),
+]
+
+
+class TestCatalog:
+    @pytest.mark.parametrize("raw,base,fortified", NORMALIZED)
+    def test_normalization(self, raw, base, fortified):
+        assert normalize_api_name(raw) == (base, fortified)
+
+    def test_catalog_shape(self):
+        catalog = load_catalog()
+        assert catalog["version"]
+        for cid, cat in catalog["categories"].items():
+            assert cat["kind"] in ("sink", "source"), cid
+            assert cat["apis"] and cat["label"], cid
+            assert all(c.startswith("CWE-") for c in cat["cwe"]), cid
+            assert all(a.startswith("T") for a in cat["attack"]), cid
+
+    def test_matching(self, tmp_path):
+        viz = _cfg(
+            tmp_path,
+            {
+                "functions": [
+                    _function(
+                        "f",
+                        [
+                            {"id": "a", "calls": ["sym.imp.strcpy", "__memcpy_chk", "_popen", "recv@plt"]},
+                            {"id": "b", "calls": ["custom_copy", "memset", "system"]},
+                        ],
+                        [("a", "b", "fall")],
+                    )
+                ],
+                "analysis": {"sinks": ["custom_copy"], "ignore": ["system"]},
+            },
+        )
+        found = viz.api_calls()
+        assert [(h["block"], h["api"], h["category"]) for h in found["sinks"]] == [
+            ("a", "strcpy", "string"),
+            ("a", "popen", "command_execution"),
+            ("b", "custom_copy", "user_sink"),
+        ]
+        assert [h["api"] for h in found["fortified"]] == ["memcpy"]
+        assert [h["api"] for h in found["sources"]] == ["recv"]
+        assert found["sinks"][1]["cwe"] == ["CWE-78"] and found["sinks"][1]["attack"] == ["T1059"]
+
+    def test_report_fortified(self, tmp_path):
+        data = {"functions": [_function("f", [{"id": "a", "calls": ["__strcpy_chk"]}], [])]}
+        assert _cfg(tmp_path, data).api_calls()["sinks"] == []
+        data["analysis"] = {"report_fortified": True}
+        hits = _cfg(tmp_path, data).api_calls()["sinks"]
+        assert hits[0]["api"] == "strcpy" and hits[0]["fortified"] is True
+
+
+class TestPaths:
+    def test_paths_and_avoid(self):
+        viz = ControlFlowGraph(str(ROOT / "templates/control-flow/parse_packet_overflow.toml"), "unused")
+        viz.load()
+        result = viz.find_paths("parse_packet", "b0", "0x401038")
+        assert result["paths"] == [["b0", "b1", "b2", "b3"]] and result["kind"].startswith("control-flow")
+        assert viz.find_paths("parse_packet", "b0", "b3", avoid=["parse_packet::b1"])["paths"] == []
+        with pytest.raises(ControlFlowError, match="no block"):
+            viz.find_paths("parse_packet", "b0", "b99")
+
+    def test_bounded_on_exponentially_many_paths(self, tmp_path):
+        # 40 diamonds in a row: 2**40 paths from the first block to the last
+        blocks, edges = ["s0"], []
+        for i in range(40):
+            blocks += [f"l{i}", f"r{i}", f"s{i + 1}"]
+            edges += [
+                (f"s{i}", f"l{i}", "true"),
+                (f"s{i}", f"r{i}", "false"),
+                (f"l{i}", f"s{i + 1}", "jump"),
+                (f"r{i}", f"s{i + 1}", "fall"),
+            ]
+        viz = _one(tmp_path, blocks, edges)
+        started = time.monotonic()
+        result = viz.find_paths("f", "s0", "s40", max_paths=5)
+        assert len(result["paths"]) == 5 and time.monotonic() - started < 10
+        short = viz.find_paths("f", "s0", "s40", max_length=20)
+        assert short["paths"] == [] and short["truncated"] is True  # every path has 81 blocks
+
+    def test_function_paths_and_exposure(self):
+        viz = ControlFlowGraph(str(ROOT / "templates/control-flow/service_call_graph.toml"), "unused")
+        viz.load()
+        result = viz.find_function_paths("main", "system")
+        assert result["paths"] == [["main", "listen_loop", "handle_request", "apply_setting", "run_hook", "system"]]
+        exposure = viz.exposure()
+        assert "handle_request" in exposure["reach_both"] and "run_hook" not in exposure["reach_source"]
+        assert viz.call_graph_stats()["recursive"] == ["parse_json"]
+
+
+class TestStats:
+    @pytest.mark.parametrize("template", TEMPLATES, ids=lambda p: p.stem)
+    def test_stats_shape(self, template):
+        viz = ControlFlowGraph(str(template), "unused")
+        viz.load()
+        stats = viz.get_stats()
+        for key in (
+            "total_functions",
+            "total_blocks",
+            "functions",
+            "loops",
+            "sinks",
+            "sources",
+            "exposure",
+            "paths",
+            "call_graph",
+        ):
+            assert key in stats
+        assert stats["paths"]["kind"] == "control-flow reachability (not data flow)"
+        assert stats["catalog_version"]
+
+    def test_unpacker_stub(self):
+        viz = ControlFlowGraph(str(ROOT / "templates/control-flow/malware_unpacker_stub.toml"), "unused")
+        viz.load()
+        stats = viz.get_stats()
+        start = stats["functions"]["start"]
+        assert start["loops"] == 1 and start["indirect_jumps"] == ["oep"]
+        assert {h["api"] for h in stats["sinks"]} == {"VirtualAlloc", "VirtualProtect"}
+        assert all("T1055" in h["attack"] for h in stats["sinks"])
+
+
+# ---------------------------------------------------------------- rendering
+
+
+@requires_dot
+class TestRender:
+    @pytest.mark.parametrize("template", TEMPLATES, ids=lambda p: p.stem)
+    @pytest.mark.parametrize("view", ["function", "callgraph"])
+    def test_every_template_both_views(self, tmp_path, template, view):
+        ControlFlowGraph(str(template), str(tmp_path / "out"), format="svg", view=view).build()
+        assert (tmp_path / "out.svg").stat().st_size > 1000
+
+    @pytest.mark.parametrize("style", ["cf_default", "cf_dark", "cf_print", "cf_minimal", "cf_ida"])
+    @pytest.mark.parametrize("fmt", ["png", "pdf", "dot"])
+    def test_styles_and_formats(self, tmp_path, style, fmt):
+        template = ROOT / "templates/control-flow/switch_dispatch.toml"
+        ControlFlowGraph(str(template), str(tmp_path / "out"), format=fmt, styleid=style).build()
+        assert (tmp_path / f"out.{fmt}").stat().st_size > 500
+
+    def test_instructions_are_escaped(self, tmp_path):
+        viz = _one(tmp_path, [{"id": "a", "instructions": ['cmp byte [rax], "<&>"', "jmp <label>"]}], [], format="svg")
+        viz.build()
+        svg = (tmp_path / "out.svg").read_text(encoding="utf-8")
+        assert "&lt;&amp;&gt;" in svg and "<label>" not in svg
+
+    def test_code_levels(self, tmp_path):
+        lines = [f"insn {i}" for i in range(12)]
+        viz = _one(tmp_path, [{"id": "a", "instructions": lines}], [])
+        block = viz.functions["f"].blocks["a"]
+        assert viz.code_lines(block, "full", 8, 48) == [*lines[:7], "… +5 more"]
+        assert viz.code_lines(block, "short", 8, 48) == ["insn 0", "…", "insn 11"]
+        assert viz.code_lines(block, "none", 8, 48) == []
+        assert viz.code_lines(block, "full", 20, 5) == [line[:4] + "…" for line in lines]
+        func = viz.functions["f"]
+        assert (
+            viz.code_level(func, 40) == "full"
+            and viz.code_level(func, 41) == "short"
+            and viz.code_level(func, 151) == "none"
+        )
+
+    def test_focus(self, tmp_path):
+        template = str(ROOT / "templates/control-flow/parse_packet_overflow.toml")
+        sinks = ControlFlowGraph(template, str(tmp_path / "s"), format="svg", focus="sinks")
+        sinks.load()
+        func = sinks.functions["parse_packet"]
+        assert sinks.shown_blocks(func) == ["b0", "b1", "b2", "b3"]
+        sinks.build()
+        assert "4 of 7 blocks" in (tmp_path / "s.svg").read_text(encoding="utf-8")
+        near = ControlFlowGraph(template, str(tmp_path / "n"), focus="0x40102c", radius=1)
+        near.load()
+        assert near.shown_blocks(near.functions["parse_packet"]) == ["b1", "b2", "b3", "b5"]  # b2 and its neighbours
+
+    def test_call_graph_groups(self, tmp_path):
+        template = str(ROOT / "templates/control-flow/service_call_graph.toml")
+        ControlFlowGraph(template, str(tmp_path / "g"), format="dot", view="callgraph", group_by="library").build()
+        dot = (tmp_path / "g.dot").read_text(encoding="utf-8")
+        assert "subgraph cluster_" in dot and 'label="libc.so.6"' in dot
+
+    def test_external_function_cannot_be_drawn(self, tmp_path):
+        template = str(ROOT / "templates/control-flow/parse_packet_overflow.toml")
+        with pytest.raises(ControlFlowError, match="no blocks to draw"):
+            ControlFlowGraph(template, str(tmp_path / "x"), function="memcpy").build()
+
+    def test_builder(self, tmp_path):
+        builder = ControlFlowBuilder("built", entry="f")
+        builder.add_function("f", address=0x10)
+        builder.add_block("f", "b0", address=0x10, instructions=["cmp rsi, 8", "jb 0x40"])
+        builder.add_block("f", "b1", calls=["strcpy"], instructions=["call strcpy"])
+        builder.add_edge("f", "b0", "b1", "false")
+        builder.add_function("strcpy", external=True, library="libc.so.6")
+        builder.add_call("main", "f")
+        builder.set_analysis(sources=["get_input"])
+        viz = builder.to_control_flow(str(tmp_path / "b"), format="svg")
+        viz.build()
+        assert viz.get_stats()["sinks"][0]["api"] == "strcpy" and (tmp_path / "b.svg").exists()
+        with pytest.raises(ValueError, match="external"):
+            builder.add_block("strcpy", "x")
+
+    def test_cli(self, tmp_path, capsys):
+        template = str(ROOT / "templates/control-flow/parse_packet_overflow.toml")
+        assert (
+            usecvis.main(["-i", template, "-o", str(tmp_path / "c"), "-m", "14", "-f", "svg", "--focus", "sinks"]) == 0
+        )
+        out = capsys.readouterr().out
+        assert "Control flow graph generated" in out and "memcpy (Memory copy, CWE-120)" in out
+        assert "not data flow" in out
+        assert (
+            usecvis.main(["-i", template, "-o", str(tmp_path / "g"), "-m", "14", "-v", "callgraph", "-f", "png"]) == 0
+        )
+
+
+def test_registry_row():
+    info = registry.by_key("control_flow")
+    assert info.mode == 14 and info.load() is ControlFlowGraph
+
+
+# ----------------------------------------------------------------- importer
+
+
+class TestRadare2:
+    def _config(self):
+        functions = [
+            json.loads((FIXTURES / "demo_r2_handle.json").read_text()),
+            json.loads((FIXTURES / "demo_r2_main.json").read_text()),
+        ]
+        listing = json.loads((FIXTURES / "demo_r2_functions.json").read_text())
+        return from_radare2(functions, function_list=listing, binary="demo", arch="arm64")
+
+    def test_recorded_export(self, tmp_path):
+        config = self._config()
+        handle = next(f for f in config["functions"] if f["id"] == "sym._handle")
+        assert handle["name"] == "_handle" and len(handle["blocks"]) == 26
+        types = {e["type"] for e in handle["edges"]}
+        assert {"true", "false"} <= types
+        calls = [c for b in handle["blocks"] for c in b.get("calls", [])]
+        assert "sym.imp.recv" in calls and "sym.imp.__memcpy_chk" in calls
+        imports = {f["id"] for f in config["functions"] if f.get("external")}
+        assert {"sym.imp.recv", "sym.imp.__memcpy_chk"} <= imports
+
+        viz = _cfg(tmp_path, config)
+        assert viz.validate() == []
+        found = viz.api_calls()
+        assert [h["api"] for h in found["sources"]] == ["recv"]
+        assert [h["api"] for h in found["fortified"]] == ["memcpy"] and found["sinks"] == []
+        assert viz.analyze_function("sym._handle")["loops"]  # the summing loop
+        main_calls = [c for b in viz.functions["main"].blocks.values() for c in b.calls]
+        assert "sym._handle" in main_calls
+
+    def test_switch_tail_call_and_indirect(self):
+        raw = {
+            "name": "sym.dispatch",
+            "offset": 0x1000,
+            "blocks": [
+                {
+                    "offset": 0x1000,
+                    "ops": [{"disasm": "jmp qword [rax*8]", "type": "ujmp"}],
+                    "switch_op": {
+                        "defval": 0x1040,
+                        "cases": [{"value": 0, "jump": 0x1010}, {"value": 1, "jump": 0x1020}],
+                    },
+                },
+                {"offset": 0x1010, "ops": [{"disasm": "call sym.imp.system", "type": "call"}], "jump": 0x1040},
+                {"offset": 0x1020, "ops": [{"disasm": "jmp sym.other", "type": "jmp"}], "jump": 0x2000},
+                {"offset": 0x1040, "ops": [{"disasm": "ret", "type": "ret"}]},
+            ],
+        }
+        config = from_radare2(raw, function_list=[{"name": "sym.other", "offset": 0x2000}])
+        func = config["functions"][0]
+        edges = {(e["from"], e["to"], e["type"], e.get("label", "")) for e in func["edges"]}
+        assert ("0x1000", "0x1010", "switch", "case 0") in edges and ("0x1000", "0x1040", "switch", "default") in edges
+        assert ("0x1010", "0x1040", "fall", "") in edges
+        blocks = {b["id"]: b for b in func["blocks"]}
+        assert blocks["0x1000"]["indirect"] is True
+        assert blocks["0x1020"]["tail_call"] == "sym.other"
+        assert blocks["0x1010"]["calls"] == ["sym.imp.system"]

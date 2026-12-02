@@ -1,0 +1,64 @@
+{
+  "name": "USecVisLib control-flow API catalog",
+  "version": "2026.12",
+  "description": "APIs the Control Flow Graph module reports as sinks (dangerous calls) and sources (input). Matched by name after normalization (import prefixes, thunks, PLT/GOT and symbol versions, leading underscore, Windows A/W suffixes); __<name>_chk is the fortified variant of <name>. A match means the block calls the API, nothing more: it is not proof of a bug.",
+  "categories": {
+    "memory_copy": {
+      "label": "Memory copy",
+      "kind": "sink",
+      "cwe": ["CWE-120"],
+      "attack": [],
+      "apis": ["memcpy", "memmove", "bcopy", "wmemcpy", "wmemmove", "CopyMemory", "MoveMemory", "RtlCopyMemory", "RtlMoveMemory"]
+    },
+    "string": {
+      "label": "Unbounded string",
+      "kind": "sink",
+      "cwe": ["CWE-120", "CWE-676"],
+      "attack": [],
+      "apis": ["strcpy", "strcat", "stpcpy", "wcscpy", "wcscat", "sprintf", "vsprintf", "swprintf", "gets", "lstrcpy", "lstrcat", "StrCpy", "StrCat", "_mbscpy", "_mbscat"]
+    },
+    "format_string": {
+      "label": "Format string",
+      "kind": "sink",
+      "cwe": ["CWE-134"],
+      "attack": [],
+      "apis": ["printf", "fprintf", "vprintf", "vfprintf", "snprintf", "vsnprintf", "syslog", "wprintf", "fwprintf"],
+      "note": "Flagged by name: only a non-literal format argument is a weakness, which the module cannot see."
+    },
+    "command_execution": {
+      "label": "Command execution",
+      "kind": "sink",
+      "cwe": ["CWE-78"],
+      "attack": ["T1059"],
+      "apis": ["system", "popen", "_popen", "execl", "execlp", "execle", "execv", "execvp", "execve", "posix_spawn", "WinExec", "CreateProcess", "CreateProcessAsUser", "ShellExecute", "ShellExecuteEx"]
+    },
+    "code_injection": {
+      "label": "Memory / code injection",
+      "kind": "sink",
+      "cwe": [],
+      "attack": ["T1055"],
+      "apis": ["VirtualAlloc", "VirtualAllocEx", "VirtualProtect", "VirtualProtectEx", "WriteProcessMemory", "CreateRemoteThread", "CreateRemoteThreadEx", "NtCreateThreadEx", "QueueUserAPC", "SetThreadContext", "NtWriteVirtualMemory", "mprotect", "ptrace"]
+    },
+    "dynamic_loading": {
+      "label": "Dynamic loading",
+      "kind": "sink",
+      "cwe": [],
+      "attack": ["T1129"],
+      "apis": ["LoadLibrary", "LoadLibraryEx", "LdrLoadDll", "GetProcAddress", "dlopen", "dlsym"]
+    },
+    "weak_crypto": {
+      "label": "Weak cryptography",
+      "kind": "sink",
+      "cwe": ["CWE-327"],
+      "attack": [],
+      "apis": ["MD4", "MD5", "MD5_Init", "MD5_Update", "MD5_Final", "DES_set_key", "DES_ecb_encrypt", "DES_cbc_encrypt", "RC4", "RC4_set_key"]
+    },
+    "input": {
+      "label": "Input",
+      "kind": "source",
+      "cwe": [],
+      "attack": [],
+      "apis": ["recv", "recvfrom", "recvmsg", "read", "pread", "fread", "fgets", "getline", "getdelim", "getenv", "scanf", "fscanf", "sscanf", "ReadFile", "ReadFileEx", "InternetReadFile", "WSARecv", "WSARecvFrom", "GetCommandLine", "GetEnvironmentVariable", "RegQueryValueEx"]
+    }
+  }
+}

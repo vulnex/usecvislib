@@ -66,6 +66,7 @@ MODULES: tuple[ModuleInfo, ...] = (
     ModuleInfo(11, "Vulnerability Dependency Tree", "vuln_tree", "usecvislib.vulntree:VulnDependencyTree"),
     ModuleInfo(12, "MAESTRO Agentic Threat Model", "maestro", "usecvislib.maestro:MaestroThreatModel"),
     ModuleInfo(13, "Matrix / Scorecard", "matrix", "usecvislib.matrix:MatrixChart"),
+    ModuleInfo(14, "Control Flow Graph", "control_flow", "usecvislib.controlflow:ControlFlowGraph"),
 )
 
 # SVG-engine views with no CLI mode: reached from the library and the API only

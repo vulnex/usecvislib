@@ -57,6 +57,8 @@ def Usage() -> None:
     print("                            swimlane (default), gantt, vertical, compact")
     print("                          Vulnerability Tree mode (mode 11):")
     print("                            tree (default), vulnerable_only, critical_path")
+    print("                          Control Flow Graph mode (mode 14):")
+    print("                            function (default), callgraph")
     print("  -C, --config <file>     Configuration file for binary visualization parameters")
     print("                          (TOML format, controls entropy/distribution/windrose/heatmap/digraph settings)")
     print("  -r, --report            Generate STRIDE report (threat modeling only)")
@@ -88,6 +90,7 @@ def Usage() -> None:
     print("                          or by network with ip/N (IPv4) or ip6/N (IPv6), e.g. ip/24")
     print("                          Privilege gradients (mode 6): group components within their zone")
     print("                          by a component field (e.g. role); group ids are <zone>/<value>")
+    print("                          Control flow (mode 14, -v callgraph): library, section or prefix")
     print("  --collapse <which>      Modes 3 and 6: draw groups as one summary node:")
     print("                          none, all, auto (largest first until --max-nodes), or group ids a,b")
     print("  --max-nodes <n>         Modes 3 and 6: node target for --collapse auto (default 300)")
@@ -99,6 +102,12 @@ def Usage() -> None:
     print("                          inversions highlighted)")
     print("  --changes-only          With --diff: draw only changed elements and their neighbours")
     print("  --diff-colors <spec>    With --diff: e.g. added=#e8590c,modified=#0ea5e9")
+    print("")
+    print("  --function <name>       Control flow (mode 14): the function to draw (default: the entry)")
+    print("  --code <level>          Mode 14: instruction lines per block: auto (default, by block count),")
+    print("                          full, short (first and last), none")
+    print("  --focus <what>          Mode 14: all (default), sinks (the shortest path to each dangerous")
+    print("                          call), or a block id / address with --radius <n> blocks around it")
     print("")
     print("  --convert <format>      Convert input file to format: toml, json, yaml, mermaid")
     print("                          Output will be saved to <output>.<format_ext>")
@@ -303,6 +312,10 @@ class _Options:
     changes_only: bool = False  # Drift: draw only changed elements and their neighbours
     diff_colors: Optional[str] = None  # Drift: added=#..,removed=#..,modified=#..
     convert_format: str = ""  # Format to convert to: toml, json, yaml, mermaid
+    function: Optional[str] = None  # Mode 14: the function to draw (default: the config's entry)
+    code: str = "auto"  # Mode 14: instruction detail: auto, full, short, none
+    focus: str = "all"  # Mode 14: all, sinks, or a block id / address
+    radius: int = 2  # Mode 14: blocks drawn around --focus <block>
 
 
 def _parse_options(argv: list[str]) -> Optional[_Options]:
@@ -346,6 +359,10 @@ def _parse_options(argv: list[str]) -> Optional[_Options]:
                 "diff=",
                 "changes-only",
                 "diff-colors=",
+                "function=",
+                "code=",
+                "focus=",
+                "radius=",
             ],
         )
     except getopt.GetoptError as e:
@@ -423,6 +440,17 @@ def _parse_options(argv: list[str]) -> Optional[_Options]:
                 error_exit(f"--max-nodes must be a number, got '{arg}'")
         elif opt == "--convert":
             o.convert_format = arg.lower()
+        elif opt == "--function":
+            o.function = arg
+        elif opt == "--code":
+            o.code = arg.lower()
+        elif opt == "--focus":
+            o.focus = arg
+        elif opt == "--radius":
+            try:
+                o.radius = int(arg)
+            except ValueError:
+                error_exit(f"--radius must be a number, got '{arg}'")
     return o
 
 
@@ -1010,6 +1038,56 @@ def _maestro(o: _Options) -> None:
             print(f"  - {w}")
 
 
+def _control_flow(o: _Options) -> None:
+    """Mode 14: control flow graph (a function's blocks, or the call graph)."""
+    from . import controlflow
+
+    view = _pick_view(o.visualization, controlflow.SUPPORTED_VIEWS, "function")
+    group_by = o.group_by if view == "callgraph" else None
+    cf = controlflow.ControlFlowGraph(
+        o.inputfile,
+        o.outputfile,
+        o.format,
+        o.styleid,
+        view=view,
+        function=o.function,
+        code=o.code,
+        focus=o.focus,
+        radius=o.radius,
+        group_by=group_by,
+        render_engine=o.render_engine,
+    )
+    cf.BuildControlFlowGraph()
+    print(f"Control flow graph generated: {o.outputfile}.{o.format}")
+
+    stats = cf.get_stats()
+    print("\nControl Flow Statistics:")
+    print(f"  Name: {stats['name']}")
+    print(
+        f"  Functions: {stats['internal_functions']} (+{stats['external_functions']} external), "
+        f"blocks: {stats['total_blocks']}, edges: {stats['total_edges']}"
+    )
+    shown = cf.function or stats["entry"]
+    if shown in stats["functions"]:
+        f = stats["functions"][shown]
+        print(
+            f"  {f['name']}: complexity {f['complexity']}, {f['loops']} loop(s)"
+            + (", irreducible control flow" if f["irreducible"] else "")
+            + (f", {len(f['unreachable'])} unreachable block(s)" if f["unreachable"] else "")
+        )
+    if stats["sinks"]:
+        print("  Sink calls (a call is not a bug; paths are control-flow reachability, not data flow):")
+        for hit in stats["sinks"][:10]:
+            cwe = ", ".join(hit["cwe"] + hit["attack"])
+            print(
+                f"    {hit['function']} {hit['address'] or hit['block']}: {hit['api']} ({hit['label']}{', ' + cwe if cwe else ''})"
+            )
+    if stats["exposure"]["reach_both"]:
+        print("  Reach an input and a sink: " + ", ".join(stats["exposure"]["reach_both"][:10]))
+    for w in cf.validate():
+        print(f"  - {w}")
+
+
 def _matrix(o: _Options) -> None:
     """Mode 13: matrix / scorecard chart (always drawn by the SVG engine)."""
     from . import matrix
@@ -1045,6 +1123,7 @@ _MODE_RUNNERS = {
     11: _vuln_tree,
     12: _maestro,
     13: _matrix,
+    14: _control_flow,
 }
 
 

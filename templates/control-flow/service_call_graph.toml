@@ -1,0 +1,133 @@
+#
+# VULNEX -Universal Security Visualization Library-
+#
+# Control Flow Graph template: the call graph of a small network service.
+# Best viewed with view = "callgraph". Functions are summarized (one block
+# each, with their calls); the imports are grouped by library. The request
+# handler reads from the socket and, two calls down, builds a shell command:
+# get_control_flow_stats lists it under exposure.reach_both. A recursive
+# JSON parser shows as a cycle. Illustrative code.
+#
+
+[cfg]
+name = "configd: request handling"
+binary = "configd 0.9 (illustrative)"
+arch = "x86_64"
+entry = "main"
+
+[[functions]]
+id = "main"
+address = "0x401000"
+  [[functions.blocks]]
+  id = "m0"
+  address = "0x401000"
+  calls = ["load_config", "listen_loop"]
+  instructions = ["call load_config", "call listen_loop", "xor eax, eax", "ret"]
+
+[[functions]]
+id = "load_config"
+address = "0x401100"
+  [[functions.blocks]]
+  id = "c0"
+  address = "0x401100"
+  calls = ["fopen", "fread", "parse_json"]
+  instructions = ["call fopen", "call fread", "call parse_json", "ret"]
+
+[[functions]]
+id = "listen_loop"
+address = "0x401200"
+  [[functions.blocks]]
+  id = "l0"
+  address = "0x401200"
+  calls = ["accept"]
+  instructions = ["call accept", "test eax, eax", "js 0x401240"]
+  [[functions.blocks]]
+  id = "l1"
+  address = "0x401210"
+  calls = ["handle_request"]
+  instructions = ["mov edi, eax", "call handle_request", "jmp 0x401200"]
+  [[functions.blocks]]
+  id = "l2"
+  address = "0x401240"
+  instructions = ["ret"]
+  [[functions.edges]]
+  from = "l0"
+  to = "l2"
+  type = "true"
+  [[functions.edges]]
+  from = "l0"
+  to = "l1"
+  type = "false"
+  [[functions.edges]]
+  from = "l1"
+  to = "l0"
+  type = "jump"
+
+[[functions]]
+id = "handle_request"
+address = "0x401300"
+  [[functions.blocks]]
+  id = "h0"
+  address = "0x401300"
+  calls = ["recv", "parse_json", "apply_setting"]
+  instructions = ["call recv", "call parse_json", "call apply_setting", "ret"]
+
+[[functions]]
+id = "parse_json"
+address = "0x401400"
+  [[functions.blocks]]
+  id = "p0"
+  address = "0x401400"
+  calls = ["parse_json", "malloc", "memcpy"]
+  instructions = ["call parse_json", "call malloc", "call memcpy", "ret"]
+
+[[functions]]
+id = "apply_setting"
+address = "0x401500"
+  [[functions.blocks]]
+  id = "a0"
+  address = "0x401500"
+  calls = ["snprintf", "run_hook"]
+  instructions = ["call snprintf", "call run_hook", "ret"]
+
+[[functions]]
+id = "run_hook"
+address = "0x401600"
+  [[functions.blocks]]
+  id = "r0"
+  address = "0x401600"
+  calls = ["system"]
+  instructions = ["call system", "ret"]
+
+[[functions]]
+id = "fopen"
+external = true
+library = "libc.so.6"
+[[functions]]
+id = "fread"
+external = true
+library = "libc.so.6"
+[[functions]]
+id = "accept"
+external = true
+library = "libc.so.6"
+[[functions]]
+id = "recv"
+external = true
+library = "libc.so.6"
+[[functions]]
+id = "malloc"
+external = true
+library = "libc.so.6"
+[[functions]]
+id = "memcpy"
+external = true
+library = "libc.so.6"
+[[functions]]
+id = "snprintf"
+external = true
+library = "libc.so.6"
+[[functions]]
+id = "system"
+external = true
+library = "libc.so.6"

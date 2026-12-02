@@ -1,0 +1,93 @@
+#
+# VULNEX -Universal Security Visualization Library-
+#
+# Control Flow Graph template: a login check, build 2 of 2. Compare the two
+# builds (render_drift, or File Compare in the web UI) to see the patch:
+# build 1 compares the password with strncmp over the length the client
+# sends, so an empty password matches; build 2 checks the length first and
+# compares in constant time. Illustrative code.
+#
+
+[cfg]
+name = "check_login (build 2)"
+binary = "authd 2.1.1 (illustrative)"
+arch = "x86_64"
+entry = "check_login"
+
+[[functions]]
+id = "check_login"
+address = "0x402000"
+
+  [[functions.blocks]]
+  id = "lookup"
+  address = "0x402000"
+  calls = ["find_user"]
+  instructions = ["mov rbx, rsi", "call find_user", "test rax, rax", "jz 0x402080"]
+
+  [[functions.blocks]]
+  id = "length"
+  address = "0x402010"
+  instructions = ["mov rdx, [rbp-0x18]", "cmp rdx, [rax+0x18]", "jne 0x402080"]
+
+  [[functions.blocks]]
+  id = "compare"
+  address = "0x40201c"
+  calls = ["CRYPTO_memcmp"]
+  instructions = [
+    "mov rdi, [rax+0x10]",
+    "mov rsi, rbx",
+    "call CRYPTO_memcmp",
+    "test eax, eax",
+    "jnz 0x402080",
+  ]
+
+  [[functions.blocks]]
+  id = "grant"
+  address = "0x402040"
+  calls = ["audit_login"]
+  instructions = ["mov rdi, rbx", "call audit_login", "mov eax, 1", "ret"]
+
+  [[functions.blocks]]
+  id = "deny"
+  address = "0x402080"
+  instructions = ["xor eax, eax", "ret"]
+
+  [[functions.edges]]
+  from = "lookup"
+  to = "deny"
+  type = "true"
+  [[functions.edges]]
+  from = "lookup"
+  to = "length"
+  type = "false"
+  [[functions.edges]]
+  from = "length"
+  to = "deny"
+  type = "true"
+  [[functions.edges]]
+  from = "length"
+  to = "compare"
+  type = "false"
+  [[functions.edges]]
+  from = "compare"
+  to = "deny"
+  type = "true"
+  [[functions.edges]]
+  from = "compare"
+  to = "grant"
+  type = "false"
+
+[[functions]]
+id = "find_user"
+external = true
+library = "libauthdb.so"
+
+[[functions]]
+id = "CRYPTO_memcmp"
+external = true
+library = "libcrypto.so.3"
+
+[[functions]]
+id = "audit_login"
+external = true
+library = "libauthdb.so"

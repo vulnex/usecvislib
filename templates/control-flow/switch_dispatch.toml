@@ -1,0 +1,163 @@
+#
+# VULNEX -Universal Security Visualization Library-
+#
+# Control Flow Graph template: a message dispatcher built from a switch
+# table, with a C++ exception handler. Shows switch edges labelled by case,
+# the default case, an exception edge to the landing pad, and a loop around
+# the dispatch. Illustrative code.
+#
+
+[cfg]
+name = "dispatch_messages: switch table and exception handler"
+binary = "broker (illustrative)"
+arch = "x86_64"
+entry = "dispatch_messages"
+
+[[functions]]
+id = "dispatch_messages"
+address = "0x405000"
+
+  [[functions.blocks]]
+  id = "loop"
+  address = "0x405000"
+  calls = ["next_message"]
+  instructions = ["call next_message", "test rax, rax", "je 0x4050c0"]
+
+  [[functions.blocks]]
+  id = "switch"
+  address = "0x405010"
+  indirect = true
+  instructions = [
+    "movzx eax, byte [rax]",
+    "cmp eax, 3",
+    "ja 0x4050a0",
+    "lea rdx, [rip+jumptable]",
+    "jmp [rdx+rax*8]",
+  ]
+
+  [[functions.blocks]]
+  id = "on_ping"
+  address = "0x405030"
+  calls = ["send_pong"]
+  instructions = ["call send_pong", "jmp 0x405000"]
+
+  [[functions.blocks]]
+  id = "on_data"
+  address = "0x405040"
+  calls = ["store_data"]
+  instructions = ["call store_data", "jmp 0x405000"]
+
+  [[functions.blocks]]
+  id = "on_admin"
+  address = "0x405050"
+  calls = ["run_admin_command"]
+  instructions = ["call run_admin_command", "jmp 0x405000"]
+
+  [[functions.blocks]]
+  id = "on_close"
+  address = "0x405060"
+  instructions = ["mov eax, 0", "ret"]
+
+  [[functions.blocks]]
+  id = "unknown"
+  address = "0x4050a0"
+  calls = ["log_unknown"]
+  instructions = ["call log_unknown", "jmp 0x405000"]
+
+  [[functions.blocks]]
+  id = "done"
+  address = "0x4050c0"
+  instructions = ["mov eax, 1", "ret"]
+
+  [[functions.blocks]]
+  id = "landing_pad"
+  address = "0x4050d0"
+  calls = ["__cxa_begin_catch", "__cxa_end_catch"]
+  instructions = ["call __cxa_begin_catch", "call __cxa_end_catch", "jmp 0x405000"]
+
+  [[functions.edges]]
+  from = "loop"
+  to = "done"
+  type = "true"
+  [[functions.edges]]
+  from = "loop"
+  to = "switch"
+  type = "false"
+  [[functions.edges]]
+  from = "switch"
+  to = "on_ping"
+  type = "switch"
+  label = "case 0"
+  [[functions.edges]]
+  from = "switch"
+  to = "on_data"
+  type = "switch"
+  label = "case 1"
+  [[functions.edges]]
+  from = "switch"
+  to = "on_admin"
+  type = "switch"
+  label = "case 2"
+  [[functions.edges]]
+  from = "switch"
+  to = "on_close"
+  type = "switch"
+  label = "case 3"
+  [[functions.edges]]
+  from = "switch"
+  to = "unknown"
+  type = "switch"
+  label = "default"
+  [[functions.edges]]
+  from = "on_ping"
+  to = "loop"
+  type = "jump"
+  [[functions.edges]]
+  from = "on_data"
+  to = "loop"
+  type = "jump"
+  [[functions.edges]]
+  from = "on_data"
+  to = "landing_pad"
+  type = "exception"
+  [[functions.edges]]
+  from = "on_admin"
+  to = "loop"
+  type = "jump"
+  [[functions.edges]]
+  from = "unknown"
+  to = "loop"
+  type = "jump"
+  [[functions.edges]]
+  from = "landing_pad"
+  to = "loop"
+  type = "jump"
+
+[[functions]]
+id = "next_message"
+external = true
+library = "libbroker.so"
+[[functions]]
+id = "send_pong"
+external = true
+library = "libbroker.so"
+[[functions]]
+id = "store_data"
+external = true
+library = "libbroker.so"
+[[functions]]
+id = "run_admin_command"
+external = true
+library = "libbroker.so"
+[[functions]]
+id = "log_unknown"
+external = true
+library = "libbroker.so"
+[[functions]]
+id = "__cxa_begin_catch"
+external = true
+library = "libstdc++.so.6"
+[[functions]]
+id = "__cxa_end_catch"
+external = true
+library = "libstdc++.so.6"
