@@ -623,6 +623,26 @@ def test_ghidra_recorded_export(tmp_path):
     assert (tmp_path / "out.svg").exists()
 
 
+def test_ghidra_gcc_switch_export(tmp_path):
+    # ExportControlFlow.py (Ghidra 11.4.2 with its native decompiler, Linux x86_64) on switch.c built
+    # by gcc -O2: Ghidra splits dispatch into dispatch.cold, an epilogue and a case; the script
+    # exports them as blocks of dispatch, leaves the PLT stubs out and names the imports
+    viz = ControlFlowGraph(str(FIXTURES / "switch_elf_ghidra.json"), str(tmp_path / "out"))
+    assert viz.validate() == []
+    viz.load()
+    ids = set(viz.functions)
+    assert "dispatch" in ids and not ids & {"dispatch.cold", "caseD_0", "FUN_0010119f"}
+    assert not any(i.startswith("FUN_") for i in ids)  # PLT stubs
+    assert viz.functions["puts"].external
+    dispatch = viz.functions["dispatch"]
+    cases = sorted(e.label for e in dispatch.edges if e.type == "switch")
+    assert cases == [f"case {i}" for i in range(6)]
+    assert any(b.indirect for b in dispatch.blocks.values())
+    main = viz.functions["main"]
+    assert [b.tail_call for b in main.blocks.values()] == ["dispatch"]  # gcc's jmp dispatch
+    assert viz.analyze_function("dispatch")["unreachable"] == []
+
+
 # --------------------------------------------------------------- SVG engine
 
 

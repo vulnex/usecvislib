@@ -29,7 +29,12 @@
 # Ghidra's analysis left without destinations is recovered first through the
 # decompiler's jump tables (references, disassembly, caseD_<n> labels), as
 # Ghidra's own switch analysis does (this needs Ghidra's native decompiler;
-# without it the jumps stay indirect, with no switch edges).
+# without it the jumps stay indirect, with no switch edges). Pieces Ghidra
+# split off a function (gcc's .cold parts, a switch case or an epilogue made
+# a function of its own: no calls to it, only jumps from one function, a name
+# Ghidra made up or ending in .cold) are exported as blocks of that function.
+# PLT / stub-section functions are left out; calls through them name the
+# import they jump to.
 #
 # ruff: noqa: UP004, UP031 (Jython 2.7: no f-strings)
 #
@@ -44,9 +49,12 @@ from ghidra.app.cmd.disassemble import DisassembleCommand
 from ghidra.app.cmd.function import CreateFunctionCmd
 from ghidra.app.decompiler import DecompInterface
 from ghidra.program.model.block import BasicBlockModel
+from ghidra.program.model.listing import FlowOverride
 from ghidra.program.model.symbol import RefType, SourceType
 
 _CASE = re.compile(r"^caseD_(-?[0-9a-fA-F]+)$")
+_COLD = re.compile(r"\.cold(\.\d+)?$")
+_STUB_SECTIONS = ("__stubs", "__stub_helper", ".idata")
 
 
 def _hex(address):
@@ -63,6 +71,14 @@ def _resolve(function):
         function = target
         seen += 1
     return function
+
+
+def _is_tail_jump(instruction):
+    """A jump Ghidra turned into a call (CALL_RETURN override): a jump into another function."""
+    if instruction is None or instruction.getFlowOverride() != FlowOverride.CALL_RETURN:
+        return False
+    # The instruction itself is a jump (a call to a no-return function can carry the override too)
+    return instruction.getPrototype().getFlowType(instruction.getInstructionContext()).isJump()
 
 
 def _unresolved_jumps(program, function):
@@ -127,9 +143,62 @@ class Exporter(object):
         self.model = BasicBlockModel(program)
         self.ids = {}  # Function entry (offset) -> config id
         self.externals = {}  # id -> external function entry
+        self.parts = {}  # Function entry (offset) -> the pieces exported with it
+
+    def is_stub(self, function):
+        """A PLT / import stub (often not marked as a thunk)."""
+        block = self.program.getMemory().getBlock(function.getEntryPoint())
+        name = block.getName() if block is not None else ""
+        return name.startswith(".plt") or name in _STUB_SECTIONS
+
+    def stub_target(self, function):
+        """The external function a stub jumps to, if Ghidra resolved it."""
+        for instruction in self.listing.getInstructions(function.getBody(), True):
+            for ref in instruction.getReferencesFrom():
+                to = ref.getToAddress()
+                target = self.functions.getFunctionAt(to)
+                if target is None:
+                    data = self.listing.getDataAt(to)
+                    pointed = data.getValue() if data is not None and data.isPointer() else None
+                    target = self.functions.getFunctionAt(pointed) if pointed is not None else None
+                if target is not None and target != function:
+                    target = _resolve(target)
+                    if target.isExternal():
+                        return target
+        return None
+
+    def parent_of(self, function):
+        """The function this one is a piece of: reached only by jumps from it, never called."""
+        name = function.getName()
+        source = function.getSymbol().getSource()
+        if source not in (SourceType.DEFAULT, SourceType.ANALYSIS) and not _COLD.search(name):
+            return None
+        parents = set()
+        for ref in self.program.getReferenceManager().getReferencesTo(function.getEntryPoint()):
+            rtype = ref.getReferenceType()
+            if rtype.isCall() and not _is_tail_jump(self.listing.getInstructionAt(ref.getFromAddress())):
+                return None
+            if not rtype.isFlow():
+                if _CASE.match(name) or _COLD.search(name):
+                    continue  # a jump table entry, or unwind data (.eh_frame) of a .cold part
+                return None  # e.g. a function pointer: a real function
+            caller = self.functions.getFunctionContaining(ref.getFromAddress())
+            if caller is None:
+                if _CASE.match(name) or _COLD.search(name):
+                    continue  # unwind tables (.eh_frame_hdr) point at .cold parts too
+                return None
+            parents.add(caller.getEntryPoint().getOffset())
+        parents.discard(function.getEntryPoint().getOffset())
+        if len(parents) != 1:
+            return None
+        return self.functions.getFunctionAt(function.getEntryPoint().getNewAddress(parents.pop()))
 
     def function_id(self, function):
         function = _resolve(function)
+        if not function.isExternal() and self.is_stub(function):
+            target = self.stub_target(function)
+            if target is not None:
+                function = target
         key = function.getEntryPoint().getOffset() if not function.isExternal() else "ext:" + function.getName(True)
         if key in self.ids:
             return self.ids[key]
@@ -167,9 +236,16 @@ class Exporter(object):
         entry = {"id": bid, "address": bid, "size": int(code_block.getNumAddresses())}
         instructions, calls = [], []
         last = None
+        tail = None
         for instruction in self.listing.getInstructions(code_block, True):
             instructions.append(str(instruction))
             last = instruction
+            if _is_tail_jump(instruction):
+                for target in instruction.getFlows():
+                    callee = self.functions.getFunctionAt(target)
+                    if callee is not None and target.getOffset() not in starts:
+                        tail = self.function_id(callee)
+                continue
             if instruction.getFlowType().isCall():
                 for target in instruction.getFlows():
                     callee = self.functions.getFunctionAt(target)
@@ -187,6 +263,8 @@ class Exporter(object):
         entry["instructions"] = instructions
         if calls:
             entry["calls"] = calls
+        if tail:
+            entry["tail_call"] = tail
         flow = last.getFlowType() if last is not None else None
         if flow is not None and flow.isJump() and flow.isComputed():
             entry["indirect"] = True
@@ -198,6 +276,9 @@ class Exporter(object):
             ref = destinations.next()
             ftype = ref.getFlowType()
             if ftype.isCall():
+                # A jump into a piece exported with this function (Ghidra typed it a call)
+                if _is_tail_jump(last) and ref.getDestinationAddress().getOffset() in starts:
+                    targets.append((ref.getDestinationAddress(), RefType.UNCONDITIONAL_JUMP))
                 continue
             targets.append((ref.getDestinationAddress(), ftype))
         conditional = flow is not None and flow.isConditional()
@@ -225,6 +306,8 @@ class Exporter(object):
     def function(self, function):
         fid = self.function_id(function)
         body = function.getBody()
+        for part in self.parts.get(function.getEntryPoint().getOffset(), []):
+            body = body.union(part.getBody())
         code_blocks = []
         iterator = self.model.getCodeBlocksContaining(body, self.monitor)
         while iterator.hasNext():
@@ -250,14 +333,27 @@ class Exporter(object):
         return out
 
     def export(self, selected=None):
-        chosen = []
+        candidates = []
         for function in self.functions.getFunctions(True):
-            if function.isThunk() or function.isExternal():
+            if function.isThunk() or function.isExternal() or self.is_stub(function):
                 continue
-            if selected and function.getName() not in selected and _hex(function.getEntryPoint()) not in selected:
-                continue
-            chosen.append(function)
-        recover_switches(self.program, chosen, self.monitor)
+            candidates.append(function)
+        recover_switches(self.program, candidates, self.monitor)
+
+        # Pieces go with the function they were split from (followed to the top)
+        roots = []
+        for function in candidates:
+            top, seen = function, 0
+            while seen < 8:
+                parent = self.parent_of(top)
+                if parent is None or parent.isThunk() or self.is_stub(parent):
+                    break
+                top, seen = parent, seen + 1
+            if top == function:
+                roots.append(function)
+            else:
+                self.parts.setdefault(top.getEntryPoint().getOffset(), []).append(function)
+        chosen = [f for f in roots if not selected or f.getName() in selected or _hex(f.getEntryPoint()) in selected]
         exported = [self.function(f) for f in chosen]
         exported_ids = {f["id"] for f in exported}
         called = set()

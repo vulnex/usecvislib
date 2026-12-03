@@ -548,7 +548,7 @@ The import route accepts exports up to **20 MB** (`MAX_IMPORT_FILE_SIZE`, an env
 
 ### Ghidra
 
-`scripts/ghidra/ExportControlFlow.py` is a Ghidra script (Jython or PyGhidra, Python 2 / 3 compatible) that writes the config as JSON. Tested with Ghidra 11.4.
+`scripts/ghidra/ExportControlFlow.py` is a Ghidra script (Jython or PyGhidra, Python 2 / 3 compatible) that writes the config as JSON. Tested with Ghidra 11.4.2 under Jython and PyGhidra (identical output), on Mach-O (arm64, x86_64) and gcc ELF (x86_64) binaries.
 
 Headless:
 
@@ -561,7 +561,7 @@ The first argument is the output file; any further arguments are the functions t
 
 In the Ghidra UI: add `scripts/ghidra` to the Script Manager's script directories and run **ExportControlFlow.py** (category USecVisLib). It asks for the output file, then whether to export only the current function.
 
-Mapping: blocks are Ghidra's `BasicBlockModel` blocks; a conditional branch's target is the `true` edge and its fall-through the `false` edge; jump-table destinations are `switch` edges labelled from Ghidra's `caseD_<n>` / default labels; a jump into another function is a tail call; a computed jump marks the block indirect; calls name the callee, thunks resolved to the function they forward to; external functions keep their library. Thunks and external functions are not exported as functions with blocks. Function ids are the Ghidra names (`name@0x<addr>` when two functions share a name).
+Mapping: blocks are Ghidra's `BasicBlockModel` blocks; a conditional branch's target is the `true` edge and its fall-through the `false` edge; jump-table destinations are `switch` edges labelled from Ghidra's `caseD_<n>` / default labels; a jump into another function is a tail call; a computed jump marks the block indirect; calls name the callee, thunks resolved to the function they forward to; external functions keep their library. Thunks, external functions and PLT / import stubs are not exported as functions with blocks (calls through a stub name the import). Pieces Ghidra splits off a function (gcc's `.cold` parts, an epilogue or a switch case made a function of its own: never called, only jumped to from one function, with a name Ghidra made up or ending in `.cold`) are exported as blocks of that function, and a jump Ghidra turned into a call (a jump into another function) is a `tail_call`. Function ids are the Ghidra names (`name@0x<addr>` when two functions share a name).
 
 **Switch tables need Ghidra's native decompiler.** A computed jump that Ghidra's analysis left without destinations is recovered through the decompiler's jump tables, as Ghidra's own switch analysis does. A Ghidra build without the native `decompile` binary (some packaged builds) cannot do this: the script says so and those jumps stay indirect, with no switch edges.
 
@@ -687,7 +687,7 @@ The export has no block lists: include `afbj @@F; pdfj @@F` (or radare2 `agfj @@
 
 ### A switch shows as an indirect jump (Ghidra)
 
-Your Ghidra build has no native decompiler, which the script needs to recover jump tables. Use a Ghidra build with it, or radare2 / rizin, which export switch tables directly.
+Your Ghidra build has no native decompiler, which the script needs to recover jump tables (the Homebrew cask on Apple silicon, for one, lacks `os/mac_arm_64/decompile`). Use the official release, which has it, for example in a Linux container (see `scripts/ghidra/README.md`), or radare2 / rizin, which export switch tables directly.
 
 ### The import route answers 413 / the drawing route refuses the config
 

@@ -27,8 +27,12 @@ tests use to check that fortified calls are not reported as sinks. radare2
 writes switch tables as `switchop` / `defval` in `agfj` and as `switch_op` /
 `def_val` in `afbj`; rizin names `main` `entry0`.
 
-`demo_ghidra.json` is the output of `scripts/ghidra/ExportControlFlow.py`
-(Ghidra 11.4.2, headless) on the same `demo` binary:
+`demo_ghidra.json` and `switch_elf_ghidra.json` are outputs of
+`scripts/ghidra/ExportControlFlow.py` (Ghidra 11.4.2, headless, in a Linux
+x86_64 container with the official release, which has the native decompiler):
+`demo_ghidra.json` on the same arm64 `demo` binary, `switch_elf_ghidra.json`
+on `switch.c` built by gcc 15.2 (`gcc -O2 -o switch switch.c`, Ubuntu). The
+`cfg` name and binary were set to the program name.
 
     analyzeHeadless /tmp/proj demo -import demo -deleteProject \
         -scriptPath scripts/ghidra -postScript ExportControlFlow.py demo_ghidra.json
