@@ -54,8 +54,8 @@ AT, TM, BV, AG = "01 Attack Trees", "02 Threat Modeling", "03 Binary Visualizati
 CD, CL, MM, PG = "05 Custom Diagrams", "06 Cloud Diagrams", "07 Mermaid", "08 Privilege Gradient"
 CO, DG, KC, TL = "09 Component Diagram", "10 Dependency Graph", "11 Kill Chain", "12 Incident Timeline"
 VT, MA, SH = "13 Vulnerability Tree", "14 MAESTRO", "15 Shine Pack"
-DR, TR, MX = "16 Drift", "17 Trend Chart", "18 Matrix"
-CATEGORIES = (AT, TM, BV, AG, CD, CL, MM, PG, CO, DG, KC, TL, VT, MA, SH, DR, TR, MX)
+DR, TR, MX, CF = "16 Drift", "17 Trend Chart", "18 Matrix", "19 Control Flow"
+CATEGORIES = (AT, TM, BV, AG, CD, CL, MM, PG, CO, DG, KC, TL, VT, MA, SH, DR, TR, MX, CF)
 STYLES_DIR = "_styles (all presets)"
 
 # category, CLI mode, template glob, SVG engine?, views (-v), style module, style template
@@ -89,7 +89,9 @@ BINVIS_INPUTS = {
 DRIFT = [
     ("attack-graph", 3, "drift/attack_graph_week1.tml", "drift/attack_graph_week2.tml", ("--group-by", "zone")),
     ("privilege-gradient", 6, "drift/privilege_gradient_q1.tml", "drift/privilege_gradient_q2.tml", ()),
+    ("control-flow", 14, "control-flow/auth_check_v1.toml", "control-flow/auth_check_v2.toml", ()),
 ]
+CONTROL_FLOW_VIEWS = ("function", "callgraph")
 SHINE = [
     ("attack-trees", 0, "attack-trees/ransomware_attack.tml"),
     ("attack-graphs", 3, "attack-graphs/corporate_network.tml"),
@@ -188,6 +190,29 @@ def build_jobs(out: Path) -> list[tuple]:
         for f in ("png", "svg"):
             jobs.append(
                 cli(out / MX / STYLES_DIR / style, TEMPLATES / "matrices/hardening_scorecard.toml", 13, f, "-s", style)
+            )
+
+    # Control flow (mode 14): both views on both engines, plus the paths to dangerous calls
+    for tpl in templates("control-flow/*"):
+        d = out / CF / template_dir(tpl)
+        for view in CONTROL_FLOW_VIEWS:
+            jobs += [cli(d / f"{view}__graphviz", tpl, 14, f, "-v", view) for f in GV_FORMATS]
+            engine = ("--render-engine", "svg")
+            jobs += [cli(d / f"{view}__svg-engine", tpl, 14, f, "-v", view, *engine) for f in SVG_ENGINE_FORMATS]
+        jobs.append(cli(d / "function-sinks__svg-engine", tpl, 14, "svg", "--focus", "sinks", "--render-engine", "svg"))
+    for style in presets("controlflow"):
+        engine = ("--render-engine", "svg") if style.startswith("sv_") else ()
+        for f in ("png", "svg") if engine else ("png",):
+            jobs.append(
+                cli(
+                    out / CF / STYLES_DIR / style,
+                    TEMPLATES / "control-flow/parse_packet_overflow.toml",
+                    14,
+                    f,
+                    "-s",
+                    style,
+                    *engine,
+                )
             )
 
     # MAESTRO: layered (Graphviz), graph (Graphviz + SVG engine), heatmap (Matplotlib)
