@@ -31,6 +31,7 @@ from typing import Any
 
 from ... import utils
 from ...controlflow import CONDITIONAL, normalize_api_name
+from ...grouping import SUMMARY_PREFIX
 from .. import metrics, themes
 from ..scene import Scene, SceneEdge, SceneGroup, SceneNode, TextRow
 from .graph import render_graph_svg
@@ -255,9 +256,51 @@ def _callgraph_scene(viz, theme: dict[str, Any]) -> Scene:
 
     scene = Scene(module=MODULE_SLUG, meta={"name": f"{viz._title()} · call graph"})
     members: dict[str, list[str]] = {}
-    shown = viz.shown_functions()
+    layout = viz.callgraph_layout()
+    shown = layout["shown"]
+    for group in layout["collapsed"]:
+        info = layout["groups"][group]
+        funcs = [viz.functions[m] for m in info.members]
+        externals = all(f.external for f in funcs)
+        ids = set(info.members)
+        fill, border = (
+            (cf["external_fill"], cf["block_border"]) if externals else (cf["function_fill"], cf["block_border"])
+        )
+        data = {"node-id": utils.sanitize_node_id(f"{SUMMARY_PREFIX}{group}"), "label": group, "kind": "group"}
+        if ids & sink_callers or any(normalize_api_name(f.id)[0].lower() in sink_apis for f in funcs):
+            fill, border = cf["sink_fill"], cf["sink_border"]
+            data["calls-sink"] = "true"
+        elif ids & source_callers or any(normalize_api_name(f.id)[0].lower() in source_apis for f in funcs):
+            fill, border = cf["source_fill"], cf["source_border"]
+            data["calls-source"] = "true"
+        noun = "import" if externals else "function"
+        rows = [
+            TextRow(group, size, bold=True),
+            TextRow(
+                f"{len(funcs)} {noun}{'' if len(funcs) == 1 else 's'} · collapsed",
+                size * float(cf["note_scale"]),
+                color=cf["note_color"],
+            ),
+        ]
+        data.update({"group": group, "members": str(len(funcs))})
+        text_w, text_h = metrics.measure_rows(rows, font["family"])
+        scene.nodes.append(
+            SceneNode(
+                id=data["node-id"],
+                label=group,
+                rows=rows,
+                width=max(float(cf["min_width"]), text_w + 2 * pad_x),
+                height=text_h + 2 * pad_y,
+                shape="card",
+                fill=fill,
+                border=border,
+                text_color=cf["block_text"],
+                diff=viz.group_change(info),
+                data=data,
+            )
+        )
     for func in viz.functions.values():
-        if func.id not in shown:
+        if func.id not in shown or func.id in layout["owner"]:
             continue
         nid = utils.sanitize_node_id(func.id)
         data = {
@@ -323,18 +366,15 @@ def _callgraph_scene(viz, theme: dict[str, Any]) -> Scene:
     for group, ids in members.items():
         scene.groups.append(SceneGroup(id=utils.sanitize_node_id(f"group_{group}"), label=group, members=ids))
 
-    graph = viz.call_graph()
-    for caller, callee, attrs in graph.edges(data=True):
-        if caller not in shown or callee not in shown:
-            continue
+    for (src, dst), attrs in layout["edges"].items():
         scene.edges.append(
             SceneEdge(
-                src=utils.sanitize_node_id(caller),
-                dst=utils.sanitize_node_id(callee),
+                src=utils.sanitize_node_id(src),
+                dst=utils.sanitize_node_id(dst),
                 kind="cf-call",
                 color=cf["edge_call"],
                 label=f"x{attrs['count']}" if attrs["count"] > 1 else None,
-                diff=viz.edge_change((caller, callee, "call")),
+                diff=viz.calls_change(attrs["calls"]),
                 data={"type": "call", "count": str(attrs["count"])},
             )
         )

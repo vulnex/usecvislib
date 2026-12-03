@@ -29,7 +29,7 @@
   },
   "recursive": []
  },
- "catalog_version": "2026.12",
+ "catalog_version": "2026.12.1",
  "entry": "parse_packet",
  "exposure": {
   "reach_both": [

@@ -415,9 +415,9 @@ def main():
         path = args[0]
     else:
         path = askFile("Control flow JSON", "Save").getAbsolutePath()  # noqa: F821
-        here = currentFunction  # noqa: F821
-        if here is None:
-            here = getFunctionContaining(currentAddress)  # noqa: F821
+        # The function at the cursor (GhidraScript has currentAddress, not a current function)
+        address = currentAddress  # noqa: F821
+        here = getFunctionContaining(address) if address is not None else None  # noqa: F821
         if here is not None and askYesNo("Control flow", "Export only %s?" % here.getName()):  # noqa: F821
             selected = [here.getName()]
     config = Exporter(currentProgram, monitor).export(selected)  # noqa: F821

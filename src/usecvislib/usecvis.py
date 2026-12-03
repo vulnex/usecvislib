@@ -91,9 +91,9 @@ def Usage() -> None:
     print("                          Privilege gradients (mode 6): group components within their zone")
     print("                          by a component field (e.g. role); group ids are <zone>/<value>")
     print("                          Control flow (mode 14, -v callgraph): library, section or prefix")
-    print("  --collapse <which>      Modes 3 and 6: draw groups as one summary node:")
+    print("  --collapse <which>      Modes 3, 6 and 14 (call graph): draw groups as one summary node:")
     print("                          none, all, auto (largest first until --max-nodes), or group ids a,b")
-    print("  --max-nodes <n>         Modes 3 and 6: node target for --collapse auto (default 300)")
+    print("  --max-nodes <n>         Modes 3, 6 and 14: node target for --collapse auto (default 300)")
     print("  --keep inversions       Mode 6: components taking part in an inversion stay drawn")
     print("                          next to their collapsed group's card")
     print("  --keep-ids <a,b>        Mode 6: these components stay drawn the same way")
@@ -115,7 +115,8 @@ def Usage() -> None:
     print("  --import <tool>         radare2 or rizin: turn the tool's JSON export (-i) into a control")
     print("                          flow config (-o; .toml by default, or --convert json / yaml).")
     print("                          Export with: r2 -q -c 'aaa; aflj; afbj @@F; pdfj @@F' <binary>")
-    print("                          --function a,b keeps those functions' blocks only")
+    print("                          --function a,b keeps those functions' blocks only;")
+    print("                          --keep-runtime keeps the C runtime's start-up code (_init, _start, ...)")
     print("")
     print("Examples:")
     print("  usecvis -i attack.toml -o output -m 0")
@@ -318,6 +319,7 @@ class _Options:
     diff_colors: Optional[str] = None  # Drift: added=#..,removed=#..,modified=#..
     convert_format: str = ""  # Format to convert to: toml, json, yaml, mermaid
     import_tool: str = ""  # --import: radare2 / rizin JSON export to a control flow config
+    keep_runtime: bool = False  # --import: keep the C runtime's start-up functions
     function: Optional[str] = None  # Mode 14: the function to draw (default: the config's entry)
     code: str = "auto"  # Mode 14: instruction detail: auto, full, short, none
     focus: str = "all"  # Mode 14: all, sinks, or a block id / address
@@ -346,6 +348,7 @@ def _parse_options(argv: list[str]) -> Optional[_Options]:
                 "critical",
                 "convert=",
                 "import=",
+                "keep-runtime",
                 "theme=",
                 "direction=",
                 "shine",
@@ -449,6 +452,8 @@ def _parse_options(argv: list[str]) -> Optional[_Options]:
             o.convert_format = arg.lower()
         elif opt == "--import":
             o.import_tool = arg.lower()
+        elif opt == "--keep-runtime":
+            o.keep_runtime = True
         elif opt == "--function":
             o.function = arg
         elif opt == "--code":
@@ -555,7 +560,7 @@ def _import(o: _Options) -> int:
     try:
         with open(o.inputfile, encoding="utf-8") as f:
             only = o.function.split(",") if o.function else None
-            config = import_exports(f.read(), only=only)
+            config = import_exports(f.read(), only=only, runtime=o.keep_runtime)
         with open(output_path, "w", encoding="utf-8") as f:
             f.write(serialize_content(config, out_format))
     except (OSError, ValueError) as e:
@@ -1119,6 +1124,8 @@ def _control_flow(o: _Options) -> None:
         radius=o.radius,
         group_by=group_by,
         render_engine=o.render_engine,
+        collapse=o.collapse if view == "callgraph" else None,
+        **({"max_nodes": o.max_nodes} if o.max_nodes is not None else {}),
     )
     cf.BuildControlFlowGraph()
     print(f"Control flow graph generated: {o.outputfile}.{o.format}")

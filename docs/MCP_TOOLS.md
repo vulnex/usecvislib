@@ -811,7 +811,9 @@ Generate a control flow graph.
 | `code` | str | `"auto"` | Instruction lines per block: `auto` (by block count), `full`, `short` (first and last), `none` |
 | `focus` | str | `"all"` | Function view: `all`, `sinks` (the blocks on paths from the entry to dangerous calls), or a block id / address |
 | `radius` | int | `2` | Blocks drawn around a focus block (0 to 20) |
-| `group_by` | str | `""` | Call graph: cluster functions (e.g. `library`) |
+| `group_by` | str | `""` | Call graph: cluster functions (`library`, `section`, `prefix`; default: imports by library) |
+| `collapse` | str, list or bool | `null` | Call graph: groups as one summary card: `none`, `all`, `auto`, or group names |
+| `max_nodes` | int or null | `null` | Call graph: card target for `collapse="auto"` (default 300) |
 | `render_engine` | str | `"graphviz"` | `graphviz` or `svg` |
 | `details` | str | `"full"` | `format="html"` only: `full` or `minimal` (no instructions, for sharing) |
 
@@ -858,6 +860,7 @@ Turn radare2 / rizin JSON output into a control flow config. The export is parse
 | `export` | str | *(required)* | The tool's JSON output as text (one or more JSON documents); up to 4x the config size limit |
 | `tool` | str | `"radare2"` | `radare2` or `rizin` |
 | `functions` | list[str] or null | `null` | Keep only these functions' blocks (id, name or address); their callees stay external |
+| `runtime` | bool | `false` | Keep the C runtime's start-up code (`_init`, `_start`, ...) and PLT stubs, left out by default |
 
 **Response:** `{"config", "entry", "functions", "external"}`.
 

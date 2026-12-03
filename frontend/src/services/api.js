@@ -755,7 +755,7 @@ function _postConfig(path, content, configFormat, params = {}, responseType) {
 
 /**
  * Draw a control flow graph from text content
- * @param {object} params - format, style, render_engine, view, function, code, group_by, focus, radius
+ * @param {object} params - format, style, render_engine, view, function, code, group_by, collapse, max_nodes, focus, radius
  * @returns {Promise<Blob>}
  */
 export async function visualizeControlFlowFromContent(content, configFormat = 'toml', params = {}) {

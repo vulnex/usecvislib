@@ -300,7 +300,12 @@ The title says what is drawn (`135 of 780 blocks (paths to the sink calls)`), an
 | `section` | Every function by its `section` |
 | `prefix` | Every function by the name prefix up to the first `_` or `::` |
 
-Grouping draws clusters; there is no collapse for control flow graphs (`collapse`, `max_nodes` and `keep` are attack-graph and privilege-gradient options).
+A group can be **collapsed** into one summary card (`collapse` / `--collapse`): `none` (default), `all`, `auto` (the largest groups first until at most `max_nodes` cards are drawn, default 300), or group names (`libc.so.6`, comma-separated). Calls into a collapsed group merge into one edge per caller (`x2` for two calls); the card says how many functions or imports it holds, turns red (or blue) when a member is a sink (or an input), and its details in the interactive page list the members. With a drift, the card shows the members' change when they agree. In the web UI: **Groups: Collapsed** in the call graph options.
+
+```bash
+usecvis -m 14 -i service.toml -o calls -v callgraph --collapse all
+usecvis -m 14 -i big.toml -o calls -v callgraph --group-by section --collapse auto --max-nodes 80
+```
 
 ---
 
@@ -344,6 +349,7 @@ A **sink** is a call to a dangerous API (memory copy, unbounded string handling,
 | `dynamic_loading` | Dynamic loading | sink | T1129 | LoadLibrary, LoadLibraryEx, LdrLoadDll, GetProcAddress, dlopen, dlsym |
 | `weak_crypto` | Weak cryptography | sink | CWE-327 | MD4, MD5, MD5_Init, MD5_Update, MD5_Final, DES_set_key, DES_ecb_encrypt, DES_cbc_encrypt, RC4, RC4_set_key |
 | `input` | Input | source | | recv, recvfrom, recvmsg, read, pread, fread, fgets, getline, getdelim, getenv, scanf, fscanf, sscanf, ReadFile, ReadFileEx, InternetReadFile, WSARecv, WSARecvFrom, GetCommandLine, GetEnvironmentVariable, RegQueryValueEx |
+| `entry_points` | Program arguments | source | | the entry block of `main`, `wmain`, `_tmain`, `WinMain`, `wWinMain`, `_tWinMain` (reported as `argv`: the program's arguments arrive there; `[analysis] ignore = ["argv"]` leaves it out) |
 
 A match means the block calls the API, nothing more: it is not proof of a bug.
 
@@ -584,6 +590,8 @@ cfg = ControlFlowGraph(
     focus="sinks",              # all, sinks, or a block id / address
     radius=2,                   # with focus=<block>
     group_by=None,              # callgraph: library, section, prefix
+    collapse=None,              # callgraph: none, all, auto, or group names
+    max_nodes=300,              # callgraph: target for collapse="auto"
     render_engine="graphviz",   # or "svg"
 )
 cfg.build()                     # or cfg.BuildControlFlowGraph()

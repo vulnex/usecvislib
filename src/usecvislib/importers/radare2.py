@@ -108,6 +108,19 @@ def _switch(block: dict[str, Any]) -> Optional[dict[str, Any]]:
     return switch if isinstance(switch, dict) else None
 
 
+def _is_runtime(fn: dict[str, Any], has_main: bool) -> bool:
+    """C runtime start-up code, or a PLT stub radare2 made a function of (``fcn.<addr>``)."""
+    name = fn["name"]
+    if name in RUNTIME_FUNCTIONS or name.startswith(("entry.init", "entry.fini")):
+        return True  # entry.init0 / entry.fini0: frame_dummy and __do_global_dtors_aux
+    if name == "entry0" and has_main:
+        return True  # _start on ELF (with no main, entry0 is rizin's name for a Mach-O main)
+    blocks = fn["blocks"]
+    if len(blocks) == 1 and blocks[0].get("indirect") and len(blocks[0]["instructions"]) <= 3:
+        return any("reloc." in line for line in blocks[0]["instructions"])  # jmp [reloc.<import>]
+    return False
+
+
 def _function(raw: dict[str, Any], known: dict[int, str]) -> dict[str, Any]:
     name = str(raw.get("name") or _hex(_addr(raw)))
     blocks_raw = [b for b in raw.get("blocks", []) or [] if isinstance(b, dict) and isinstance(_addr(b), int)]
@@ -320,7 +333,9 @@ def from_radare2(
         only: Keep the blocks of these functions only (id, display name or
             address); the functions they call stay as external nodes.
         runtime: Keep the C runtime's start-up code (``_init``, ``_start``,
-            ``register_tm_clones``, ...; ``RUNTIME_FUNCTIONS``), left out by
+            ``register_tm_clones``, ...; ``RUNTIME_FUNCTIONS``, radare2's
+            ``entry.init0`` / ``entry.fini0``, ``entry0`` when there is a
+            ``main``) and PLT stubs (``jmp [reloc.<import>]``), left out by
             default. A function named in ``only`` is always kept.
 
     Raises:
@@ -343,10 +358,11 @@ def from_radare2(
     exported = [_function(raw, known) for raw in raws]
     wanted_names = {w.strip() for w in only or []}
     if not runtime:
+        has_main = any(fn["id"] in ("main", "sym.main", "sym._main") for fn in exported)
         exported = [
             fn
             for fn in exported
-            if fn["name"] not in RUNTIME_FUNCTIONS or wanted_names & {fn["id"], fn["name"], fn["address"]}
+            if not _is_runtime(fn, has_main) or wanted_names & {fn["id"], fn["name"], fn["address"]}
         ]
     if only:
         wanted = {w.strip() for w in only if w.strip()}

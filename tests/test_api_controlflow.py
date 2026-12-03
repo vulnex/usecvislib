@@ -175,6 +175,17 @@ class TestDrift:
         assert client.post("/diff/render", files=_drift_files(), params=params).status_code == 422
 
 
+class TestCollapse:
+    def test_visualize_and_interactive(self):
+        q = "view=callgraph&collapse=all&render_engine=svg"
+        r = client.post(f"/visualize/control-flow?format=svg&{q}", files=[_upload(SERVICE)])
+        assert r.status_code == 200 and b"8 imports" in r.content
+        r = client.post(f"/interactive/control-flow?{q}", files=[_upload(SERVICE)])
+        assert r.status_code == 200 and "__group_libc_so_6" in r.json()["model"]["nodes"]
+        r = client.post("/visualize/control-flow?view=callgraph&max_nodes=0", files=[_upload(SERVICE)])
+        assert r.status_code == 422
+
+
 class TestImport:
     def test_rizin_export_to_toml_then_analyze(self):
         export = FIXTURES / "demo_rz_export.json"
@@ -201,6 +212,13 @@ class TestImport:
         assert "main" not in {f["id"] for f in config["functions"]}
         r = client.post("/control-flow/import?functions=nope", files=[_upload(export)])
         assert r.status_code == 400 and "no exported function" in r.json()["detail"]
+
+    def test_runtime_option(self):
+        export = FIXTURES / "demo_elf_r2_export.json"
+        r = client.post("/control-flow/import", files=[_upload(export)])
+        assert r.status_code == 200 and r.json()["functions"] == 2
+        r = client.post("/control-flow/import?runtime=true", files=[_upload(export)])
+        assert r.status_code == 200 and r.json()["functions"] == 10
 
     def test_bad_exports_are_400(self):
         r = client.post("/control-flow/import?tool=rizin", files=[_upload(FIXTURES / "switch_rz_agf.json")])

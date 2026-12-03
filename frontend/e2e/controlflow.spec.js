@@ -82,6 +82,15 @@ test('control flow: function picker, code and view reach the interactive call', 
     group_by: 'library'
   })
   expect(last(calls, '/interactive/control-flow').query.function).toBeUndefined()
+  expect(last(calls, '/interactive/control-flow').query.collapse).toBeUndefined()
+
+  // Groups collapsed into one card each
+  await page.locator('#cf-collapse').selectOption('all')
+  await page.getByRole('button', { name: 'Generate Visualization' }).click()
+  await expect.poll(() => last(calls, '/interactive/control-flow').query).toMatchObject({
+    view: 'callgraph',
+    collapse: 'all'
+  })
 })
 
 test('control flow: statistics and a path search', async ({ page }) => {

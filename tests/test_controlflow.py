@@ -28,6 +28,7 @@ from usecvislib.mermaid import detect_visualization_type
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATES = sorted((ROOT / "templates" / "control-flow").glob("*.toml"))
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "controlflow"
+needs_dot = pytest.mark.skipif(shutil.which("dot") is None, reason="graphviz 'dot' not installed")
 requires_dot = pytest.mark.skipif(shutil.which("dot") is None, reason="Graphviz 'dot' binary required")
 
 
@@ -260,6 +261,20 @@ class TestCatalog:
             assert all(c.startswith("CWE-") for c in cat["cwe"]), cid
             assert all(a.startswith("T") for a in cat["attack"]), cid
 
+    def test_entry_function_arguments_are_a_source(self, tmp_path):
+        def cfg(name, analysis=None):
+            data = {"cfg": {"name": "a"}, "functions": [{"id": name, "blocks": [{"id": "b0"}, {"id": "b1"}]}]}
+            data["functions"][0]["edges"] = [{"from": "b0", "to": "b1", "type": "fall"}]
+            if analysis:
+                data["analysis"] = analysis
+            return _cfg(tmp_path, data).api_calls()["sources"]
+
+        hit = cfg("sym._main")[0]
+        assert (hit["api"], hit["block"], hit["category"]) == ("argv", "b0", "entry_points")
+        assert [h["api"] for h in cfg("wWinMain")] == ["argv"]
+        assert cfg("worker") == []
+        assert cfg("main", {"ignore": ["argv"]}) == []
+
     def test_matching(self, tmp_path):
         viz = _cfg(
             tmp_path,
@@ -485,7 +500,7 @@ class TestRadare2:
         viz = _cfg(tmp_path, config)
         assert viz.validate() == []
         found = viz.api_calls()
-        assert [h["api"] for h in found["sources"]] == ["recv"]
+        assert [h["api"] for h in found["sources"]] == ["recv", "argv"]  # recv in _handle, then main's arguments
         assert [h["api"] for h in found["fortified"]] == ["memcpy"] and found["sinks"] == []
         assert viz.analyze_function("sym._handle")["loops"]  # the summing loop
         main_calls = [c for b in viz.functions["main"].blocks.values() for c in b.calls]
@@ -536,7 +551,9 @@ class TestRadare2:
         viz = _cfg(tmp_path, config, format="svg", render_engine="svg")
         assert viz.validate() == []
         found = viz.api_calls()
-        assert [h["api"] for h in found["sources"]] == ["recv"] and [h["api"] for h in found["fortified"]] == ["memcpy"]
+        assert [h["api"] for h in found["sources"]] == (["argv", "recv"] if tool == "r2" else ["recv"]) and [
+            h["api"] for h in found["fortified"]
+        ] == ["memcpy"]
         viz.build()
         assert (tmp_path / "out.svg").exists()
 
@@ -620,9 +637,30 @@ class TestRadare2:
 
         raw = [fn("sym._init", 0x1000), fn("entry0", 0x1010), fn("sym.frame_dummy", 0x1020), fn("main", 0x1030)]
         ids = [f["id"] for f in from_radare2(raw)["functions"]]
-        assert ids == ["entry0", "main"]  # entry0 stays: rizin's name for a Mach-O main
+        assert ids == ["main"]  # with a main, entry0 is _start
+        ids = [f["id"] for f in from_radare2(raw[:3])["functions"]]
+        assert ids == ["entry0"]  # without one, entry0 is rizin's name for a Mach-O main
         assert len(from_radare2(raw, runtime=True)["functions"]) == 4
         assert [f["id"] for f in from_radare2(raw, only=["_init"])["functions"]] == ["sym._init"]
+
+    def test_elf_runtime_and_plt_stubs(self, tmp_path, capsys):
+        # radare2 5.9.6 on demo.c built by gcc (ELF x86_64): entry0 (_start), entry.init0 / entry.fini0,
+        # sym._init / _fini, (de)register_tm_clones and a .plt.got stub (fcn.00001060) are runtime
+        export = (FIXTURES / "demo_elf_r2_export.json").read_text()
+        config = import_exports(export)
+        assert [f["id"] for f in config["functions"] if not f.get("external")] == ["sym.handle", "main"]
+        assert _cfg(tmp_path, config).validate() == []
+        everything = import_exports(export, runtime=True)
+        assert len([f for f in everything["functions"] if not f.get("external")]) == 10
+        out = tmp_path / "rt.json"
+        assert usecvis.main(["-i", str(FIXTURES / "demo_elf_r2_export.json"), "-o", str(out), "--import", "r2"]) == 0
+        assert (
+            usecvis.main(
+                ["-i", str(FIXTURES / "demo_elf_r2_export.json"), "-o", str(out), "--import", "r2", "--keep-runtime"]
+            )
+            == 0
+        )
+        assert "10 with blocks" in capsys.readouterr().out.splitlines()[-2]
 
     def test_concatenated_documents_and_duplicates(self):
         handle = (FIXTURES / "demo_r2_handle.json").read_text()
@@ -669,6 +707,47 @@ def test_ghidra_gcc_switch_export(tmp_path):
 
 
 # --------------------------------------------------------------- SVG engine
+
+
+class TestCallGraphCollapse:
+    TEMPLATE = str(ROOT / "templates/control-flow/service_call_graph.toml")
+
+    def _layout(self, **options):
+        viz = ControlFlowGraph(self.TEMPLATE, "unused", view="callgraph", **options)
+        viz.load()
+        return viz.callgraph_layout()
+
+    def test_layout(self):
+        assert self._layout()["collapsed"] == []
+        layout = self._layout(collapse="all")
+        assert layout["collapsed"] == ["libc.so.6"] and len(layout["owner"]) == 8
+        # parse_json calls malloc and memcpy: one drawn edge to the group, two calls behind it
+        edge = layout["edges"][("parse_json", "__group_libc.so.6")]
+        assert edge["count"] == 2 and len(edge["calls"]) == 2
+        assert self._layout(collapse="libc.so.6")["collapsed"] == ["libc.so.6"]
+        assert self._layout(collapse="auto", max_nodes=100)["collapsed"] == []  # under the target
+        assert self._layout(collapse="auto", max_nodes=5)["collapsed"] == ["libc.so.6"]
+
+    @pytest.mark.parametrize("engine", ["svg", pytest.param("graphviz", marks=needs_dot)])
+    def test_both_engines(self, tmp_path, engine):
+        viz = ControlFlowGraph(
+            self.TEMPLATE, str(tmp_path / "o"), format="svg", view="callgraph", render_engine=engine, collapse="all"
+        )
+        viz.build()
+        svg = (tmp_path / "o.svg").read_text(encoding="utf-8")
+        assert "8 imports" in svg and "collapsed" in svg
+
+    def test_model_lists_members(self):
+        viz = ControlFlowGraph(
+            self.TEMPLATE, "unused", format="svg", view="callgraph", render_engine="svg", collapse="all"
+        )
+        viz.load()
+        node = viz.interactive_model()["nodes"]["__group_libc_so_6"]
+        assert node["kind"] == "group" and "memcpy" in node["lists"][0]["items"]
+
+    def test_bad_max_nodes(self):
+        with pytest.raises(ControlFlowError):
+            ControlFlowGraph(self.TEMPLATE, "unused", max_nodes=0)
 
 
 class TestSvgEngine:

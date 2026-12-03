@@ -1304,6 +1304,8 @@ usecvis -m 14 -i templates/control-flow/parse_packet_overflow.toml -o parse_pack
 | `--focus <what>` | `all` (default), `sinks`, a block id or address | Draw every block, the shortest path from the entry to each dangerous call, or the blocks around one block |
 | `--radius <n>` | integer, default 2 | With `--focus <block>`: edges kept around it |
 | `--group-by <field>` | `library`, `section`, `prefix` | Call graph: cluster the functions (default: imports by library) |
+| `--collapse <which>` | `none`, `all`, `auto`, group names `a,b` | Call graph: draw groups as one summary card (calls into it merged) |
+| `--max-nodes <n>` | integer, default 300 | Call graph: card target for `--collapse auto` |
 
 The command prints the statistics: functions and blocks, the drawn function's complexity, loops and unreachable blocks, up to 10 dangerous calls (sinks) with their CWE / ATT&CK ids, and the functions that reach both an input call and a sink. Paths are control-flow reachability, not data flow (not taint): a path says the code can get there, not that input does.
 
@@ -1332,6 +1334,10 @@ usecvis -i export.json -o binary_cfg --import radare2
 
 # Keep only some functions' blocks (id, name or address)
 usecvis -i export.json -o binary_cfg --import rizin --function main,sym._handle
+
+# The C runtime's start-up code (_init, _start, register_tm_clones, ...) and PLT stubs
+# are left out; keep them with --keep-runtime
+usecvis -i export.json -o binary_cfg --import radare2 --keep-runtime
 
 # Draw it
 usecvis -m 14 -i binary_cfg.toml -o main_cfg -f svg

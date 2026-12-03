@@ -84,7 +84,8 @@ import networkx as nx
 
 from . import utils
 from .base import VisualizationBase
-from .drift import DriftStylingMixin, ElementMark
+from .drift import DriftStylingMixin, ElementMark, GroupInfo
+from .grouping import DEFAULT_MAX_NODES, SUMMARY_PREFIX, collapse_requested, combined_status, groups_to_collapse
 
 try:  # Graphviz is optional at import time
     from graphviz import Digraph
@@ -288,6 +289,8 @@ class ControlFlowGraph(DriftStylingMixin, VisualizationBase):
         focus: str = "all",
         radius: int = DEFAULT_RADIUS,
         render_engine: str = "graphviz",
+        collapse: Any = None,
+        max_nodes: int = DEFAULT_MAX_NODES,
     ) -> None:
         super().__init__(
             inputfile,
@@ -307,6 +310,11 @@ class ControlFlowGraph(DriftStylingMixin, VisualizationBase):
         self.function = function
         self.code = code
         self.group_by = group_by
+        # Call graph: groups drawn as one summary node (none / all / auto / group names)
+        self.collapse = collapse
+        if not isinstance(max_nodes, int) or isinstance(max_nodes, bool) or max_nodes < 1:
+            raise ControlFlowError("max_nodes must be a positive integer")
+        self.max_nodes = max_nodes
         # Function view: "all" blocks, the blocks on the paths to the "sinks", or a block's neighbourhood
         self.focus = str(focus or "all")
         if not isinstance(radius, int) or isinstance(radius, bool) or radius < 0:
@@ -609,6 +617,19 @@ class ControlFlowGraph(DriftStylingMixin, VisualizationBase):
             "fortified": fortified,
         }
 
+    def _entry_points(self) -> Optional[dict[str, Any]]:
+        """The catalog's entry functions (their arguments are input), unless ``[analysis] ignore`` lists argv."""
+        if self._catalog is None:
+            self._catalog = load_catalog()
+        entry = self._catalog.get("entry_points")
+        if not isinstance(entry, dict):
+            return None
+        analysis = self.inputdata.get("analysis") if isinstance(self.inputdata.get("analysis"), dict) else {}
+        if entry.get("api", "argv").lower() in {a.lower() for a in _str_list(analysis.get("ignore"))}:
+            return None
+        names = {normalize_api_name(n)[0].lower() for n in entry.get("functions", [])}
+        return {**entry, "names": names}
+
     def _report_fortified(self) -> bool:
         analysis = self.inputdata.get("analysis") if isinstance(self.inputdata.get("analysis"), dict) else {}
         return bool(analysis.get("report_fortified", False))
@@ -617,7 +638,27 @@ class ControlFlowGraph(DriftStylingMixin, VisualizationBase):
         """Catalog matches in every block: ``{"sinks": [...], "sources": [...], "fortified": [...]}``."""
         found: dict[str, list[dict[str, Any]]] = {"sinks": [], "sources": [], "fortified": []}
         report_fortified = self._report_fortified()
+        entry_points = self._entry_points()
         for func in self.functions.values():
+            entry = func.blocks.get(func.entry) if entry_points and func.entry else None
+            if entry is not None and normalize_api_name(func.name or func.id)[0].lower() in entry_points["names"]:
+                # main / WinMain: the program's arguments arrive at the entry block
+                found["sources"].append(
+                    {
+                        "api": entry_points["api"],
+                        "called_as": func.name or func.id,
+                        "category": "entry_points",
+                        "label": entry_points["label"],
+                        "kind": "source",
+                        "cwe": list(entry_points.get("cwe", [])),
+                        "attack": list(entry_points.get("attack", [])),
+                        "fortified": False,
+                        "function": func.id,
+                        "block": entry.id,
+                        "gid": entry.gid,
+                        "address": entry.address,
+                    }
+                )
             for block in func.blocks.values():
                 for callee in block.calls:
                     hit = self.classify_api(callee)
@@ -1008,6 +1049,46 @@ class ControlFlowGraph(DriftStylingMixin, VisualizationBase):
                 near.update(graph.successors(fid))
         return near or set(self.functions)
 
+    def callgraph_layout(self) -> dict[str, Any]:
+        """What the call graph draws: functions, groups (``collapse`` folds a group into one summary
+        node), and calls merged per drawn pair.
+
+        Returns ``{"shown", "groups", "collapsed", "owner", "edges"}``: ``owner`` maps a folded
+        function to its summary node id (``__group_<group>``); ``edges`` maps (from, to) drawn ids
+        to ``{"count", "calls"}``, the calls being (caller, callee) pairs.
+        """
+        shown = self.shown_functions()
+        groups: dict[str, GroupInfo] = {}
+        for func in self.functions.values():
+            group = self._group_of(func) if func.id in shown else ""
+            if group:
+                groups.setdefault(group, GroupInfo(id=group, label=group)).members.append(func.id)
+        collapsed = (
+            groups_to_collapse(groups, {}, self.collapse, self.max_nodes, len(shown))
+            if collapse_requested(self.collapse)
+            else []
+        )
+        owner = {m: f"{SUMMARY_PREFIX}{g}" for g in collapsed for m in groups[g].members}
+        edges: dict[tuple[str, str], dict[str, Any]] = {}
+        for caller, callee, data in self.call_graph().edges(data=True):
+            if caller not in shown or callee not in shown:
+                continue
+            src, dst = owner.get(caller, caller), owner.get(callee, callee)
+            if src == dst and src.startswith(SUMMARY_PREFIX):
+                continue  # a call inside a collapsed group
+            entry = edges.setdefault((src, dst), {"count": 0, "calls": []})
+            entry["count"] += data["count"]
+            entry["calls"].append((caller, callee))
+        return {"shown": shown, "groups": groups, "collapsed": collapsed, "owner": owner, "edges": edges}
+
+    def group_change(self, group: GroupInfo) -> Optional[str]:
+        """Drift status of a collapsed group: its members', when they agree."""
+        return combined_status([self.node_change(m) for m in group.members])
+
+    def calls_change(self, calls: list[tuple[str, str]]) -> Optional[str]:
+        """Drift status of calls merged into one drawn edge."""
+        return combined_status([self.edge_change((a, b, "call")) for a, b in calls])
+
     def node_change(self, node_id: str) -> Optional[str]:
         """Drift status of a block (global id) or a function: added, removed, modified, unchanged."""
         if self.diff_marks is None:
@@ -1133,6 +1214,8 @@ class ControlFlowGraph(DriftStylingMixin, VisualizationBase):
                 attrs["label"] = "T" if edge.type == "true" else "F"
             elif (edge.type == "switch" and edge.label) or edge.label:
                 attrs["label"] = edge.label
+            if edge.source == edge.target and attrs.get("label"):
+                attrs["label"] = f"  {attrs['label']}"  # clear of the loop Graphviz draws beside the block
             if edge.type == "exception":
                 attrs["style"] = "dotted"
             if (edge.source, edge.target) in back:
@@ -1205,13 +1288,13 @@ class ControlFlowGraph(DriftStylingMixin, VisualizationBase):
         source_apis = {normalize_api_name(h["called_as"])[0].lower() for h in found["sources"]}
         sink_callers = {h["function"] for h in found["sinks"]}
         source_callers = {h["function"] for h in found["sources"]}
-        graph = self.call_graph()
 
         self.dot = Digraph(name=self._title(), format=self.format)
         self.dot.attr(**utils.stringify_dict(style["graph"]))
         self.dot.attr(rankdir="LR", label=f"{self._title()}\ncall graph", labelloc="t")
 
-        shown = self.shown_functions()
+        layout = self.callgraph_layout()
+        shown, collapsed = layout["shown"], set(layout["collapsed"])
         groups: dict[str, list[Function]] = {}
         for func in self.functions.values():
             if func.id in shown:
@@ -1251,10 +1334,31 @@ class ControlFlowGraph(DriftStylingMixin, VisualizationBase):
             label = self._style_diff_node(attrs, label, self._node_mark(func.id))
             target.node(utils.sanitize_node_id(func.id), label=label, **utils.stringify_dict(attrs))
 
+        def add_summary(group: str, members: list[Function]) -> None:
+            externals = all(f.external for f in members)
+            attrs = dict(style["external"] if externals else style["function"])
+            attrs["style"] = f"{attrs.get('style', 'filled')},dashed"
+            ids = {f.id for f in members}
+            if ids & sink_callers or any(normalize_api_name(f.id)[0].lower() in sink_apis for f in members):
+                attrs["color"] = style["sink"].get("color", "#b91c1c")
+            elif ids & source_callers or any(normalize_api_name(f.id)[0].lower() in source_apis for f in members):
+                attrs["color"] = style["source"].get("color", "#1d4ed8")
+            noun = "import" if externals else "function"
+            label = f"{group}\n{len(members)} {noun}{'' if len(members) == 1 else 's'} (collapsed)"
+            mark = layout["groups"][group]
+            change = self.group_change(mark)
+            label = self._style_diff_node(attrs, label, ElementMark(diff=change) if change else None)
+            self.dot.node(
+                utils.sanitize_node_id(f"{SUMMARY_PREFIX}{group}"), label=label, **utils.stringify_dict(attrs)
+            )
+
         for index, (group, members) in enumerate(groups.items()):
             if not group:
                 for func in members:
                     add_node(self.dot, func)
+                continue
+            if group in collapsed:
+                add_summary(group, members)
                 continue
             with self.dot.subgraph(name=f"cluster_{index}") as cluster:
                 cluster.attr(label=group, **utils.stringify_dict(style["cluster"]))
@@ -1263,16 +1367,14 @@ class ControlFlowGraph(DriftStylingMixin, VisualizationBase):
 
         edge_style = dict(style["edge"])
         edge_style["color"] = style["edges"].get("call", "#475569")
-        for caller, callee, data in graph.edges(data=True):
-            if caller not in shown or callee not in shown:
-                continue
+        for (src, dst), data in layout["edges"].items():
             attrs = dict(edge_style)
             if data["count"] > 1:
                 attrs["label"] = f"x{data['count']}"
-            change = self.edge_change((caller, callee, "call"))
+            change = self.calls_change(data["calls"])
             if change:
                 self._style_diff_edge(attrs, ElementMark(diff=change))
-            self.dot.edge(utils.sanitize_node_id(caller), utils.sanitize_node_id(callee), **utils.stringify_dict(attrs))
+            self.dot.edge(utils.sanitize_node_id(src), utils.sanitize_node_id(dst), **utils.stringify_dict(attrs))
 
     def _draw_impl(self, outputfile: str) -> None:
         if self.dot is None:
@@ -1477,6 +1579,20 @@ class ControlFlowGraph(DriftStylingMixin, VisualizationBase):
                 model.set_facet(node, "role", role)
             if func.library or (func.external and not func.library):
                 model.set_facet(node, "library", func.library or "(unknown)")
+        layout = self.callgraph_layout()
+        for group in layout["collapsed"]:
+            node = model.node(f"{SUMMARY_PREFIX}{group}")
+            if node is None:
+                continue
+            members = [self.functions[m] for m in layout["groups"][group].members]
+            node.add_list("Members", [f.label for f in members])
+            node.add_list(
+                "Sinks", [self._hit_text(h) for h in found["sinks"] if h["function"] in layout["groups"][group].members]
+            )
+            all_external = all(f.external for f in members)
+            model.set_facet(node, "role", "external" if all_external else "other")
+            if all_external and members[0].library:
+                model.set_facet(node, "library", members[0].library)
         if complexity:
             model.views["complexity"] = complexity
         exposure = self.exposure(found)

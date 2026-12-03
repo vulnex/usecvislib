@@ -120,15 +120,24 @@
               </select>
             </div>
           </template>
-          <div v-else class="option-group">
-            <label for="cf-group">Group functions</label>
-            <select id="cf-group" v-model="groupBy">
-              <option value="">No grouping</option>
-              <option value="library">By library</option>
-              <option value="section">By section</option>
-              <option value="prefix">By name prefix</option>
-            </select>
-          </div>
+          <template v-else>
+            <div class="option-group">
+              <label for="cf-group">Group functions</label>
+              <select id="cf-group" v-model="groupBy">
+                <option value="">Imports by library</option>
+                <option value="library">By library</option>
+                <option value="section">By section</option>
+                <option value="prefix">By name prefix</option>
+              </select>
+            </div>
+            <div class="option-group">
+              <label for="cf-collapse">Groups</label>
+              <select id="cf-collapse" v-model="collapse">
+                <option value="">Expanded</option>
+                <option value="all">Collapsed (one card each)</option>
+              </select>
+            </div>
+          </template>
         </div>
 
         <div class="actions">
@@ -320,6 +329,7 @@ const fn = ref('')
 const code = ref('auto')
 const focus = ref('all')
 const groupBy = ref('')
+const collapse = ref('')
 const pathSource = ref('')
 const pathTarget = ref('')
 const pathAvoid = ref('')
@@ -329,7 +339,7 @@ const pathResult = ref(null)
 function viewOptions() {
   return view.value === 'function'
     ? { view: 'function', function: fn.value, code: code.value, focus: focus.value }
-    : { view: 'callgraph', group_by: groupBy.value }
+    : { view: 'callgraph', group_by: groupBy.value, collapse: collapse.value }
 }
 
 const {
@@ -359,6 +369,7 @@ const {
     code.value = 'auto'
     focus.value = 'all'
     groupBy.value = ''
+    collapse.value = ''
     pathSource.value = ''
     pathTarget.value = ''
     pathAvoid.value = ''

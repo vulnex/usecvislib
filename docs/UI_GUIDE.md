@@ -947,7 +947,8 @@ guide: [Control Flow Graph Guide](CONTROL_FLOW_GUIDE.md).
 | **Function** | Function view: the function drawn, from the loaded file (default: the entry) |
 | **Code** | Function view: **Auto (by size)**, **Full instructions**, **First / last line** or **None** |
 | **Blocks** | Function view: **All**, or **Paths to dangerous calls** (the shortest path from the entry to each sink call) |
-| **Group functions** | Call graph: none, by library, by section or by name prefix |
+| **Group functions** | Call graph: imports by library (default), by library, by section or by name prefix |
+| **Groups** | Call graph: *Expanded*, or *Collapsed*: each group drawn as one card (calls into it merged; its details list the members) |
 | **Generate Visualization** | Draw the picture |
 | **Analyze** | Functions, blocks and edges, the highest complexity, loops, dangerous and input calls; functions that read input and reach a dangerous call; a table of dangerous calls (function, block, API, category, CWE) and one of functions (blocks, complexity, loops, dangerous and input calls; complexity above 10 and irreducible loops marked) |
 | **Validate** | Check the definition (unknown blocks, duplicate ids, unreachable blocks, implicit externals...) |
