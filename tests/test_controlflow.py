@@ -193,6 +193,20 @@ class TestAnalysis:
         result = viz.analyze_function("f")
         assert result["loops"] == [] and result["irreducible"] == [["b", "c"]]
 
+    def test_several_exits_not_undercounted(self, tmp_path):
+        # Three early returns: a ? r1 : b, b ? r2 : c, c ? r3 : d. Three decisions, so M = 4,
+        # where E - N + 2 would say 1 (E = 6, N = 7)
+        edges = [("a", "r1", "true"), ("a", "b", "false"), ("b", "r2", "true"), ("b", "c", "false")]
+        edges += [("c", "r3", "true"), ("c", "d", "false")]
+        viz = _one(tmp_path, ["a", "b", "c", "d", "r1", "r2", "r3"], edges)
+        result = viz.analyze_function("f")
+        assert result["complexity"] == 4 and len(result["exits"]) == 4
+
+    def test_switch_counts_each_case(self, tmp_path):
+        edges = [("s", c, "switch") for c in ("c0", "c1", "c2", "c3")] + [(c, "end", "jump") for c in ("c0", "c1")]
+        viz = _one(tmp_path, ["s", "c0", "c1", "c2", "c3", "end"], edges)
+        assert viz.analyze_function("f")["complexity"] == 4  # a 4-way switch: 3 decisions + 1
+
     def test_disconnected_parts_count_in_complexity(self, tmp_path):
         viz = _one(tmp_path, ["a", "b", "x", "y"], [("a", "b", "jump"), ("x", "y", "jump")])
         result = viz.analyze_function("f")
@@ -625,7 +639,7 @@ def test_ghidra_recorded_export(tmp_path):
     viz.load()
     assert viz.entry_function == "entry"  # Ghidra's name for a Mach-O main
     handle = viz.analyze_function("_handle")
-    assert handle["complexity"] == 7 and len(handle["loops"]) == 1  # as the radare2 export
+    assert handle["complexity"] == 8 and len(handle["loops"]) == 1  # as the radare2 export
     found = viz.api_calls()
     assert [h["api"] for h in found["sources"]] == ["recv"] and [h["api"] for h in found["fortified"]] == ["memcpy"]
     assert viz.functions["_recv"].library == "/usr/lib/libSystem.B.dylib"

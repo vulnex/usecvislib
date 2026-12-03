@@ -2377,7 +2377,7 @@ calls.exposure()["reach_both"]                                     # functions r
 |--------|---------|
 | `get_stats()` | Totals, per-function stats (`complexity`, `loops`, `max_loop_depth`, `irreducible`, `unreachable`, `indirect_jumps`, `tail_calls`, `sinks`, `sources`), `loops`, `sinks`, `sources`, `fortified`, `call_graph` (fan-in / fan-out, recursion, externals by library), `exposure`, `paths`, `catalog_version`, `warnings` |
 | `validate()` | Problems: duplicate ids, edges to unknown blocks, `call` / `return` edges, unknown `cfg.entry`, implicit externals and unreachable blocks (warnings) |
-| `analyze_function(fn)` | `blocks`, `edges`, `instructions`, `complexity` (E − N + 2P), `loops` (header, blocks, depth, size), `irreducible`, `unreachable`, `back_edges`, `indirect_jumps`, `tail_calls`, `entry`, `exits` |
+| `analyze_function(fn)` | `blocks`, `edges`, `instructions`, `complexity` (decisions + 1 per connected component; E − N + 2P for single-exit functions, not undercounted with several exits), `loops` (header, blocks, depth, size), `irreducible`, `unreachable`, `back_edges`, `indirect_jumps`, `tail_calls`, `entry`, `exits` |
 | `find_paths(fn, source, target, avoid=None, max_paths=10, max_length=200, timeout=2.0)` | Simple block paths, shortest first; blocks by id, `<function>::<block>` or address |
 | `find_function_paths(source, target, avoid=None, max_paths=10, max_length=200, timeout=2.0)` | The same over the call graph |
 | `api_calls()` | `{"sinks": [...], "sources": [...], "fortified": [...]}`, one entry per matching call |

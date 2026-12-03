@@ -689,8 +689,12 @@ class ControlFlowGraph(DriftStylingMixin, VisualizationBase):
             self._analysis_cache[function] = result
             return result
 
+        # Cyclomatic complexity as decisions + 1 per component: McCabe with every exit block joined
+        # to one virtual exit, so a function with several returns is not undercounted. It equals
+        # E - N + 2P for single-exit functions, and E - N + X + P with X exit blocks.
         components = nx.number_weakly_connected_components(graph)
-        result["complexity"] = graph.number_of_edges() - graph.number_of_nodes() + 2 * components
+        decisions = sum(max(graph.out_degree(n) - 1, 0) for n in graph)
+        result["complexity"] = decisions + components
 
         reachable = nx.descendants(graph, func.entry) | {func.entry}
         result["unreachable"] = [n for n in graph if n not in reachable]

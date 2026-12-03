@@ -323,7 +323,7 @@ Grouping draws clusters; there is no collapse for control flow graphs (`collapse
 
 How the numbers are computed:
 
-- **Cyclomatic complexity** M = E − N + 2P, with P the number of connected components of the function's graph, so unreachable islands count correctly.
+- **Cyclomatic complexity** M = decisions + P: each block adds its successors minus one (a conditional branch 1, an n-way switch n − 1), plus one per connected component of the function's graph, so unreachable islands count. This is McCabe's measure with every exit block joined to one virtual exit: it equals E − N + 2P for a function with one exit, and E − N + X + P with X exit blocks, so functions with several returns are not undercounted (E − N + 2 alone would give three early returns M = 1 instead of 4). Other tools differ on multi-exit functions (radare2's `cc` gives 9 for the demo's `handle`, this module 8).
 - **Natural loops** from back edges: an edge whose target dominates its source (dominators from the entry block). Back edges to the same header are one loop; each loop has its header, its blocks and its nesting depth.
 - **Irreducible control flow:** cycles that no back edge explains (no dominating header), typical of obfuscated or hand-written code. Reported per function (`irreducible: true`).
 - **Unreachable blocks** from the entry, **indirect jumps** (`indirect = true`) and **tail calls**: where the CFG may be incomplete.
