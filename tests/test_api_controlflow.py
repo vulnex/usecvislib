@@ -196,6 +196,9 @@ class TestImport:
         config = json.loads(body["content"])
         assert [f["id"] for f in config["functions"] if not f.get("external")] == ["sym._handle"]
         assert body["entry"] == "sym._handle" and body["functions"] == 1
+        # calls of the functions left out go too (main -> _handle from agCj)
+        assert all(c["from"] == "sym._handle" for c in config.get("calls", []))
+        assert "main" not in {f["id"] for f in config["functions"]}
         r = client.post("/control-flow/import?functions=nope", files=[_upload(export)])
         assert r.status_code == 400 and "no exported function" in r.json()["detail"]
 

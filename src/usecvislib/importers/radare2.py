@@ -356,6 +356,8 @@ def from_radare2(
         if not isinstance(node, dict) or not node.get("name"):
             continue
         caller = known.get(node.get("offset"), rename(str(node["name"])))
+        if only and caller not in ids:
+            continue  # a function left out by 'only': its calls go too
         offsets = node.get("import_offsets") or []
         for i, callee in enumerate(node.get("imports", []) or []):
             offset = offsets[i] if i < len(offsets) else None

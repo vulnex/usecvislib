@@ -107,7 +107,7 @@ def render_diff(
     Args:
         old: The earlier version: a file path or a loaded visualization instance.
         new: The later version, same forms.
-        visualization_type: "attack_graph" or "privilege_gradient".
+        visualization_type: "attack_graph", "privilege_gradient" or "control_flow".
         output: Output path without extension.
         format: png, svg or pdf.
         render_engine: "graphviz" (default) or "svg".

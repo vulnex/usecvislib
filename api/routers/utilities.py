@@ -1087,7 +1087,7 @@ async def render_drift(
     old_file: UploadFile = File(..., description="Earlier version"),
     new_file: UploadFile = File(..., description="Later version"),
     mode: Optional[VisualizationMode] = Query(
-        default=None, description="Visualization mode (auto-detected): attack_graph or privilege_gradient"
+        default=None, description="Visualization mode (auto-detected): attack_graph, privilege_gradient or control_flow"
     ),
     format: OutputFormat = Query(default=OutputFormat.PNG, description="Output format"),
     render_engine: RenderEngine = Query(default=RenderEngine.GRAPHVIZ, description="graphviz (default) or svg"),
@@ -1435,7 +1435,7 @@ async def interactive_drift_view(
     old_file: UploadFile = File(..., description="Earlier version"),
     new_file: UploadFile = File(..., description="Later version"),
     mode: Optional[VisualizationMode] = Query(
-        default=None, description="Visualization mode (auto-detected): attack_graph or privilege_gradient"
+        default=None, description="Visualization mode (auto-detected): attack_graph, privilege_gradient or control_flow"
     ),
     style: Optional[str] = Query(default=None, max_length=64, description="SVG engine style preset (sv_*)"),
     show_unchanged: bool = Query(default=True, description="False: only changed elements and their neighbours"),

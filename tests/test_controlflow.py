@@ -31,6 +31,12 @@ FIXTURES = Path(__file__).resolve().parent / "fixtures" / "controlflow"
 requires_dot = pytest.mark.skipif(shutil.which("dot") is None, reason="Graphviz 'dot' binary required")
 
 
+def _load_template(name):
+    from usecvislib.utils import parse_content
+
+    return parse_content((ROOT / "templates/control-flow" / name).read_text(encoding="utf-8"), "toml")
+
+
 def _cfg(tmp_path, data, name="cfg.json", **options):
     path = tmp_path / name
     path.write_text(json.dumps(data), encoding="utf-8")
@@ -555,6 +561,44 @@ class TestRadare2:
             usecvis.main(["-i", export, "-o", str(tmp_path / "x"), "--import", "ghidra"])
         with pytest.raises(SystemExit):
             usecvis.main(["-i", str(FIXTURES / "switch_rz_agf.json"), "-o", str(tmp_path / "x"), "--import", "rizin"])
+
+    def test_builder_extra_fields(self, tmp_path):
+        data = (
+            ControlFlowBuilder("b", entry="f")
+            .add_function("f", size=12, signature="int f(void)", attrs={"owner": "net"})
+            .add_block("f", "b0", address="0x10", size=12, attrs={"note": "x"}, instructions=["ret"])
+            .set_analysis(report_fortified=True)
+            .build()
+        )
+        func = data["functions"][0]
+        assert func["size"] == 12 and func["signature"] == "int f(void)" and func["attrs"] == {"owner": "net"}
+        assert func["blocks"][0]["size"] == 12 and data["analysis"] == {"report_fortified": True}
+        assert _cfg(tmp_path, data).validate() == []
+
+    def test_callgraph_changes_only_drift(self, tmp_path):
+        from usecvislib.diffrender import render_diff
+
+        old = json.loads(json.dumps(_load_template("service_call_graph.toml")))
+        new = json.loads(json.dumps(old))
+        hook = next(f for f in new["functions"] if f["id"] == "run_hook")
+        hook["blocks"][0]["instructions"] = [*hook["blocks"][0].get("instructions", []), "nop"]
+        (tmp_path / "a.json").write_text(json.dumps(old))
+        (tmp_path / "b.json").write_text(json.dumps(new))
+        counts = {}
+        for shown in (True, False):
+            out = tmp_path / f"o{shown}"
+            render_diff(
+                str(tmp_path / "a.json"),
+                str(tmp_path / "b.json"),
+                visualization_type="control_flow",
+                output=str(out),
+                format="svg",
+                render_engine="svg",
+                show_unchanged=shown,
+                module_options={"view": "callgraph"},
+            )
+            counts[shown] = (tmp_path / f"o{shown}.svg").read_text().count('class="usv-node')
+        assert counts[False] == 3 < counts[True]  # run_hook, its caller and its callee
 
     def test_concatenated_documents_and_duplicates(self):
         handle = (FIXTURES / "demo_r2_handle.json").read_text()

@@ -981,6 +981,29 @@ class ControlFlowGraph(DriftStylingMixin, VisualizationBase):
         near = nx.single_source_shortest_path_length(graph, center, cutoff=self.radius)
         return [b for b in func.blocks if b in near]
 
+    def shown_functions(self) -> set[str]:
+        """The functions the call graph draws: all, or with a drift and ``show_unchanged`` off,
+        the changed ones (the function, one of its blocks or one of its calls) and their callers
+        and callees."""
+        if self.diff_marks is None or self.show_unchanged:
+            return set(self.functions)
+        graph = self.call_graph()
+        changed = set()
+        for func in self.functions.values():
+            if self.node_change(func.id) not in (None, "unchanged") or any(
+                self.node_change(b.gid) not in (None, "unchanged") for b in func.blocks.values()
+            ):
+                changed.add(func.id)
+        for caller, callee in graph.edges():
+            if self.edge_change((caller, callee, "call")) not in (None, "unchanged"):
+                changed.update((caller, callee))
+        near = set(changed)
+        for fid in changed:
+            if fid in graph:
+                near.update(graph.predecessors(fid))
+                near.update(graph.successors(fid))
+        return near or set(self.functions)
+
     def node_change(self, node_id: str) -> Optional[str]:
         """Drift status of a block (global id) or a function: added, removed, modified, unchanged."""
         if self.diff_marks is None:
@@ -1184,9 +1207,11 @@ class ControlFlowGraph(DriftStylingMixin, VisualizationBase):
         self.dot.attr(**utils.stringify_dict(style["graph"]))
         self.dot.attr(rankdir="LR", label=f"{self._title()}\ncall graph", labelloc="t")
 
+        shown = self.shown_functions()
         groups: dict[str, list[Function]] = {}
         for func in self.functions.values():
-            groups.setdefault(self._group_of(func), []).append(func)
+            if func.id in shown:
+                groups.setdefault(self._group_of(func), []).append(func)
 
         def add_node(target, func: Function) -> None:
             if func.external:
@@ -1235,6 +1260,8 @@ class ControlFlowGraph(DriftStylingMixin, VisualizationBase):
         edge_style = dict(style["edge"])
         edge_style["color"] = style["edges"].get("call", "#475569")
         for caller, callee, data in graph.edges(data=True):
+            if caller not in shown or callee not in shown:
+                continue
             attrs = dict(edge_style)
             if data["count"] > 1:
                 attrs["label"] = f"x{data['count']}"

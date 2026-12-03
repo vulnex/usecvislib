@@ -97,7 +97,7 @@ def Usage() -> None:
     print("  --keep inversions       Mode 6: components taking part in an inversion stay drawn")
     print("                          next to their collapsed group's card")
     print("  --keep-ids <a,b>        Mode 6: these components stay drawn the same way")
-    print("  --diff <old file>       Attack graphs (3), privilege gradients (6): draw the drift from <old file>")
+    print("  --diff <old file>       Modes 3, 6 and 14: draw the drift from <old file>")
     print("                          to -i (added, removed, modified elements and, mode 6, new / fixed")
     print("                          inversions highlighted)")
     print("  --changes-only          With --diff: draw only changed elements and their neighbours")

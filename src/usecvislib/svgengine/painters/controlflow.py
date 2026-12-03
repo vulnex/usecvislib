@@ -255,7 +255,10 @@ def _callgraph_scene(viz, theme: dict[str, Any]) -> Scene:
 
     scene = Scene(module=MODULE_SLUG, meta={"name": f"{viz._title()} · call graph"})
     members: dict[str, list[str]] = {}
+    shown = viz.shown_functions()
     for func in viz.functions.values():
+        if func.id not in shown:
+            continue
         nid = utils.sanitize_node_id(func.id)
         data = {
             "node-id": nid,
@@ -322,6 +325,8 @@ def _callgraph_scene(viz, theme: dict[str, Any]) -> Scene:
 
     graph = viz.call_graph()
     for caller, callee, attrs in graph.edges(data=True):
+        if caller not in shown or callee not in shown:
+            continue
         scene.edges.append(
             SceneEdge(
                 src=utils.sanitize_node_id(caller),

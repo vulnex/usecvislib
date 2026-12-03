@@ -1965,12 +1965,24 @@ class ControlFlowBuilder:
         library: str = "",
         section: str = "",
         tags: Optional[dict[str, list[str]]] = None,
+        size: Optional[int] = None,
+        signature: str = "",
+        attrs: Optional[dict[str, Any]] = None,
     ) -> ControlFlowBuilder:
         """Add a function (``external`` for an import, which has no blocks)."""
         func: dict[str, Any] = {"id": function_id}
-        for key, value in (("name", name), ("address", address), ("library", library), ("section", section)):
+        for key, value in (
+            ("name", name),
+            ("address", address),
+            ("size", size),
+            ("signature", signature),
+            ("library", library),
+            ("section", section),
+        ):
             if value not in (None, ""):
                 func[key] = value
+        if attrs:
+            func["attrs"] = dict(attrs)
         if external:
             func["external"] = True
         else:
@@ -1999,11 +2011,17 @@ class ControlFlowBuilder:
         kind: str = "",
         indirect: bool = False,
         tail_call: str = "",
+        size: Optional[int] = None,
+        attrs: Optional[dict[str, Any]] = None,
     ) -> ControlFlowBuilder:
         """Add a basic block to a function (the function is added on first use)."""
         block: dict[str, Any] = {"id": block_id}
         if address is not None:
             block["address"] = address
+        if size is not None:
+            block["size"] = size
+        if attrs:
+            block["attrs"] = dict(attrs)
         for key, value in (("instructions", instructions), ("calls", calls), ("kind", kind), ("tail_call", tail_call)):
             if value:
                 block[key] = list(value) if isinstance(value, list) else value
@@ -2028,13 +2046,20 @@ class ControlFlowBuilder:
         return self
 
     def set_analysis(
-        self, sinks: Optional[list[str]] = None, sources: Optional[list[str]] = None, ignore: Optional[list[str]] = None
+        self,
+        sinks: Optional[list[str]] = None,
+        sources: Optional[list[str]] = None,
+        ignore: Optional[list[str]] = None,
+        report_fortified: Optional[bool] = None,
     ) -> ControlFlowBuilder:
-        """APIs to add to the catalog's sinks and sources, or to leave out."""
+        """APIs to add to the catalog's sinks and sources, or to leave out; ``report_fortified``
+        reports fortified ``__*_chk`` calls as sinks too."""
         analysis = self._data.setdefault("analysis", {})
         for key, value in (("sinks", sinks), ("sources", sources), ("ignore", ignore)):
             if value:
                 analysis[key] = list(value)
+        if report_fortified is not None:
+            analysis["report_fortified"] = bool(report_fortified)
         return self
 
     def build(self) -> dict[str, Any]:
