@@ -45,6 +45,21 @@ _CALL_TYPES = ("call", "ucall", "rcall", "icall", "ircall")
 _INDIRECT_JUMPS = ("ujmp", "rjmp", "ijmp", "irjmp", "mjmp")
 _IMPORT_PREFIXES = ("sym.imp.", "imp.")
 _ENTRY_NAMES = ("main", "sym.main", "sym._main", "entry0")
+# C runtime start-up and tear-down code (glibc / gcc): left out unless asked for
+RUNTIME_FUNCTIONS = frozenset(
+    {
+        "_init",
+        "_fini",
+        "_start",
+        "deregister_tm_clones",
+        "register_tm_clones",
+        "__do_global_dtors_aux",
+        "frame_dummy",
+        "__libc_csu_init",
+        "__libc_csu_fini",
+        "_dl_relocate_static_pie",
+    }
+)
 # Names made from an address (radare2 / rizin aliases of a function): renamed to the known name
 _ADDRESS_NAME = re.compile(r"^(?:sym\.func|fcn|func|sub)\.(?:0x)?([0-9a-fA-F]+)$")
 
@@ -287,6 +302,7 @@ def from_radare2(
     arch: str = "",
     entry: str = "",
     only: Optional[list[str]] = None,
+    runtime: bool = False,
 ) -> dict[str, Any]:
     """A Control Flow Graph config from radare2 / rizin JSON exports.
 
@@ -303,6 +319,9 @@ def from_radare2(
             exported, else the first function).
         only: Keep the blocks of these functions only (id, display name or
             address); the functions they call stay as external nodes.
+        runtime: Keep the C runtime's start-up code (``_init``, ``_start``,
+            ``register_tm_clones``, ...; ``RUNTIME_FUNCTIONS``), left out by
+            default. A function named in ``only`` is always kept.
 
     Raises:
         ValueError: ``only`` matches no exported function.
@@ -322,6 +341,13 @@ def from_radare2(
         seen.add(key)
         raws.append(raw)
     exported = [_function(raw, known) for raw in raws]
+    wanted_names = {w.strip() for w in only or []}
+    if not runtime:
+        exported = [
+            fn
+            for fn in exported
+            if fn["name"] not in RUNTIME_FUNCTIONS or wanted_names & {fn["id"], fn["name"], fn["address"]}
+        ]
     if only:
         wanted = {w.strip() for w in only if w.strip()}
         exported = [fn for fn in exported if wanted & {fn["id"], fn["name"], fn["address"]}]

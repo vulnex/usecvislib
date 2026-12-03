@@ -600,6 +600,16 @@ class TestRadare2:
             counts[shown] = (tmp_path / f"o{shown}.svg").read_text().count('class="usv-node')
         assert counts[False] == 3 < counts[True]  # run_hook, its caller and its callee
 
+    def test_c_runtime_left_out(self):
+        def fn(name, offset):
+            return {"name": name, "offset": offset, "blocks": [{"offset": offset, "ops": [{"disasm": "ret"}]}]}
+
+        raw = [fn("sym._init", 0x1000), fn("entry0", 0x1010), fn("sym.frame_dummy", 0x1020), fn("main", 0x1030)]
+        ids = [f["id"] for f in from_radare2(raw)["functions"]]
+        assert ids == ["entry0", "main"]  # entry0 stays: rizin's name for a Mach-O main
+        assert len(from_radare2(raw, runtime=True)["functions"]) == 4
+        assert [f["id"] for f in from_radare2(raw, only=["_init"])["functions"]] == ["sym._init"]
+
     def test_concatenated_documents_and_duplicates(self):
         handle = (FIXTURES / "demo_r2_handle.json").read_text()
         parsed = parse_exports(handle + "\n" + handle + (FIXTURES / "demo_r2_functions.json").read_text())
@@ -633,6 +643,7 @@ def test_ghidra_gcc_switch_export(tmp_path):
     ids = set(viz.functions)
     assert "dispatch" in ids and not ids & {"dispatch.cold", "caseD_0", "FUN_0010119f"}
     assert not any(i.startswith("FUN_") for i in ids)  # PLT stubs
+    assert ids == {"main", "dispatch", "puts"}  # no C runtime start-up code (_init, _start, ...)
     assert viz.functions["puts"].external
     dispatch = viz.functions["dispatch"]
     cases = sorted(e.label for e in dispatch.edges if e.type == "switch")

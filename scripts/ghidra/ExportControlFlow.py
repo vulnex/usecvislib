@@ -34,7 +34,8 @@
 # a function of its own: no calls to it, only jumps from one function, a name
 # Ghidra made up or ending in .cold) are exported as blocks of that function.
 # PLT / stub-section functions are left out; calls through them name the
-# import they jump to.
+# import they jump to. The C runtime's start-up code (_init, _start,
+# register_tm_clones, ...) is left out unless named on the command line.
 #
 # ruff: noqa: UP004, UP031 (Jython 2.7: no f-strings)
 #
@@ -55,6 +56,21 @@ from ghidra.program.model.symbol import RefType, SourceType
 _CASE = re.compile(r"^caseD_(-?[0-9a-fA-F]+)$")
 _COLD = re.compile(r"\.cold(\.\d+)?$")
 _STUB_SECTIONS = ("__stubs", "__stub_helper", ".idata")
+# C runtime start-up and tear-down code (glibc / gcc): left out unless named
+_RUNTIME = frozenset(
+    [
+        "_init",
+        "_fini",
+        "_start",
+        "deregister_tm_clones",
+        "register_tm_clones",
+        "__do_global_dtors_aux",
+        "frame_dummy",
+        "__libc_csu_init",
+        "__libc_csu_fini",
+        "_dl_relocate_static_pie",
+    ]
+)
 
 
 def _hex(address):
@@ -353,7 +369,13 @@ class Exporter(object):
                 roots.append(function)
             else:
                 self.parts.setdefault(top.getEntryPoint().getOffset(), []).append(function)
-        chosen = [f for f in roots if not selected or f.getName() in selected or _hex(f.getEntryPoint()) in selected]
+        named = set(selected or [])
+        chosen = [
+            f
+            for f in roots
+            if (not named or f.getName() in named or _hex(f.getEntryPoint()) in named)
+            and (f.getName() not in _RUNTIME or f.getName() in named)
+        ]
         exported = [self.function(f) for f in chosen]
         exported_ids = {f["id"] for f in exported}
         called = set()

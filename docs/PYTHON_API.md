@@ -2404,7 +2404,7 @@ with open("export.json", encoding="utf-8") as f:
 open("binary_cfg.toml", "w").write(serialize_content(config, "toml"))
 ```
 
-`parse_exports(text)` sorts the JSON documents of an export; `from_radare2(functions, function_list=None, call_graph=None, name="", binary="", arch="", entry="", only=None)` builds the config. Both raise `ValueError` on an unusable export (not JSON, rizin's `agf json` text graph, no function blocks) or an `only` that matches nothing. The tool is never run.
+`parse_exports(text)` sorts the JSON documents of an export; `from_radare2(functions, function_list=None, call_graph=None, name="", binary="", arch="", entry="", only=None, runtime=False)` builds the config (`runtime=True` keeps the C runtime start-up functions, `RUNTIME_FUNCTIONS`, left out by default). Both raise `ValueError` on an unusable export (not JSON, rizin's `agf json` text graph, no function blocks) or an `only` that matches nothing. The tool is never run.
 
 ---
 
