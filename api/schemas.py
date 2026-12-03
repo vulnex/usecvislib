@@ -832,6 +832,32 @@ class ControlFlowPaths(BaseModel):
     function: Optional[str] = Field(default=None, description="The function searched; absent for the call graph")
 
 
+class ControlFlowImportTool(str, Enum):
+    """Tools whose exports /control-flow/import reads (both parsed by the same importer)."""
+
+    RADARE2 = "radare2"
+    RIZIN = "rizin"
+
+
+class ControlFlowImportFormat(str, Enum):
+    """Config formats /control-flow/import writes."""
+
+    JSON = "json"
+    TOML = "toml"
+    YAML = "yaml"
+
+
+class ControlFlowImport(BaseModel):
+    """/control-flow/import: the control flow config made from a tool's export."""
+
+    content: str = Field(description="The config, ready for the control flow routes")
+    format: str = Field(description="json, toml or yaml")
+    filename: str = Field(description="Suggested filename for download")
+    entry: Optional[str] = Field(default=None, description="The entry function")
+    functions: int = Field(description="Functions with blocks")
+    external: int = Field(description="Called functions without blocks (imports, or not exported)")
+
+
 class MatrixStyle(str, Enum):
     """Matrix / scorecard styles (SVG engine only)."""
 

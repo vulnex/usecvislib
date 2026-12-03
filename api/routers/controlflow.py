@@ -14,10 +14,12 @@ from fastapi import APIRouter, BackgroundTasks, Depends, File, Query, Request, U
 from fastapi.responses import FileResponse
 
 from usecvislib.controlflow import DEFAULT_RADIUS, ControlFlowError, ControlFlowGraph
+from usecvislib.importers.radare2 import import_exports
 from usecvislib.svgengine.report import ReportOptions
-from usecvislib.utils import ConfigError, FileError
+from usecvislib.utils import ConfigError, FileError, serialize_content
 
 from ..config import (
+    MAX_IMPORT_FILE_SIZE,
     RATE_LIMIT_ANALYZE,
     RATE_LIMIT_VISUALIZE,
     limiter,
@@ -29,12 +31,16 @@ from ..helpers import (
     interactive_upload,
     report_params,
     save_upload_file,
+    upload_stem,
     validate_config_file_extension,
     visualize_response,
 )
 from ..schemas import (
     ControlFlowCode,
     ControlFlowGroupBy,
+    ControlFlowImport,
+    ControlFlowImportFormat,
+    ControlFlowImportTool,
     ControlFlowPaths,
     ControlFlowStats,
     ControlFlowStyle,
@@ -269,3 +275,49 @@ def control_flow_paths(
         else:
             result = cfg.find_function_paths(source, target, avoid=avoided, **bounds)
         return ControlFlowPaths(**result)
+
+
+@router.post("/control-flow/import", response_model=ControlFlowImport, summary="Import a radare2 / rizin export")
+@limiter.limit(RATE_LIMIT_ANALYZE)
+@in_worker
+def import_control_flow(
+    request: Request,
+    file: UploadFile = File(
+        ...,
+        description="The tool's JSON output, e.g. r2 / rizin -q -c 'aaa; aflj; afbj @@F; pdfj @@F' <binary> (.json)",
+    ),
+    tool: ControlFlowImportTool = Query(default=ControlFlowImportTool.RADARE2, description="radare2 or rizin"),
+    format: ControlFlowImportFormat = Query(default=ControlFlowImportFormat.JSON, description="Config format written"),
+    functions: Optional[str] = Query(
+        default=None,
+        max_length=4000,
+        description="Comma-separated functions (id, name or address) whose blocks are kept; the rest of the "
+        "exported functions are left out and their callees stay external",
+    ),
+):
+    """
+    Turn a radare2 / rizin JSON export into a control flow config. The
+    export is parsed, never run: several JSON documents one after the other
+    (``aflj``, ``afbj`` + ``pdfj`` per function, radare2 ``agfj`` / ``agCj``,
+    rizin ``agC json``). The config is returned as text, to save or to send
+    to the other control flow routes (which take configs up to 1 MB: use
+    ``functions`` to keep a large binary's config small).
+    """
+    temps = TempFiles()
+    with handle_errors(temps, (*_CLIENT_ERRORS, ValueError, UnicodeDecodeError)):
+        if not (file.filename or "").lower().endswith(".json"):
+            raise ValueError("The export must be a .json file")
+        input_path = temps.add(save_upload_file(file, ".json", max_size=MAX_IMPORT_FILE_SIZE))
+        with open(input_path, encoding="utf-8") as f:
+            only = [name.strip() for name in functions.split(",") if name.strip()] if functions else None
+            config = import_exports(f.read(), only=only)
+        with_blocks = sum(1 for fn in config["functions"] if not fn.get("external"))
+        logger.info(f"Imported a {tool.value} export: {with_blocks} function(s)")
+        return ControlFlowImport(
+            content=serialize_content(config, format.value),
+            format=format.value,
+            filename=f"{upload_stem(file.filename)}_cfg.{format.value}",
+            entry=config["cfg"].get("entry"),
+            functions=with_blocks,
+            external=len(config["functions"]) - with_blocks,
+        )

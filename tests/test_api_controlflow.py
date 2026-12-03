@@ -9,7 +9,7 @@
 """Tests for the Control Flow Graph API router.
 
 Covers: POST /visualize|analyze|validate|interactive/control-flow, /control-flow/paths,
-and the control flow options of /diff/render and /interactive/drift.
+/control-flow/import, and the control flow options of /diff/render and /interactive/drift.
 """
 
 import io
@@ -36,6 +36,7 @@ needs_dot = pytest.mark.skipif(not HAVE_DOT, reason="graphviz 'dot' not installe
 TEMPLATES = Path(__file__).parent.parent / "templates" / "control-flow"
 PARSE = TEMPLATES / "parse_packet_overflow.toml"
 SERVICE = TEMPLATES / "service_call_graph.toml"
+FIXTURES = Path(__file__).parent / "fixtures" / "controlflow"
 
 
 def _upload(path=PARSE, content=None, name="file"):
@@ -172,3 +173,41 @@ class TestDrift:
     def test_bad_view_is_422(self):
         params = {"mode": "control_flow", "view": "flat"}
         assert client.post("/diff/render", files=_drift_files(), params=params).status_code == 422
+
+
+class TestImport:
+    def test_rizin_export_to_toml_then_analyze(self):
+        export = FIXTURES / "demo_rz_export.json"
+        r = client.post("/control-flow/import?tool=rizin&format=toml", files=[_upload(export)])
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body["filename"] == "demo_rz_export_cfg.toml" and body["format"] == "toml"
+        assert body["entry"] == "entry0" and body["functions"] == 2 and body["external"] == 3
+        # the config feeds the other routes
+        cfg = body["content"].encode()
+        r = client.post("/analyze/control-flow", files=[_upload(content=cfg)])
+        assert r.status_code == 200 and set(r.json()["functions"]) == {"entry0", "sym._handle"}
+
+    def test_functions_filter(self):
+        export = FIXTURES / "demo_r2_export.json"
+        r = client.post("/control-flow/import?functions=_handle", files=[_upload(export)])
+        assert r.status_code == 200, r.text
+        body = r.json()
+        config = json.loads(body["content"])
+        assert [f["id"] for f in config["functions"] if not f.get("external")] == ["sym._handle"]
+        assert body["entry"] == "sym._handle" and body["functions"] == 1
+        r = client.post("/control-flow/import?functions=nope", files=[_upload(export)])
+        assert r.status_code == 400 and "no exported function" in r.json()["detail"]
+
+    def test_bad_exports_are_400(self):
+        r = client.post("/control-flow/import?tool=rizin", files=[_upload(FIXTURES / "switch_rz_agf.json")])
+        assert r.status_code == 400 and "afbj" in r.json()["detail"]
+        r = client.post("/control-flow/import", files=[_upload(content=b"[1, 2", name="file")])
+        assert r.status_code == 400  # cfg.toml: not a .json file
+        bad = ("file", ("x.json", io.BytesIO(b"{not json"), "application/json"))
+        r = client.post("/control-flow/import", files=[bad])
+        assert r.status_code == 400 and "not JSON" in r.json()["detail"]
+
+    def test_bad_tool_is_422(self):
+        r = client.post("/control-flow/import?tool=ghidra", files=[_upload(FIXTURES / "demo_r2_export.json")])
+        assert r.status_code == 422

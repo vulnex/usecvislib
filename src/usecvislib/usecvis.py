@@ -112,6 +112,10 @@ def Usage() -> None:
     print("  --convert <format>      Convert input file to format: toml, json, yaml, mermaid")
     print("                          Output will be saved to <output>.<format_ext>")
     print("                          Mermaid output auto-detects visualization type")
+    print("  --import <tool>         radare2 or rizin: turn the tool's JSON export (-i) into a control")
+    print("                          flow config (-o; .toml by default, or --convert json / yaml).")
+    print("                          Export with: r2 -q -c 'aaa; aflj; afbj @@F; pdfj @@F' <binary>")
+    print("                          --function a,b keeps those functions' blocks only")
     print("")
     print("Examples:")
     print("  usecvis -i attack.toml -o output -m 0")
@@ -128,6 +132,7 @@ def Usage() -> None:
     print("  usecvis -i attack.toml -o attack --convert json")
     print("  usecvis -i threat.yaml -o threat --convert toml")
     print("  usecvis -i attack.toml -o diagram --convert mermaid")
+    print("  usecvis -i export.json -o binary_cfg --import radare2")
     print("")
 
 
@@ -312,6 +317,7 @@ class _Options:
     changes_only: bool = False  # Drift: draw only changed elements and their neighbours
     diff_colors: Optional[str] = None  # Drift: added=#..,removed=#..,modified=#..
     convert_format: str = ""  # Format to convert to: toml, json, yaml, mermaid
+    import_tool: str = ""  # --import: radare2 / rizin JSON export to a control flow config
     function: Optional[str] = None  # Mode 14: the function to draw (default: the config's entry)
     code: str = "auto"  # Mode 14: instruction detail: auto, full, short, none
     focus: str = "all"  # Mode 14: all, sinks, or a block id / address
@@ -339,6 +345,7 @@ def _parse_options(argv: list[str]) -> Optional[_Options]:
                 "paths=",
                 "critical",
                 "convert=",
+                "import=",
                 "theme=",
                 "direction=",
                 "shine",
@@ -440,6 +447,8 @@ def _parse_options(argv: list[str]) -> Optional[_Options]:
                 error_exit(f"--max-nodes must be a number, got '{arg}'")
         elif opt == "--convert":
             o.convert_format = arg.lower()
+        elif opt == "--import":
+            o.import_tool = arg.lower()
         elif opt == "--function":
             o.function = arg
         elif opt == "--code":
@@ -515,6 +524,51 @@ def _convert(o: _Options) -> int:
 
     except Exception as e:
         error_exit(f"Conversion failed: {e}", show_usage=False)
+
+
+_IMPORT_TOOLS = ("radare2", "r2", "rizin")
+
+
+def _import(o: _Options) -> int:
+    """--import radare2|rizin: a tool's JSON export to a control flow config (mode 14)."""
+    if o.import_tool not in _IMPORT_TOOLS:
+        error_exit(f"Invalid import tool: {o.import_tool}. Must be one of: radare2, rizin")
+    if not o.inputfile:
+        error_exit("Input file is required for import. Use -i <export.json>")
+    if not o.outputfile:
+        error_exit("Output file is required for import. Use -o <file>")
+    if not os.path.isfile(o.inputfile):
+        error_exit(f"Input file not found: {o.inputfile}", show_usage=False)
+
+    from .importers.radare2 import import_exports
+    from .utils import serialize_content
+
+    ext_formats = {".toml": "toml", ".json": "json", ".yaml": "yaml", ".yml": "yaml"}
+    base, ext = os.path.splitext(o.outputfile)
+    out_format = o.convert_format or ext_formats.get(ext.lower(), "toml")
+    if out_format not in ("toml", "json", "yaml"):
+        error_exit(f"Invalid output format for import: {out_format}. Must be one of: toml, json, yaml")
+    if ext_formats.get(ext.lower()) == out_format:
+        output_path = o.outputfile  # -o already names the format (.yml stays .yml)
+    else:
+        output_path = f"{base if ext.lower() in ext_formats else o.outputfile}.{out_format}"
+    try:
+        with open(o.inputfile, encoding="utf-8") as f:
+            only = o.function.split(",") if o.function else None
+            config = import_exports(f.read(), only=only)
+        with open(output_path, "w", encoding="utf-8") as f:
+            f.write(serialize_content(config, out_format))
+    except (OSError, ValueError) as e:
+        error_exit(f"Import failed: {e}", show_usage=False)
+
+    functions = [fn for fn in config["functions"] if not fn.get("external")]
+    print(f"Imported {o.import_tool} export {o.inputfile} to {output_path}")
+    print(
+        f"  Functions: {len(functions)} with blocks, {len(config['functions']) - len(functions)} external;"
+        f" entry: {config['cfg'].get('entry', '-')}"
+    )
+    print(f"  Draw it: usecvis -i {output_path} -o <output> -m 14")
+    return 0
 
 
 def _engagement(o: _Options) -> int:
@@ -1143,6 +1197,9 @@ def _main(argv: Optional[list[str]]) -> int:
     o = _parse_options(argv)
     if o is None:  # -h
         return 0
+
+    if o.import_tool:
+        return _import(o)
 
     # Handle format conversion mode
     if o.convert_format:

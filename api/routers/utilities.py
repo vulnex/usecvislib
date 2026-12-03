@@ -62,6 +62,7 @@ from ..helpers import (
     sanitize_filename_for_log,
     save_upload_file,
     update_progress,
+    upload_stem,
     validate_config_file_extension,
     validate_path_component,
 )
@@ -111,12 +112,6 @@ from .binary import chart_title
 logger = logging.getLogger("usecvislib.api")
 
 router = APIRouter()
-
-
-def _upload_stem(filename: Optional[str]) -> str:
-    """The stem of an uploaded file's name, without any directory part (for display names)."""
-    base = os.path.basename((filename or "").replace("\\", "/"))
-    return os.path.splitext(base)[0] or "file"
 
 
 # Config-file modes that batch, export and compare handle through the
@@ -322,7 +317,7 @@ def convert_config_format(
         converted_content = utils_convert_format(content, source_format, target_format.value)
 
         # Generate suggested filename
-        base_name = _upload_stem(file.filename)
+        base_name = upload_stem(file.filename)
         suggested_filename = f"{base_name}{FORMAT_EXTENSIONS[target_format.value]}"
 
         logger.info(
@@ -381,7 +376,7 @@ def generate_threat_model_report(
             content = wrapper.generate_html_report()
             ext = ".html"
 
-        base_name = _upload_stem(file.filename)
+        base_name = upload_stem(file.filename)
         suggested_filename = f"{base_name}_report{ext}"
 
         logger.info(f"Generated {format.value} report for {sanitize_filename_for_log(file.filename)}")
@@ -611,7 +606,7 @@ async def batch_visualize(
                         )
                         stats = viz.get_stats() if collect_stats else None
 
-                    output_file = _upload_stem(filename) + output_path[len(output_base) :]
+                    output_file = upload_stem(filename) + output_path[len(output_base) :]
 
                     # Read the generated file and encode as base64 for download
                     image_data = None
@@ -744,7 +739,7 @@ def export_data(
                 export_data_content["stats"] = stats
 
         # Generate filename
-        base_name = _upload_stem(file.filename)
+        base_name = upload_stem(file.filename)
         section_suffix = f"_{section}" if section else ""
 
         # Export based on format

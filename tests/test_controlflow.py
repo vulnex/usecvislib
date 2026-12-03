@@ -22,7 +22,7 @@ import pytest
 
 from usecvislib import ControlFlowBuilder, ControlFlowError, ControlFlowGraph, registry, usecvis
 from usecvislib.controlflow import load_catalog, normalize_api_name
-from usecvislib.importers.radare2 import from_radare2
+from usecvislib.importers.radare2 import from_radare2, import_exports, parse_exports
 from usecvislib.mermaid import detect_visualization_type
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -498,6 +498,85 @@ class TestRadare2:
         assert blocks["0x1000"]["indirect"] is True
         assert blocks["0x1020"]["tail_call"] == "sym.other"
         assert blocks["0x1010"]["calls"] == ["sym.imp.system"]
+
+    @pytest.mark.parametrize("tool", ["r2", "rz"])
+    def test_recipe_export_both_tools(self, tmp_path, tool):
+        config = import_exports((FIXTURES / f"demo_{tool}_export.json").read_text(), binary="demo")
+        main = "main" if tool == "r2" else "entry0"  # rizin names main entry0
+        assert config["cfg"]["entry"] == main
+        ids = [f["id"] for f in config["functions"]]
+        assert ids == [main, "sym._handle", "sym.imp.__memcpy_chk", "sym.imp.__stack_chk_fail", "sym.imp.recv"]
+        handle = next(f for f in config["functions"] if f["id"] == "sym._handle")
+        assert len(handle["blocks"]) == 26 and len(handle["edges"]) == 31
+        assert all(b["instructions"] for b in handle["blocks"])  # pdfj ops assigned to afbj blocks
+        # the call graph's address alias (sym.func.100000410) is renamed to the function
+        assert {"from": main, "to": "sym._handle"} in config["calls"]
+        assert not any("sym.func." in c["from"] + c["to"] for c in config["calls"])
+
+        viz = _cfg(tmp_path, config, format="svg", render_engine="svg")
+        assert viz.validate() == []
+        found = viz.api_calls()
+        assert [h["api"] for h in found["sources"]] == ["recv"] and [h["api"] for h in found["fortified"]] == ["memcpy"]
+        viz.build()
+        assert (tmp_path / "out.svg").exists()
+
+    @pytest.mark.parametrize("name", ["switch_r2_agfj", "switch_r2_export", "switch_rz_export"])
+    def test_switch_table(self, tmp_path, name):
+        # radare2 agfj writes switchop / defval, afbj (both tools) switch_op / def_val
+        config = import_exports((FIXTURES / f"{name}.json").read_text())
+        dispatch = next(f for f in config["functions"] if f["id"] == "sym._dispatch")
+        cases = sorted(e["label"] for e in dispatch["edges"] if e["type"] == "switch")
+        assert cases == [f"case {i}" for i in range(6)]  # no default: the table's def_val 0 is not a block
+        assert sum(1 for b in dispatch["blocks"] if b.get("indirect")) == 1
+        puts = next(f for f in config["functions"] if f["id"] == "sym.imp.puts")
+        assert puts == {"id": "sym.imp.puts", "name": "puts", "external": True}  # pdfj of an import: no blocks
+        assert _cfg(tmp_path, config).validate() == []
+
+    def test_refused_exports(self):
+        with pytest.raises(ValueError, match="text graph"):
+            parse_exports((FIXTURES / "switch_rz_agf.json").read_text())
+        with pytest.raises(ValueError, match="not JSON"):
+            parse_exports('[{"name": "main"}] garbage')
+        with pytest.raises(ValueError, match="no function blocks"):
+            parse_exports((FIXTURES / "demo_r2_functions.json").read_text())  # aflj alone
+
+    def test_cli_import(self, tmp_path, capsys):
+        export = str(FIXTURES / "demo_r2_export.json")
+        assert usecvis.main(["-i", export, "-o", str(tmp_path / "demo"), "--import", "radare2"]) == 0
+        assert "2 with blocks, 3 external; entry: main" in capsys.readouterr().out
+        assert ControlFlowGraph(str(tmp_path / "demo.toml"), str(tmp_path / "out")).validate() == []
+        out = tmp_path / "only.yml"
+        argv = ["-i", export, "-o", str(out), "--import", "r2", "--function", "sym._handle"]
+        assert usecvis.main(argv) == 0
+        assert "sym._handle" in out.read_text() and "entry0" not in out.read_text()
+        assert usecvis.main(["-i", export, "-o", str(tmp_path / "j"), "--import", "rizin", "--convert", "json"]) == 0
+        assert json.loads((tmp_path / "j.json").read_text())["cfg"]["entry"] == "main"
+        with pytest.raises(SystemExit):
+            usecvis.main(["-i", export, "-o", str(tmp_path / "x"), "--import", "ghidra"])
+        with pytest.raises(SystemExit):
+            usecvis.main(["-i", str(FIXTURES / "switch_rz_agf.json"), "-o", str(tmp_path / "x"), "--import", "rizin"])
+
+    def test_concatenated_documents_and_duplicates(self):
+        handle = (FIXTURES / "demo_r2_handle.json").read_text()
+        parsed = parse_exports(handle + "\n" + handle + (FIXTURES / "demo_r2_functions.json").read_text())
+        assert len(parsed["functions"]) == 2 and parsed["function_list"]
+        config = from_radare2(**parsed)
+        assert [f["id"] for f in config["functions"] if not f.get("external")] == ["sym._handle"]
+
+
+def test_ghidra_recorded_export(tmp_path):
+    # scripts/ghidra/ExportControlFlow.py run headless (Ghidra 11.4.2) on the demo binary
+    viz = ControlFlowGraph(str(FIXTURES / "demo_ghidra.json"), str(tmp_path / "out"), format="svg", render_engine="svg")
+    assert viz.validate() == []
+    viz.load()
+    assert viz.entry_function == "entry"  # Ghidra's name for a Mach-O main
+    handle = viz.analyze_function("_handle")
+    assert handle["complexity"] == 7 and len(handle["loops"]) == 1  # as the radare2 export
+    found = viz.api_calls()
+    assert [h["api"] for h in found["sources"]] == ["recv"] and [h["api"] for h in found["fortified"]] == ["memcpy"]
+    assert viz.functions["_recv"].library == "/usr/lib/libSystem.B.dylib"
+    viz.build()
+    assert (tmp_path / "out.svg").exists()
 
 
 # --------------------------------------------------------------- SVG engine
