@@ -25,6 +25,7 @@ Complete Python API reference for the Universal Security Visualization Library.
    - [IncidentTimeline](#incidenttimeline)
    - [MatrixChart](#matrixchart)
    - [SectionMap](#sectionmap)
+   - [ControlFlowGraph](#controlflowgraph)
    - [CVSS Module](#cvss-module)
    - [Settings Module](#settings-module)
    - [Templates](#templates)
@@ -2336,6 +2337,77 @@ small_sample = true             # lighter bar, value marked *
 
 ---
 
+### ControlFlowGraph
+
+A control flow graph you supply (mode 14): a function's basic blocks with their instructions (`view="function"`, the default), or the call graph (`view="callgraph"`), with cyclomatic complexity, natural loops, irreducible cycles, unreachable blocks, calls to dangerous APIs (sinks) and input APIs (sources) from a catalog with CWE / ATT&CK ids, and bounded path search. It does not disassemble: write the graph, or import it from radare2 / rizin (`usecvislib.importers.radare2`) or Ghidra (`scripts/ghidra/ExportControlFlow.py`). Both engines. Full guide: [Control Flow Graph Guide](CONTROL_FLOW_GUIDE.md); input format: Control Flow Graphs in the [Template Guide](TEMPLATE_GUIDE.md#control-flow-graphs).
+
+```python
+from usecvislib import ControlFlowGraph
+
+cfg = ControlFlowGraph("parse_packet_overflow.toml", "parse_packet", format="svg", styleid="cf_ida")
+cfg.build()
+cfg.get_stats()["functions"]["parse_packet"]["complexity"]        # 3
+cfg.find_paths("parse_packet", "b0", "b3", avoid=["b1"])           # {"paths": [], "truncated": False, "kind": ...}
+
+calls = ControlFlowGraph("service_call_graph.toml", "calls", view="callgraph", group_by="library",
+                         render_engine="svg", format="html")
+calls.build()
+calls.exposure()["reach_both"]                                     # functions reaching an input and a sink
+```
+
+#### Constructor Parameters
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `inputfile` | str | required | Path to configuration file (TOML, JSON, or YAML) |
+| `outputfile` | str | required | Output file path (without extension) |
+| `format` | str | `"png"` | `"png"`, `"svg"`, `"pdf"`, `"dot"` (Graphviz); `"html"` with the SVG engine |
+| `styleid` | str | `None` | `cf_default`, `cf_dark`, `cf_print`, `cf_minimal`, `cf_ida` (Graphviz) or `sv_*` (SVG engine) |
+| `view` | str | `"function"` | `"function"` or `"callgraph"` |
+| `function` | str | `None` | Function view: the function drawn (default `[cfg] entry`, else the first declared non-external function) |
+| `code` | str | `"auto"` | Instructions per block: `"auto"` (full up to 40 drawn blocks, short up to 150, none above), `"full"`, `"short"` (first and last), `"none"` |
+| `focus` | str | `"all"` | Function view: `"all"`, `"sinks"` (the shortest path from the entry to each sink call) or a block id / address (its neighbourhood) |
+| `radius` | int | `2` | With `focus=<block>`: edges kept around it |
+| `group_by` | str | `None` | Call graph: `"library"`, `"section"` or `"prefix"` clusters (default: imports by library) |
+| `render_engine` | str | `"graphviz"` | `"graphviz"` or `"svg"` |
+
+#### Methods
+
+| Method | Returns |
+|--------|---------|
+| `get_stats()` | Totals, per-function stats (`complexity`, `loops`, `max_loop_depth`, `irreducible`, `unreachable`, `indirect_jumps`, `tail_calls`, `sinks`, `sources`), `loops`, `sinks`, `sources`, `fortified`, `call_graph` (fan-in / fan-out, recursion, externals by library), `exposure`, `paths`, `catalog_version`, `warnings` |
+| `validate()` | Problems: duplicate ids, edges to unknown blocks, `call` / `return` edges, unknown `cfg.entry`, implicit externals and unreachable blocks (warnings) |
+| `analyze_function(fn)` | `blocks`, `edges`, `instructions`, `complexity` (E − N + 2P), `loops` (header, blocks, depth, size), `irreducible`, `unreachable`, `back_edges`, `indirect_jumps`, `tail_calls`, `entry`, `exits` |
+| `find_paths(fn, source, target, avoid=None, max_paths=10, max_length=200, timeout=2.0)` | Simple block paths, shortest first; blocks by id, `<function>::<block>` or address |
+| `find_function_paths(source, target, avoid=None, max_paths=10, max_length=200, timeout=2.0)` | The same over the call graph |
+| `api_calls()` | `{"sinks": [...], "sources": [...], "fortified": [...]}`, one entry per matching call |
+| `classify_api(name)` | The catalog entry of a (decorated) name, or `None` |
+| `exposure()` | `reach_source`, `reach_sink`, `reach_both`: functions reaching an input, a sink, or both through their callees |
+| `block_graph(fn)`, `call_graph()` | networkx `DiGraph`s |
+
+Paths are **control-flow reachability, not data flow** (not taint): each result carries `"kind": "control-flow reachability (not data flow)"` and `truncated` when a bound was hit.
+
+- The catalog is `usecvislib/models/controlflow_apis.json` (sinks: memory copy, unbounded string, format string, command execution, memory / code injection, dynamic loading, weak crypto; sources: input). `usecvislib.controlflow.normalize_api_name(name)` strips import / thunk prefixes, PLT and symbol versions, a leading `_` and Windows `A` / `W` suffixes, and returns `(name, fortified)`; `__memcpy_chk` is the fortified `memcpy`, not reported unless `[analysis] report_fortified = true`.
+- `[analysis]` in the file adds `sinks` / `sources` and removes `ignore` entries.
+- Interactive model: block (or function) details, `loop` / `calls` / `sink category` (or `role` / `library`) filters, **Loops**, **Sinks**, **Inputs**, **Unreachable**, **Complexity** and **Exposure** overlays, precomputed paths (`views.paths`) and in-browser path search (`views.path_search`); what-if **Remove block**, **Remove function**, **Block edge**. `details="minimal"` drops instructions and tags. The HTML report lists sink calls with their paths, input calls, loops, unreachable blocks and indirect jumps (function view), or functions by complexity and exposure (call graph).
+- Drift: `render_diff(old, new, "control_flow", module_options={"view": ..., "function": ...})`; see [Drift Picture](#drift-picture).
+
+#### Importers
+
+```python
+from usecvislib.importers.radare2 import import_exports
+from usecvislib.utils import serialize_content
+
+# r2 / rizin -q -c 'aaa; aflj; afbj @@F; pdfj @@F' ./binary > export.json   (+ agCj / agC json)
+with open("export.json", encoding="utf-8") as f:
+    config = import_exports(f.read(), only=["main"])     # only: keep these functions' blocks
+open("binary_cfg.toml", "w").write(serialize_content(config, "toml"))
+```
+
+`parse_exports(text)` sorts the JSON documents of an export; `from_radare2(functions, function_list=None, call_graph=None, name="", binary="", arch="", entry="", only=None)` builds the config. Both raise `ValueError` on an unusable export (not JSON, rizin's `agf json` text graph, no function blocks) or an `only` that matches nothing. The tool is never run.
+
+---
+
 ### CVSS Module
 
 Calculate and parse CVSS scores. Supports CVSS 3.0 and 3.1 (base and temporal metrics) and CVSS 4.0 (base, threat and environmental metrics), scored as the FIRST specifications define them. The parse, calculate and validate functions return a tuple with a success flag and an error message rather than raising.
@@ -2931,6 +3003,29 @@ chart.build()
 
 Points are `(time, value)` pairs or `{"t": ..., "value": ...}` mappings; times are datetimes or ISO strings. The builder's temporary input file is removed as soon as the chart is loaded.
 
+### ControlFlowBuilder
+
+```python
+from usecvislib import ControlFlowBuilder
+
+cfg = (
+    ControlFlowBuilder("parse_packet", binary="libpkt.so", arch="x86_64", entry="parse_packet")
+    .add_function("parse_packet", address=0x401000, tags={"cwe": ["CWE-120"]})
+    .add_block("parse_packet", "b0", address=0x401000, instructions=["cmp rsi, 8", "jb 0x401090"])
+    .add_block("parse_packet", "b1", address=0x401010, calls=["memcpy"], instructions=["call memcpy"])
+    .add_block("parse_packet", "b2", address=0x401090, instructions=["ret"])
+    .add_edge("parse_packet", "b0", "b2", "true")
+    .add_edge("parse_packet", "b0", "b1", "false")
+    .add_edge("parse_packet", "b1", "b2", "fall")
+    .add_function("memcpy", external=True, library="libc.so.6")
+    .set_analysis(sinks=["custom_copy"], ignore=["memset"])
+    .to_control_flow("parse_packet", format="svg", view="function", code="full")
+)
+cfg.build()
+```
+
+`add_function(function_id, name="", address=None, external=False, library="", section="", tags=None, size=None, signature="", attrs=None)`, `add_block(function_id, block_id, address=None, instructions=None, calls=None, kind="", indirect=False, tail_call="", size=None, attrs=None)` (adds the function on first use; an external function takes no blocks), `add_edge(function_id, source, target, edge_type="jump", label="")`, `add_call(caller, callee)` (a top-level `[[calls]]` entry) and `set_analysis(sinks=None, sources=None, ignore=None, report_fortified=None)`. `to_control_flow(outputfile, format="png", styleid="", **options)` passes the class's options; the temporary input file is removed with the object.
+
 ## Result Classes
 
 Structured result objects for analysis operations:
@@ -3393,7 +3488,7 @@ Something added in one step and removed in a later one appears in the steps but 
 
 ### Drift Picture
 
-`render_diff()` draws what changed between two versions as one image, and returns the `DiffResult` it computed. Attack graphs (`visualization_type="attack_graph"`, the default) and privilege gradients (`"privilege_gradient"`); other types raise `NotImplementedError`.
+`render_diff()` draws what changed between two versions as one image, and returns the `DiffResult` it computed. Attack graphs (`visualization_type="attack_graph"`, the default), privilege gradients (`"privilege_gradient"`) and control flow graphs (`"control_flow"`); other types raise `NotImplementedError`.
 
 ```python
 from usecvislib import render_diff
@@ -3437,6 +3532,19 @@ result.metadata["inversions"]
 - `show_unchanged=False` keeps changed elements (new, fixed and changed inversions included), their direct neighbours and the zones holding them.
 - `group_by` / `collapse` / `max_nodes` group the merged gradient (see "Grouping and collapse" under Privilege Gradients in the template guide). A collapsed group is modified when a member changed, with `+N −N ~N` on its card; its inversion count includes inversions drawn as removed. A re-pointed influence keeps its member's inversion status; a merged one takes the status its members share, or `mixed`, and counts them: `! INVERSION ! (2 new, 1 fixed) · ×12`, SVG `data-inversion="mixed"` with `data-inversion-new` / `-fixed` / `-changed`. `metadata["inversions"]` always lists individual influences, whatever is collapsed. `keep` / `keep_ids` keep components drawn in collapsed groups; `keep="inversions"` also keeps the endpoints of new, fixed and changed inversions, so a fixed violation stays named.
 - SVG output: zones (`usv-cluster`) carry `usv-diff--*` / `data-diff` too, and each inversion `data-inversion="new|fixed|changed|unchanged"`; a changed one adds `data-old-severity` and `data-old-trust-gap`.
+
+#### Control flow drift
+
+Example pair: `templates/control-flow/auth_check_v1.toml` and `auth_check_v2.toml` (two builds of a login check).
+
+```python
+result = render_diff("auth_check_v1.toml", "auth_check_v2.toml", "control_flow", output="patch", format="svg",
+                     module_options={"view": "function", "function": "check_login", "code": "full"})
+```
+
+- `module_options` are the module's own drawing options (`view`, `function`, `code`, ...); `interactive_drift()` takes them too. The API's `/diff/render` and `/interactive/drift` take `view` and `function` for control flow.
+- Functions match by id, blocks by address (else id), edges by their ends and type, top-level calls by caller and callee. A block is modified when its id, size, instructions, calls, indirect jump, tail call or section changed; a function when a block, an edge or one of its fields changed.
+- Both engines draw the marks on blocks and edges (function view) or functions and calls (call graph). `show_unchanged=False` keeps the changed blocks and their neighbours in the function view, and the changed functions (themselves, a block or a call) with their callers and callees in the call graph.
 
 ### Change Types
 

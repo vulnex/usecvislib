@@ -19,6 +19,7 @@ Complete command-line interface reference for the Universal Security Visualizati
    - [Component Diagrams (Mode 7)](#component-diagrams-mode-7)
    - [Dependency Graphs (Mode 8)](#dependency-graphs-mode-8)
    - [More Modes (6, 9, 10, 11, 12)](#more-modes-6-9-10-11-12)
+   - [Control Flow Graphs (Mode 14)](#control-flow-graphs-mode-14)
    - [Custom Diagrams (no CLI mode)](#custom-diagrams-no-cli-mode)
 5. [Image Support for Nodes](#image-support-for-nodes)
 6. [Configuration File Formats](#configuration-file-formats)
@@ -109,7 +110,7 @@ usecvis [options]
 | `-m` | `--mode <mode>` | Visualization mode (0-14) | No (default: `0`) |
 | `-s` | `--styleid <id>` | Style identifier from config | No |
 | `-S` | `--stylefile <file>` | Custom style file path | No |
-| `-v` | `--visualization <type>` | Binary visualization type | No (mode 2 only) |
+| `-v` | `--visualization <type>` | Binary visualization type, or the view of modes 10, 11, 12 and 14 (mode 14: `function` or `callgraph`) | No |
 | `-r` | `--report` | Generate the STRIDE Markdown report (not `--html-report`) | No (mode 1 only) |
 | `-p` | `--paths <src,tgt>` | Find attack paths | No (mode 3 only) |
 | `-c` | `--critical` | Analyze critical nodes | No (mode 3 only) |
@@ -122,6 +123,11 @@ usecvis [options]
 | | `--classification <text>` | Classification banner at the top and bottom (e.g. `CONFIDENTIAL`) | No (`-f html` only) |
 | | `--report-footer <text>` | Report footer | No (`-f html` only) |
 | | `--redact <labels>` | Comma-separated field labels to leave out of details, findings and the embedded model (e.g. `IP,Owner`) | No (`-f html` only) |
+| | `--function <name>` | Mode 14: the function to draw (default: the file's entry); with `--import`, comma-separated functions whose blocks are kept | No |
+| | `--code <level>` | Mode 14: instructions per block: `auto` (default, by block count), `full`, `short` (first and last), `none` | No |
+| | `--focus <what>` | Mode 14: `all` (default), `sinks` (the shortest path to each dangerous call), or a block id / address | No |
+| | `--radius <n>` | Mode 14 with `--focus <block>`: blocks drawn around it (default 2) | No |
+| | `--import <tool>` | `radare2` or `rizin`: turn the tool's JSON export (`-i`) into a control flow config (`-o`) | No |
 | | `--shine` | **Deprecated**: modernize Graphviz SVG output (fonts, shadows); use `--render-engine svg` | No (requires `-f svg`) |
 
 ### Visualization Modes
@@ -142,6 +148,7 @@ usecvis [options]
 | `11` | Vulnerability Dependency Tree | Dependencies and the CVEs that reach them |
 | `12` | MAESTRO Agentic Threat Model | Threats to agentic AI systems by layer |
 | `13` | Matrix / Scorecard | Rows by columns, each cell in a named state (always the SVG engine) |
+| `14` | Control Flow Graph | A function's basic blocks or the call graph, with loops, complexity, dangerous calls and paths |
 
 Custom diagrams have no CLI mode: use the Python library, the web UI or the REST API (see [Custom Diagrams](#custom-diagrams-no-cli-mode)).
 
@@ -162,7 +169,7 @@ USecVisLib has two rendering engines, selected with `--render-engine`:
 | Engine | Description |
 |--------|-------------|
 | `graphviz` | Default. Classic Graphviz rendering; all modes, all formats, all existing styles. |
-| `svg` | Modern hand-painted SVG: gradient cards, drop shadows, CVSS badges, interactive in the web UI and as `-f html`. Formats: `png`, `pdf`, `svg`, `html` (not `dot`). Modes 0, 1, 3, 6, 7, 8, 9, 10, 11 and 12 (MAESTRO graph view). |
+| `svg` | Modern hand-painted SVG: gradient cards, drop shadows, CVSS badges, interactive in the web UI and as `-f html`. Formats: `png`, `pdf`, `svg`, `html` (not `dot`). Modes 0, 1, 3, 6, 7, 8, 9, 10, 11, 12 (MAESTRO graph view) and 14; mode 13 always uses it. |
 
 The SVG engine uses its own style presets: `sv_default`, `sv_dark`, `sv_neon`,
 `sv_corporate`, `sv_minimal`. Graphviz presets (`at_*`) and SVG presets are not
@@ -617,6 +624,8 @@ usecvis -m 6 -i tiers_q2.toml --diff tiers_q1.toml -o tiers
 ```
 
 Added elements are outlined in pink-red with a `+`, removed ones faded and dashed with a `−`, modified ones outlined in violet with a `~`. The command prints the added / removed / modified counts and, for mode 6, each new, fixed or changed inversion (e.g. `Changed inversion: app -> db (high -> critical)`). See "Drift Picture" in the Python API guide.
+
+Control flow graphs (mode 14) have a drift picture too: blocks match by address, so a patch shows as added, removed and modified blocks; see [Control Flow Graphs (Mode 14)](#control-flow-graphs-mode-14).
 
 Two ready-made version pairs are in `templates/drift/`: `attack_graph_week1.tml` / `attack_graph_week2.tml` (a finding fixed, a VPN gateway exposed, a CVSS change, a segmented link) and `privilege_gradient_q1.tml` / `privilege_gradient_q2.tml` (one new, two fixed and one changed inversion). Each file's header has the command; the rendered results are in the [gallery](https://vulnex.github.io/usecvislib-gallery/#drift).
 
@@ -1261,6 +1270,90 @@ All of them except Binary Visualization, Mermaid and Cloud also draw with `--ren
 
 ---
 
+### Control Flow Graphs (Mode 14)
+
+Draws and analyzes a control flow graph you give it (written by hand, or imported from radare2, rizin or Ghidra): a function's basic blocks with their instructions, or the call graph. It does not disassemble anything. Full guide: [Control Flow Graph Guide](CONTROL_FLOW_GUIDE.md).
+
+#### Basic Usage
+
+```bash
+# A function's blocks (default view), the entry function by default
+usecvis -m 14 -i templates/control-flow/parse_packet_overflow.toml -o parse_packet
+
+# Another function, first and last instruction per block, disassembler-style colors
+usecvis -m 14 -i program.toml -o handler --function handle_request --code short -s cf_ida
+
+# Only the blocks on the paths to dangerous calls, or a block's neighbourhood
+usecvis -m 14 -i program.toml -o handler --function handle_request --focus sinks
+usecvis -m 14 -i program.toml -o handler --function handle_request --focus 0x401050 --radius 3
+
+# The call graph, imports grouped by library (or section, prefix)
+usecvis -m 14 -i templates/control-flow/service_call_graph.toml -o calls -v callgraph --group-by library
+
+# Interactive page (details, loops, sinks, paths, what-if) and a report
+usecvis -m 14 -i templates/control-flow/parse_packet_overflow.toml -o parse_packet -f html --render-engine svg --html-report
+```
+
+#### Options
+
+| Option | Values | Description |
+|--------|--------|-------------|
+| `-v` | `function` (default), `callgraph` | The view |
+| `--function <name>` | a function id | Function view: the function drawn (default: `[cfg] entry`, else the first declared non-external function) |
+| `--code <level>` | `auto` (default), `full`, `short`, `none` | Instructions per block; `auto` is full up to 40 drawn blocks, short up to 150, none above |
+| `--focus <what>` | `all` (default), `sinks`, a block id or address | Draw every block, the shortest path from the entry to each dangerous call, or the blocks around one block |
+| `--radius <n>` | integer, default 2 | With `--focus <block>`: edges kept around it |
+| `--group-by <field>` | `library`, `section`, `prefix` | Call graph: cluster the functions (default: imports by library) |
+
+The command prints the statistics: functions and blocks, the drawn function's complexity, loops and unreachable blocks, up to 10 dangerous calls (sinks) with their CWE / ATT&CK ids, and the functions that reach both an input call and a sink. Paths are control-flow reachability, not data flow (not taint): a path says the code can get there, not that input does.
+
+#### Drift Between Two Builds
+
+```bash
+# What changed in check_login between two builds (-i the later build, --diff the earlier one)
+usecvis -m 14 -i templates/control-flow/auth_check_v2.toml --diff templates/control-flow/auth_check_v1.toml -o patch
+
+# Only the changed blocks and their neighbours; the call graph's drift with the SVG engine
+usecvis -m 14 -i auth_v2.toml --diff auth_v1.toml -o patch --changes-only
+usecvis -m 14 -i build2.toml --diff build1.toml -o patch -v callgraph --render-engine svg -f svg
+```
+
+Blocks match by address (else id); a block whose instructions, calls or other fields changed is modified. `--function` and `--code` apply to the drift picture too; `--changes-only` keeps the changed blocks (function view) or changed functions (call graph) and their neighbours.
+
+#### Importing radare2 / rizin Exports
+
+```bash
+# Export (the same recipe for both tools; rizin 0.9 has no agfj)
+r2    -q -c 'aaa; aflj; afbj @@F; pdfj @@F; agCj'     ./binary > export.json
+rizin -q -c 'aaa; aflj; afbj @@F; pdfj @@F; agC json' ./binary > export.json
+
+# Convert to a config: binary_cfg.toml (or .json / .yaml from -o, or --convert json)
+usecvis -i export.json -o binary_cfg --import radare2
+
+# Keep only some functions' blocks (id, name or address)
+usecvis -i export.json -o binary_cfg --import rizin --function main,sym._handle
+
+# Draw it
+usecvis -m 14 -i binary_cfg.toml -o main_cfg -f svg
+```
+
+The export is parsed, never run. rizin's `agf json` (a text graph without branch types) is refused with a hint. For Ghidra, run `scripts/ghidra/ExportControlFlow.py` headless or from the Script Manager; see [Importers](CONTROL_FLOW_GUIDE.md#importers-radare2-rizin-and-ghidra).
+
+#### Available Styles
+
+| Style | Engine | Description |
+|-------|--------|-------------|
+| `cf_default` | Graphviz | Clean light board |
+| `cf_dark` | Graphviz | Slate reversing board |
+| `cf_print` | Graphviz | Black on white, for reports and paper |
+| `cf_minimal` | Graphviz | Flat, hairline borders, short code |
+| `cf_ida` | Graphviz | Disassembler graph: green taken, red not taken, blue unconditional |
+| `sv_default`, `sv_dark`, `sv_print`, `sv_corporate`, `sv_minimal` | SVG engine | Interactive pictures, HTML export and reports |
+
+Templates: `templates/control-flow/` (`parse_packet_overflow`, `malware_unpacker_stub`, `auth_check_v1` / `auth_check_v2`, `service_call_graph`, `switch_dispatch`).
+
+---
+
 ### Custom Diagrams (no CLI mode)
 
 Create flexible, schema-driven diagrams with custom node and edge types. `usecvis` has no mode for them: build them with the Python library, the web UI (Custom Diagrams tab) or the REST API.
@@ -1711,6 +1804,7 @@ ls templates/threat-models/
 ls templates/custom-diagrams/
 ls templates/mermaid/
 ls templates/cloud/
+ls templates/control-flow/
 ```
 
 ### Generate from Template
@@ -1745,6 +1839,7 @@ usecvis -m 3 -i templates/attack-graphs/corporate_network.yaml -o output
 | Threat Models | `banking_api`, `cicd_pipeline`, `cloud_infrastructure`, `ecommerce_platform`, `healthcare_system`, `iot_system`, `microservices_architecture`, `saas_multitenant` |
 | Mermaid | `flowchart`, `sequence`, `class`, `state`, `er`, `gantt`, `pie`, `mindmap` |
 | Cloud | `security/zero-trust-architecture`, `microservices/container-orchestration`, `infrastructure/web-app` |
+| Control Flow | `parse_packet_overflow`, `malware_unpacker_stub`, `auth_check_v1` / `auth_check_v2`, `service_call_graph`, `switch_dispatch` |
 
 ---
 
@@ -1856,14 +1951,14 @@ usecvis -i config.toml -o output -f jpeg
 
 #### "Invalid mode"
 
-Valid modes are 0 to 12 (`usecvis -h` lists them):
+Valid modes are 0 to 14 (`usecvis -h` lists them):
 
 ```bash
 # Correct
 usecvis -i config.toml -o output -m 0
 
 # Incorrect
-usecvis -i config.toml -o output -m 13
+usecvis -i config.toml -o output -m 15
 ```
 
 #### "Missing required section"
