@@ -642,12 +642,12 @@ All endpoints require the `X-API-Key` header when `USECVISLIB_AUTH_ENABLED=true`
 
 | Method | Path | Purpose |
 |---|---|---|
-| POST | `/visualize/control-flow` | Render. Query: `format` (png, svg, pdf; html with the SVG engine), `style` (`cf_*` / `sv_*`), `render_engine`, `view` (function / callgraph), `function`, `code` (auto / full / short / none), `focus`, `radius` (0-20), `group_by` (library / section / prefix), `details` and the report options for `format=html` |
+| POST | `/visualize/control-flow` | Render. Query: `format` (png, svg, pdf; html with the SVG engine), `style` (`cf_*` / `sv_*`), `render_engine`, `view` (function / callgraph), `function`, `code` (auto / full / short / none), `focus`, `radius` (0-20), `group_by` (library / section / prefix), `collapse` (none / all / auto / group names) and `max_nodes` (1-10000, for `collapse=auto`), `details` and the report options for `format=html` |
 | POST | `/analyze/control-flow` | Statistics (see [Analysis](#analysis)) with the template metadata |
 | POST | `/validate/control-flow` | `{"valid": ..., "errors": [...]}` |
 | POST | `/interactive/control-flow` | SVG-engine picture and its interactive model (`style` `sv_*`, same view options, `details`) |
 | POST | `/control-flow/paths` | Path search: `source`, `target` (required), `function` (search its blocks; omitted: the call graph), `avoid` (comma-separated), `max_paths` (1-50), `max_length` (1-1000); 5 s time limit. Control-flow reachability, not data flow |
-| POST | `/control-flow/import` | radare2 / rizin export to a config: `tool`, `format`, `functions`; `.json` upload up to 20 MB |
+| POST | `/control-flow/import` | radare2 / rizin export to a config: `tool`, `format`, `functions`, `runtime` (true keeps the C runtime's start-up code); `.json` upload up to 20 MB |
 
 Also: `/diff/render` and `/interactive/drift` (drift of two builds; `view`, `function`), `/diff/compare` and `/diff/series` (data diff), `/batch/visualize`, `/export/data`, and `GET /styles` (key `control_flow`). The OpenAPI schema is at `http://localhost:8003/docs`.
 

@@ -2677,7 +2677,7 @@ to = "parse_packet"
 [analysis]                           # optional
 sinks = ["custom_copy"]              # added to the API catalog's sinks
 sources = ["recv_frame"]             # added to its sources
-ignore = ["memset"]                  # catalog entries not to report
+ignore = ["memset"]                  # catalog entries not to report ("argv": the program arguments)
 report_fortified = false             # true: report __*_chk calls as sinks
 ```
 

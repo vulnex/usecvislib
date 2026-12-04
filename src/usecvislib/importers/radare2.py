@@ -301,7 +301,7 @@ def parse_exports(text: str) -> dict[str, Any]:
 def import_exports(text: str, **header: Any) -> dict[str, Any]:
     """A Control Flow Graph config from radare2 / rizin JSON output (``parse_exports``, then ``from_radare2``).
 
-    ``header`` takes ``from_radare2``'s ``name``, ``binary``, ``arch`` and ``entry``.
+    ``header`` takes ``from_radare2``'s ``name``, ``binary``, ``arch``, ``entry``, ``only`` and ``runtime``.
     """
     return from_radare2(**parse_exports(text), **header)
 

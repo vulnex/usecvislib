@@ -2369,6 +2369,8 @@ calls.exposure()["reach_both"]                                     # functions r
 | `focus` | str | `"all"` | Function view: `"all"`, `"sinks"` (the shortest path from the entry to each sink call) or a block id / address (its neighbourhood) |
 | `radius` | int | `2` | With `focus=<block>`: edges kept around it |
 | `group_by` | str | `None` | Call graph: `"library"`, `"section"` or `"prefix"` clusters (default: imports by library) |
+| `collapse` | bool / str / list | `None` | Call graph: `False` / `"none"`, `True` / `"all"`, `"auto"`, or group names (`"libc.so.6"`, a list or comma-separated): draw a group as one summary card |
+| `max_nodes` | int | `300` | Call graph: node target for `collapse="auto"` (largest groups first) |
 | `render_engine` | str | `"graphviz"` | `"graphviz"` or `"svg"` |
 
 #### Methods
@@ -2387,8 +2389,8 @@ calls.exposure()["reach_both"]                                     # functions r
 
 Paths are **control-flow reachability, not data flow** (not taint): each result carries `"kind": "control-flow reachability (not data flow)"` and `truncated` when a bound was hit.
 
-- The catalog is `usecvislib/models/controlflow_apis.json` (sinks: memory copy, unbounded string, format string, command execution, memory / code injection, dynamic loading, weak crypto; sources: input). `usecvislib.controlflow.normalize_api_name(name)` strips import / thunk prefixes, PLT and symbol versions, a leading `_` and Windows `A` / `W` suffixes, and returns `(name, fortified)`; `__memcpy_chk` is the fortified `memcpy`, not reported unless `[analysis] report_fortified = true`.
-- `[analysis]` in the file adds `sinks` / `sources` and removes `ignore` entries.
+- The catalog is `usecvislib/models/controlflow_apis.json` (sinks: memory copy, unbounded string, format string, command execution, memory / code injection, dynamic loading, weak crypto; sources: input; entry points: the entry block of `main`, `wmain`, `WinMain` and the like is the source `argv`, the program's arguments). `usecvislib.controlflow.normalize_api_name(name)` strips import / thunk prefixes, PLT and symbol versions, a leading `_` and Windows `A` / `W` suffixes, and returns `(name, fortified)`; `__memcpy_chk` is the fortified `memcpy`, not reported unless `[analysis] report_fortified = true`.
+- `[analysis]` in the file adds `sinks` / `sources` and removes `ignore` entries (`ignore = ["argv"]` leaves the program arguments out).
 - Interactive model: block (or function) details, `loop` / `calls` / `sink category` (or `role` / `library`) filters, **Loops**, **Sinks**, **Inputs**, **Unreachable**, **Complexity** and **Exposure** overlays, precomputed paths (`views.paths`) and in-browser path search (`views.path_search`); what-if **Remove block**, **Remove function**, **Block edge**. `details="minimal"` drops instructions and tags. The HTML report lists sink calls with their paths, input calls, loops, unreachable blocks and indirect jumps (function view), or functions by complexity and exposure (call graph).
 - Drift: `render_diff(old, new, "control_flow", module_options={"view": ..., "function": ...})`; see [Drift Picture](#drift-picture).
 
@@ -3633,11 +3635,12 @@ Problems with the manifest and with each picture's configuration (`[]` when vali
 
 | Module | Options |
 |--------|---------|
-| Attack trees, threat models, component diagrams, dependency graphs | none |
+| Attack trees, threat models, component diagrams, dependency graphs, matrices | none |
 | Kill chain, MAESTRO | `view` |
 | Incident timeline, vuln tree | `mode` |
 | Attack graphs | `group_by`, `collapse`, `max_nodes` |
 | Privilege gradients | `group_by`, `collapse`, `max_nodes`, `keep`, `keep_ids` |
+| Control flow graphs | `view`, `group_by`, `collapse`, `max_nodes` |
 
 ##### `build(details: str = "full") -> Dict[str, Any]`
 
