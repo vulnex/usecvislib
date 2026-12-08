@@ -19,7 +19,7 @@
 -->
 <template>
   <div class="path-picker">
-    <span class="label">Attack paths</span>
+    <span class="label">{{ attackPaths ? 'Attack paths' : 'Paths' }}</span>
     <select v-model="source" aria-label="Path source">
       <option value="">From…</option>
       <option v-for="n in sourceOptions" :key="n.id" :value="n.id">{{ n.label }}</option>
@@ -47,6 +47,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { pathPairs } from '../../interactive/usv_interactive.js'
 
 const props = defineProps({
   model: { type: Object, required: true },
@@ -66,7 +67,8 @@ const loading = ref(false)
 const searched = ref(false)
 const error = ref(null)
 
-const precomputed = computed(() => props.model.views?.attack_paths || [])
+const precomputed = computed(() => pathPairs(props.model.views))
+const attackPaths = computed(() => !!props.model.views?.attack_paths)
 
 function option(id) {
   return { id, label: props.model.nodes[id]?.label || id }

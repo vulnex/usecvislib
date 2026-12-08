@@ -53,3 +53,27 @@ describe('matrix templates', () => {
     expect(result.suggestedPanel).toBe('Matrix')
   })
 })
+
+describe('control flow templates', () => {
+  it.each([
+    'control-flow/parse_packet_overflow.toml',
+    'control-flow/malware_unpacker_stub.toml',
+    'control-flow/auth_check_v1.toml',
+    'control-flow/auth_check_v2.toml',
+    'control-flow/service_call_graph.toml',
+    'control-flow/switch_dispatch.toml'
+  ])('%s is a control flow graph', (path) => {
+    expect(detectTemplateType(template(path), 'toml').type).toBe(TemplateType.CONTROL_FLOW)
+  })
+
+  it('a functions table (keyed by id) in JSON is detected too', () => {
+    const json = JSON.stringify({ cfg: { name: 'x' }, functions: { main: { blocks: [{ id: 'b0' }] } } })
+    expect(detectTemplateType(json, 'json').type).toBe(TemplateType.CONTROL_FLOW)
+  })
+
+  it('a control flow graph in another panel is flagged', () => {
+    const result = validateTemplateType(template('control-flow/auth_check_v1.toml'), TemplateType.VULN_TREE, 'toml')
+    expect(result.matches).toBe(false)
+    expect(result.suggestedPanel).toBe('Control Flow')
+  })
+})

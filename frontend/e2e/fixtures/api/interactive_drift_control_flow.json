@@ -1,0 +1,364 @@
+{
+ "model": {
+  "edges": [
+   {
+    "diff": "unchanged",
+    "fields": [
+     {
+      "label": "Type",
+      "value": "true"
+     }
+    ],
+    "from": "check_login__lookup",
+    "id": "check_login__lookup>check_login__deny#0",
+    "kind": "cf-true",
+    "to": "check_login__deny"
+   },
+   {
+    "diff": "unchanged",
+    "fields": [
+     {
+      "label": "Type",
+      "value": "false"
+     }
+    ],
+    "from": "check_login__lookup",
+    "id": "check_login__lookup>check_login__length#0",
+    "kind": "cf-false",
+    "to": "check_login__length"
+   },
+   {
+    "diff": "unchanged",
+    "fields": [
+     {
+      "label": "Type",
+      "value": "true"
+     }
+    ],
+    "from": "check_login__length",
+    "id": "check_login__length>check_login__deny#0",
+    "kind": "cf-true",
+    "to": "check_login__deny"
+   },
+   {
+    "diff": "removed",
+    "fields": [
+     {
+      "label": "Type",
+      "value": "false"
+     }
+    ],
+    "from": "check_login__length",
+    "id": "check_login__length>check_login__grant#0",
+    "kind": "cf-false",
+    "to": "check_login__grant"
+   },
+   {
+    "diff": "added",
+    "fields": [
+     {
+      "label": "Type",
+      "value": "false"
+     }
+    ],
+    "from": "check_login__length",
+    "id": "check_login__length>check_login__compare#0",
+    "kind": "cf-false",
+    "to": "check_login__compare"
+   },
+   {
+    "diff": "added",
+    "fields": [
+     {
+      "label": "Type",
+      "value": "true"
+     }
+    ],
+    "from": "check_login__compare",
+    "id": "check_login__compare>check_login__deny#0",
+    "kind": "cf-true",
+    "to": "check_login__deny"
+   },
+   {
+    "diff": "added",
+    "fields": [
+     {
+      "label": "Type",
+      "value": "false"
+     }
+    ],
+    "from": "check_login__compare",
+    "id": "check_login__compare>check_login__grant#0",
+    "kind": "cf-false",
+    "to": "check_login__grant"
+   }
+  ],
+  "facets": {
+   "calls": [
+    "sink",
+    "input",
+    "other calls",
+    "no calls"
+   ],
+   "change": [
+    "added",
+    "modified",
+    "unchanged"
+   ],
+   "kind": [
+    "entry",
+    "normal",
+    "exit"
+   ],
+   "loop": [
+    "in a loop",
+    "not in a loop"
+   ]
+  },
+  "groups": {},
+  "module": "controlflow",
+  "nodes": {
+   "check_login__compare": {
+    "diff": "added",
+    "facets": {
+     "calls": "other calls",
+     "change": "added",
+     "loop": "not in a loop"
+    },
+    "fields": [
+     {
+      "label": "Function",
+      "value": "check_login"
+     },
+     {
+      "label": "Address",
+      "value": "0x40201c"
+     },
+     {
+      "label": "Block",
+      "value": "compare"
+     },
+     {
+      "label": "Kind",
+      "value": "normal"
+     }
+    ],
+    "kind": "normal",
+    "label": "0x40201c",
+    "lists": [
+     {
+      "items": [
+       "CRYPTO_memcmp"
+      ],
+      "label": "Calls"
+     },
+     {
+      "items": [
+       "mov rdi, [rax+0x10]",
+       "mov rsi, rbx",
+       "call CRYPTO_memcmp",
+       "test eax, eax",
+       "jnz 0x402080"
+      ],
+      "label": "Instructions"
+     }
+    ]
+   },
+   "check_login__deny": {
+    "diff": "unchanged",
+    "facets": {
+     "calls": "no calls",
+     "change": "unchanged",
+     "loop": "not in a loop"
+    },
+    "fields": [
+     {
+      "label": "Function",
+      "value": "check_login"
+     },
+     {
+      "label": "Address",
+      "value": "0x402080"
+     },
+     {
+      "label": "Block",
+      "value": "deny"
+     },
+     {
+      "label": "Kind",
+      "value": "exit"
+     }
+    ],
+    "kind": "exit",
+    "label": "0x402080",
+    "lists": [
+     {
+      "items": [
+       "xor eax, eax",
+       "ret"
+      ],
+      "label": "Instructions"
+     }
+    ]
+   },
+   "check_login__grant": {
+    "diff": "modified",
+    "facets": {
+     "calls": "other calls",
+     "change": "modified",
+     "loop": "not in a loop"
+    },
+    "fields": [
+     {
+      "label": "Function",
+      "value": "check_login"
+     },
+     {
+      "label": "Address",
+      "value": "0x402040"
+     },
+     {
+      "label": "Block",
+      "value": "grant"
+     },
+     {
+      "label": "Kind",
+      "value": "exit"
+     }
+    ],
+    "kind": "exit",
+    "label": "0x402040",
+    "lists": [
+     {
+      "items": [
+       "audit_login"
+      ],
+      "label": "Calls"
+     },
+     {
+      "items": [
+       "mov rdi, rbx",
+       "call audit_login",
+       "mov eax, 1",
+       "ret"
+      ],
+      "label": "Instructions"
+     }
+    ]
+   },
+   "check_login__length": {
+    "diff": "modified",
+    "facets": {
+     "calls": "no calls",
+     "change": "modified",
+     "loop": "not in a loop"
+    },
+    "fields": [
+     {
+      "label": "Function",
+      "value": "check_login"
+     },
+     {
+      "label": "Address",
+      "value": "0x402010"
+     },
+     {
+      "label": "Block",
+      "value": "length"
+     },
+     {
+      "label": "Kind",
+      "value": "normal"
+     }
+    ],
+    "kind": "normal",
+    "label": "0x402010",
+    "lists": [
+     {
+      "items": [
+       "mov rdx, [rbp-0x18]",
+       "cmp rdx, [rax+0x18]",
+       "jne 0x402080"
+      ],
+      "label": "Instructions"
+     }
+    ]
+   },
+   "check_login__lookup": {
+    "diff": "unchanged",
+    "facets": {
+     "calls": "other calls",
+     "change": "unchanged",
+     "loop": "not in a loop"
+    },
+    "fields": [
+     {
+      "label": "Function",
+      "value": "check_login"
+     },
+     {
+      "label": "Address",
+      "value": "0x402000"
+     },
+     {
+      "label": "Block",
+      "value": "lookup"
+     },
+     {
+      "label": "Kind",
+      "value": "entry"
+     }
+    ],
+    "kind": "entry",
+    "label": "0x402000",
+    "lists": [
+     {
+      "items": [
+       "find_user"
+      ],
+      "label": "Calls"
+     },
+     {
+      "items": [
+       "mov rbx, rsi",
+       "call find_user",
+       "test rax, rax",
+       "jz 0x402080"
+      ],
+      "label": "Instructions"
+     }
+    ]
+   }
+  },
+  "title": "check_login (build 2)",
+  "version": 1,
+  "views": {
+   "drift": {
+    "added": [
+     "check_login__compare",
+     "check_login__length>check_login__compare#0",
+     "check_login__compare>check_login__deny#0",
+     "check_login__compare>check_login__grant#0"
+    ],
+    "modified": [
+     "check_login__length",
+     "check_login__grant"
+    ],
+    "removed": [
+     "check_login__length>check_login__grant#0"
+    ]
+   },
+   "entries": [
+    "check_login__lookup"
+   ],
+   "path_search": true
+  }
+ },
+ "summary": {
+  "added": 9,
+  "modified": 8,
+  "removed": 6,
+  "total": 23
+ },
+ "svg": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"411.06\" height=\"697.35\" viewBox=\"-39.94 -40.18 411.06 697.35\" preserveAspectRatio=\"xMidYMid meet\" class=\"usv-svg usv-controlflow\" data-usv-engine=\"svg\" data-usv-module=\"controlflow\" data-usv-theme=\"sv_default\"><defs><filter id=\"usv-shadow-0\" x=\"-20%\" y=\"-20%\" width=\"140%\" height=\"140%\"><feDropShadow dx=\"0\" dy=\"1.2\" stdDeviation=\"2\" flood-color=\"#0f172a\" flood-opacity=\"0.28\" /></filter><marker id=\"usv-arrow-1\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 9 5 L 0 9 z\" fill=\"#15803d\" /></marker><marker id=\"usv-arrow-2\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 9 5 L 0 9 z\" fill=\"#b91c1c\" /></marker><marker id=\"usv-arrow-3\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 9 5 L 0 9 z\" fill=\"#94a3b8\" /></marker><marker id=\"usv-arrow-4\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 9 5 L 0 9 z\" fill=\"#d6336c\" /></marker></defs><style type=\"text/css\">\n.usv-controlflow text { font-family: Helvetica Neue, Helvetica, Arial, sans-serif; }\n.usv-controlflow .usv-node:hover rect, .usv-controlflow .usv-node:hover polygon { stroke-width: 2.4; }\n</style><rect x=\"-39.94\" y=\"-40.18\" width=\"411.06\" height=\"697.35\" rx=\"0\" fill=\"#f8fafc\" stroke=\"none\" stroke-width=\"0\" /><g class=\"usv-edge usv-edge--cf-true usv-diff--unchanged\" data-diff=\"unchanged\" data-from=\"check_login__lookup\" data-to=\"check_login__deny\" data-type=\"true\"><path d=\"M 263.47 111.41 C 267.06 158.08 271.83 226.89 274 287 C 276.27 350.07 274.78 365.89 275 429 C 275.02 435.67 275.65 437.37 275 444 C 274.12 452.93 272.63 462.41 270.94 471.42 L 268.97 481.35\" fill=\"none\" stroke=\"#15803d\" stroke-width=\"1.5\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--cf-false usv-diff--unchanged\" data-diff=\"unchanged\" data-from=\"check_login__lookup\" data-to=\"check_login__length\" data-type=\"false\"><path d=\"M 224.2 111.21 C 216.24 123.72 207.83 136.95 200.04 149.2 L 194.49 157.92\" fill=\"none\" stroke=\"#b91c1c\" stroke-width=\"1.5\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-2)\" /></g><g class=\"usv-edge usv-edge--cf-true usv-diff--unchanged\" data-diff=\"unchanged\" data-from=\"check_login__length\" data-to=\"check_login__deny\" data-type=\"true\"><path d=\"M 198.58 240.32 C 207.69 254.47 216.92 270.86 223 287 C 246.18 348.48 255.26 424.62 258.79 471.36 L 259.49 481.44\" fill=\"none\" stroke=\"#15803d\" stroke-width=\"1.5\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-1)\" /></g><g class=\"usv-edge usv-edge--cf-false usv-diff--removed\" data-diff=\"removed\" data-from=\"check_login__length\" data-to=\"check_login__grant\" data-type=\"false\" opacity=\"0.35\"><path d=\"M 97.42 226.72 C 71.03 240.47 43.95 260.11 29 287 C 1.07 337.24 16.68 402.6 35.81 450.37 L 39.67 459.68\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-dasharray=\"4.5 3.75\" marker-end=\"url(#usv-arrow-3)\" /></g><g class=\"usv-edge usv-edge--cf-false usv-diff--added\" data-diff=\"added\" data-from=\"check_login__length\" data-to=\"check_login__compare\" data-type=\"false\"><path d=\"M 159.26 240.32 C 156.53 251.61 153.48 264.24 150.45 276.78 L 148.03 286.79\" fill=\"none\" stroke=\"#d6336c\" stroke-width=\"2.5\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-4)\" /></g><g class=\"usv-edge usv-edge--cf-true usv-diff--added\" data-diff=\"added\" data-from=\"check_login__compare\" data-to=\"check_login__deny\" data-type=\"true\"><path d=\"M 181.76 413.28 C 197.44 433.31 214.42 455 228.63 473.15 L 234.94 481.22\" fill=\"none\" stroke=\"#d6336c\" stroke-width=\"2.5\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-4)\" /></g><g class=\"usv-edge usv-edge--cf-false usv-diff--added\" data-diff=\"added\" data-from=\"check_login__compare\" data-to=\"check_login__grant\" data-type=\"false\"><path d=\"M 108.24 413.28 C 103.43 425.38 98.38 438.09 93.54 450.26 L 89.71 459.88\" fill=\"none\" stroke=\"#d6336c\" stroke-width=\"2.5\" stroke-linecap=\"round\" marker-end=\"url(#usv-arrow-4)\" /></g><g class=\"usv-node usv-node--entry usv-diff--unchanged\" data-address=\"0x402000\" data-block=\"lookup\" data-diff=\"unchanged\" data-function=\"check_login\" data-kind=\"entry\" data-label=\"0x402000\" data-node-id=\"check_login__lookup\"><rect x=\"186.88\" y=\"-0.18\" width=\"144.24\" height=\"111.35\" rx=\"8\" fill=\"#ffffff\" stroke=\"#0f766e\" stroke-width=\"1.2\" filter=\"url(#usv-shadow-0)\" /><text x=\"198.88\" y=\"20.52\" text-anchor=\"start\" font-size=\"11.7\" fill=\"#0f172a\" font-weight=\"bold\">0x402000   lookup</text><text x=\"198.88\" y=\"35.67\" text-anchor=\"start\" font-size=\"9.88\" fill=\"#475569\">calls find_user</text><text x=\"198.88\" y=\"53.5\" text-anchor=\"start\" font-size=\"10.14\" fill=\"#334155\" xml:space=\"preserve\" style=\"font-family: DejaVu Sans Mono, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace; white-space: pre\">mov rbx, rsi</text><text x=\"198.88\" y=\"68.21\" text-anchor=\"start\" font-size=\"10.14\" fill=\"#334155\" xml:space=\"preserve\" style=\"font-family: DejaVu Sans Mono, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace; white-space: pre\">call find_user</text><text x=\"198.88\" y=\"82.91\" text-anchor=\"start\" font-size=\"10.14\" fill=\"#334155\" xml:space=\"preserve\" style=\"font-family: DejaVu Sans Mono, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace; white-space: pre\">test rax, rax</text><text x=\"198.88\" y=\"97.61\" text-anchor=\"start\" font-size=\"10.14\" fill=\"#334155\" xml:space=\"preserve\" style=\"font-family: DejaVu Sans Mono, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace; white-space: pre\">jz 0x402080</text></g><g class=\"usv-node usv-node--normal usv-diff--modified\" data-address=\"0x402010\" data-block=\"length\" data-diff=\"modified\" data-function=\"check_login\" data-kind=\"normal\" data-label=\"0x402010\" data-node-id=\"check_login__length\"><rect x=\"97.28\" y=\"157.84\" width=\"143.45\" height=\"82.32\" rx=\"8\" fill=\"#ffffff\" stroke=\"#7c3aed\" stroke-width=\"3\" filter=\"url(#usv-shadow-0)\" /><text x=\"109.28\" y=\"178.54\" text-anchor=\"start\" font-size=\"11.7\" fill=\"#0f172a\" font-weight=\"bold\">0x402010   length</text><text x=\"109.28\" y=\"197.19\" text-anchor=\"start\" font-size=\"10.14\" fill=\"#334155\" xml:space=\"preserve\" style=\"font-family: DejaVu Sans Mono, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace; white-space: pre\">mov rdx, [rbp-0x18]</text><text x=\"109.28\" y=\"211.9\" text-anchor=\"start\" font-size=\"10.14\" fill=\"#334155\" xml:space=\"preserve\" style=\"font-family: DejaVu Sans Mono, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace; white-space: pre\">cmp rdx, [rax+0x18]</text><text x=\"109.28\" y=\"226.6\" text-anchor=\"start\" font-size=\"10.14\" fill=\"#334155\" xml:space=\"preserve\" style=\"font-family: DejaVu Sans Mono, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace; white-space: pre\">jne 0x402080</text></g><g class=\"usv-node usv-node--normal usv-diff--added\" data-address=\"0x40201c\" data-block=\"compare\" data-diff=\"added\" data-function=\"check_login\" data-kind=\"normal\" data-label=\"0x40201c\" data-node-id=\"check_login__compare\"><rect x=\"55.22\" y=\"286.97\" width=\"155.56\" height=\"126.06\" rx=\"8\" fill=\"#ffffff\" stroke=\"#d6336c\" stroke-width=\"3\" filter=\"url(#usv-shadow-0)\" /><text x=\"67.22\" y=\"307.67\" text-anchor=\"start\" font-size=\"11.7\" fill=\"#0f172a\" font-weight=\"bold\">0x40201c   compare</text><text x=\"67.22\" y=\"322.82\" text-anchor=\"start\" font-size=\"9.88\" fill=\"#475569\">calls CRYPTO_memcmp</text><text x=\"67.22\" y=\"340.65\" text-anchor=\"start\" font-size=\"10.14\" fill=\"#334155\" xml:space=\"preserve\" style=\"font-family: DejaVu Sans Mono, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace; white-space: pre\">mov rdi, [rax+0x10]</text><text x=\"67.22\" y=\"355.36\" text-anchor=\"start\" font-size=\"10.14\" fill=\"#334155\" xml:space=\"preserve\" style=\"font-family: DejaVu Sans Mono, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace; white-space: pre\">mov rsi, rbx</text><text x=\"67.22\" y=\"370.06\" text-anchor=\"start\" font-size=\"10.14\" fill=\"#334155\" xml:space=\"preserve\" style=\"font-family: DejaVu Sans Mono, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace; white-space: pre\">call CRYPTO_memcmp</text><text x=\"67.22\" y=\"384.76\" text-anchor=\"start\" font-size=\"10.14\" fill=\"#334155\" xml:space=\"preserve\" style=\"font-family: DejaVu Sans Mono, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace; white-space: pre\">test eax, eax</text><text x=\"67.22\" y=\"399.46\" text-anchor=\"start\" font-size=\"10.14\" fill=\"#334155\" xml:space=\"preserve\" style=\"font-family: DejaVu Sans Mono, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace; white-space: pre\">jnz 0x402080</text></g><g class=\"usv-node usv-node--exit usv-diff--modified\" data-address=\"0x402040\" data-block=\"grant\" data-diff=\"modified\" data-function=\"check_login\" data-kind=\"exit\" data-label=\"0x402040\" data-node-id=\"check_login__grant\"><rect x=\"0.06\" y=\"459.82\" width=\"135.89\" height=\"111.35\" rx=\"8\" fill=\"#ffffff\" stroke=\"#7c3aed\" stroke-width=\"3\" filter=\"url(#usv-shadow-0)\" /><text x=\"12.06\" y=\"480.52\" text-anchor=\"start\" font-size=\"11.7\" fill=\"#0f172a\" font-weight=\"bold\">0x402040   grant</text><text x=\"12.06\" y=\"495.67\" text-anchor=\"start\" font-size=\"9.88\" fill=\"#475569\">calls audit_login</text><text x=\"12.06\" y=\"513.5\" text-anchor=\"start\" font-size=\"10.14\" fill=\"#334155\" xml:space=\"preserve\" style=\"font-family: DejaVu Sans Mono, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace; white-space: pre\">mov rdi, rbx</text><text x=\"12.06\" y=\"528.21\" text-anchor=\"start\" font-size=\"10.14\" fill=\"#334155\" xml:space=\"preserve\" style=\"font-family: DejaVu Sans Mono, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace; white-space: pre\">call audit_login</text><text x=\"12.06\" y=\"542.91\" text-anchor=\"start\" font-size=\"10.14\" fill=\"#334155\" xml:space=\"preserve\" style=\"font-family: DejaVu Sans Mono, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace; white-space: pre\">mov eax, 1</text><text x=\"12.06\" y=\"557.61\" text-anchor=\"start\" font-size=\"10.14\" fill=\"#334155\" xml:space=\"preserve\" style=\"font-family: DejaVu Sans Mono, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace; white-space: pre\">ret</text></g><g class=\"usv-node usv-node--exit usv-diff--unchanged\" data-address=\"0x402080\" data-block=\"deny\" data-diff=\"unchanged\" data-function=\"check_login\" data-kind=\"exit\" data-label=\"0x402080\" data-node-id=\"check_login__deny\"><rect x=\"194.88\" y=\"481.69\" width=\"132.25\" height=\"67.62\" rx=\"8\" fill=\"#ffffff\" stroke=\"#334155\" stroke-width=\"1.2\" filter=\"url(#usv-shadow-0)\" /><text x=\"206.88\" y=\"502.39\" text-anchor=\"start\" font-size=\"11.7\" fill=\"#0f172a\" font-weight=\"bold\">0x402080   deny</text><text x=\"206.88\" y=\"521.04\" text-anchor=\"start\" font-size=\"10.14\" fill=\"#334155\" xml:space=\"preserve\" style=\"font-family: DejaVu Sans Mono, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace; white-space: pre\">xor eax, eax</text><text x=\"206.88\" y=\"535.75\" text-anchor=\"start\" font-size=\"10.14\" fill=\"#334155\" xml:space=\"preserve\" style=\"font-family: DejaVu Sans Mono, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace; white-space: pre\">ret</text></g><g class=\"usv-badge usv-badge--diff\" data-value=\"~\" data-ref=\"check_login__length\"><rect x=\"90.94\" y=\"231.32\" width=\"19.07\" height=\"17.68\" rx=\"8.84\" fill=\"#7c3aed\" stroke=\"#f8fafc\" stroke-width=\"1.77\" /><text x=\"100.48\" y=\"244.14\" text-anchor=\"middle\" font-size=\"11.05\" font-weight=\"bold\" fill=\"#ffffff\">~</text></g><g class=\"usv-badge usv-badge--diff\" data-value=\"+\" data-ref=\"check_login__compare\"><rect x=\"48.88\" y=\"404.19\" width=\"19.07\" height=\"17.68\" rx=\"8.84\" fill=\"#d6336c\" stroke=\"#f8fafc\" stroke-width=\"1.77\" /><text x=\"58.42\" y=\"417.01\" text-anchor=\"middle\" font-size=\"11.05\" font-weight=\"bold\" fill=\"#ffffff\">+</text></g><g class=\"usv-badge usv-badge--diff\" data-value=\"~\" data-ref=\"check_login__grant\"><rect x=\"-6.28\" y=\"562.34\" width=\"19.07\" height=\"17.68\" rx=\"8.84\" fill=\"#7c3aed\" stroke=\"#f8fafc\" stroke-width=\"1.77\" /><text x=\"3.26\" y=\"575.15\" text-anchor=\"middle\" font-size=\"11.05\" font-weight=\"bold\" fill=\"#ffffff\">~</text></g><text x=\"-19.94\" y=\"-18.18\" text-anchor=\"start\" font-size=\"15\" font-weight=\"600\" fill=\"#111827\" opacity=\"0.65\" letter-spacing=\"0.4\">check_login @ 0x402000</text><g class=\"usv-edge-label\" data-from=\"check_login__lookup\" data-to=\"check_login__deny\"><text x=\"281.5\" y=\"267.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">T</text><text x=\"281.5\" y=\"267.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#15803d\">T</text></g><g class=\"usv-edge-label\" data-from=\"check_login__lookup\" data-to=\"check_login__length\"><text x=\"220.5\" y=\"138.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">F</text><text x=\"220.5\" y=\"138.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#b91c1c\">F</text></g><g class=\"usv-edge-label\" data-from=\"check_login__length\" data-to=\"check_login__deny\"><text x=\"260.5\" y=\"353.6\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">T</text><text x=\"260.5\" y=\"353.6\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#15803d\">T</text></g><g class=\"usv-edge-label\" data-from=\"check_login__length\" data-to=\"check_login__grant\"><text x=\"35.5\" y=\"353.6\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">F</text><text x=\"35.5\" y=\"353.6\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#b91c1c\">F</text></g><g class=\"usv-edge-label\" data-from=\"check_login__length\" data-to=\"check_login__compare\"><text x=\"162.5\" y=\"267.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">F</text><text x=\"162.5\" y=\"267.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#b91c1c\">F</text></g><g class=\"usv-edge-label\" data-from=\"check_login__compare\" data-to=\"check_login__deny\"><text x=\"212.5\" y=\"440.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">T</text><text x=\"212.5\" y=\"440.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#15803d\">T</text></g><g class=\"usv-edge-label\" data-from=\"check_login__compare\" data-to=\"check_login__grant\"><text x=\"107.5\" y=\"440.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#f8fafc\" stroke=\"#f8fafc\" stroke-width=\"3.2\" stroke-linejoin=\"round\">F</text><text x=\"107.5\" y=\"440.1\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" letter-spacing=\"0.3\" fill=\"#b91c1c\">F</text></g><g class=\"usv-legend\"><rect x=\"0.06\" y=\"622.58\" width=\"17.68\" height=\"11.05\" rx=\"3\" fill=\"none\" stroke=\"#d6336c\" stroke-width=\"2\" /><text x=\"23.26\" y=\"631.98\" text-anchor=\"start\" font-size=\"11.05\" fill=\"#111827\">+ added</text><rect x=\"92.47\" y=\"622.58\" width=\"17.68\" height=\"11.05\" rx=\"3\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" /><text x=\"115.67\" y=\"631.98\" text-anchor=\"start\" font-size=\"11.05\" fill=\"#111827\" style=\"font-family: DejaVu Sans, Segoe UI Symbol, Apple Symbols, sans-serif\">− removed</text><rect x=\"199.24\" y=\"622.58\" width=\"17.68\" height=\"11.05\" rx=\"3\" fill=\"none\" stroke=\"#7c3aed\" stroke-width=\"2\" /><text x=\"222.45\" y=\"631.98\" text-anchor=\"start\" font-size=\"11.05\" fill=\"#111827\">~ modified</text></g></svg>"
+}

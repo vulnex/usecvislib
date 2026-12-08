@@ -45,6 +45,7 @@ if TYPE_CHECKING:
     from .attacktrees import AttackTrees
     from .base import VisualizationBase
     from .componentdiagram import ComponentDiagram
+    from .controlflow import ControlFlowGraph
     from .dependencygraph import DependencyGraph
     from .killchain import KillChain
     from .matrix import MatrixChart
@@ -1932,3 +1933,146 @@ class TrendBuilder:
         from .trend import TrendChart
 
         return _from_data(TrendChart, self._data, outputfile, format=format, styleid=styleid or None)
+
+
+class ControlFlowBuilder:
+    """Builder for control flow graphs: functions, their blocks and edges, and calls.
+
+    Example:
+        >>> builder = ControlFlowBuilder("parse_packet", binary="libpkt.so")
+        >>> builder.add_function("parse_packet", address=0x401000)
+        >>> builder.add_block("parse_packet", "b0", address=0x401000, instructions=["cmp rsi, 8", "jb 0x401090"])
+        >>> builder.add_block("parse_packet", "b1", calls=["memcpy"], instructions=["call memcpy"])
+        >>> builder.add_edge("parse_packet", "b0", "b1", "false")
+        >>> builder.add_function("memcpy", external=True, library="libc.so.6")
+        >>> cfg = builder.to_control_flow("parse_packet")
+    """
+
+    def __init__(self, name: str, binary: str = "", arch: str = "", entry: str = ""):
+        header: dict[str, Any] = {"name": name}
+        for key, value in (("binary", binary), ("arch", arch), ("entry", entry)):
+            if value:
+                header[key] = value
+        self._data: dict[str, Any] = {"cfg": header, "functions": []}
+        self._functions: dict[str, dict[str, Any]] = {}
+
+    def add_function(
+        self,
+        function_id: str,
+        name: str = "",
+        address: Any = None,
+        external: bool = False,
+        library: str = "",
+        section: str = "",
+        tags: Optional[dict[str, list[str]]] = None,
+        size: Optional[int] = None,
+        signature: str = "",
+        attrs: Optional[dict[str, Any]] = None,
+    ) -> ControlFlowBuilder:
+        """Add a function (``external`` for an import, which has no blocks)."""
+        func: dict[str, Any] = {"id": function_id}
+        for key, value in (
+            ("name", name),
+            ("address", address),
+            ("size", size),
+            ("signature", signature),
+            ("library", library),
+            ("section", section),
+        ):
+            if value not in (None, ""):
+                func[key] = value
+        if attrs:
+            func["attrs"] = dict(attrs)
+        if external:
+            func["external"] = True
+        else:
+            func["blocks"], func["edges"] = [], []
+        if tags:
+            func["tags"] = tags
+        self._functions[function_id] = func
+        self._data["functions"].append(func)
+        return self
+
+    def _internal(self, function_id: str) -> dict[str, Any]:
+        if function_id not in self._functions:
+            self.add_function(function_id)
+        func = self._functions[function_id]
+        if func.get("external"):
+            raise ValueError(f"Function '{function_id}' is external: it has no blocks")
+        return func
+
+    def add_block(
+        self,
+        function_id: str,
+        block_id: str,
+        address: Any = None,
+        instructions: Optional[list[str]] = None,
+        calls: Optional[list[str]] = None,
+        kind: str = "",
+        indirect: bool = False,
+        tail_call: str = "",
+        size: Optional[int] = None,
+        attrs: Optional[dict[str, Any]] = None,
+    ) -> ControlFlowBuilder:
+        """Add a basic block to a function (the function is added on first use)."""
+        block: dict[str, Any] = {"id": block_id}
+        if address is not None:
+            block["address"] = address
+        if size is not None:
+            block["size"] = size
+        if attrs:
+            block["attrs"] = dict(attrs)
+        for key, value in (("instructions", instructions), ("calls", calls), ("kind", kind), ("tail_call", tail_call)):
+            if value:
+                block[key] = list(value) if isinstance(value, list) else value
+        if indirect:
+            block["indirect"] = True
+        self._internal(function_id)["blocks"].append(block)
+        return self
+
+    def add_edge(
+        self, function_id: str, source: str, target: str, edge_type: str = "jump", label: str = ""
+    ) -> ControlFlowBuilder:
+        """Add an edge between two blocks of a function (true, false, jump, fall, switch, exception)."""
+        edge: dict[str, Any] = {"from": source, "to": target, "type": edge_type}
+        if label:
+            edge["label"] = label
+        self._internal(function_id)["edges"].append(edge)
+        return self
+
+    def add_call(self, caller: str, callee: str) -> ControlFlowBuilder:
+        """Add a call that no block names (a top-level ``[[calls]]`` entry)."""
+        self._data.setdefault("calls", []).append({"from": caller, "to": callee})
+        return self
+
+    def set_analysis(
+        self,
+        sinks: Optional[list[str]] = None,
+        sources: Optional[list[str]] = None,
+        ignore: Optional[list[str]] = None,
+        report_fortified: Optional[bool] = None,
+    ) -> ControlFlowBuilder:
+        """APIs to add to the catalog's sinks and sources, or to leave out; ``report_fortified``
+        reports fortified ``__*_chk`` calls as sinks too."""
+        analysis = self._data.setdefault("analysis", {})
+        for key, value in (("sinks", sinks), ("sources", sources), ("ignore", ignore)):
+            if value:
+                analysis[key] = list(value)
+        if report_fortified is not None:
+            analysis["report_fortified"] = bool(report_fortified)
+        return self
+
+    def build(self) -> dict[str, Any]:
+        """Return the control flow data dictionary."""
+        return self._data
+
+    def to_control_flow(
+        self, outputfile: str, format: str = "png", styleid: str = "", **options: Any
+    ) -> ControlFlowGraph:
+        """Create a ControlFlowGraph from the builder data (its temp input is removed with it).
+
+        ``options`` are the class's own (``view``, ``function``, ``code``, ``focus``...).
+        """
+        from .controlflow import ControlFlowGraph
+
+        return _from_data(ControlFlowGraph, self._data, outputfile, format=format, styleid=styleid or None, **options)

@@ -174,7 +174,7 @@ def detect_visualization_type(data: dict[str, Any]) -> str:
         Visualization type string: 'attack_tree', 'threat_model',
         'attack_graph', 'killchain', 'timeline', 'access_graph', 'vuln_tree',
         'component_diagram', 'dependency_graph', 'privilege_gradient',
-        'maestro', 'matrix', 'node_graph', 'mermaid_source', or 'unknown'
+        'maestro', 'matrix', 'control_flow', 'node_graph', 'mermaid_source', or 'unknown'
     """
     # Mermaid templates already carry Mermaid source
     if isinstance(data.get("mermaid"), dict) and data["mermaid"].get("source"):
@@ -199,6 +199,10 @@ def detect_visualization_type(data: dict[str, Any]) -> str:
     # Matrix / scorecard: a 'matrix' table and its rows
     if isinstance(data.get("matrix"), dict) and isinstance(data.get("rows"), list):
         return "matrix"
+
+    # Control flow graph: a 'cfg' table and its functions
+    if isinstance(data.get("cfg"), dict) and isinstance(data.get("functions"), list | dict):
+        return "control_flow"
 
     # Kill Chain: have 'killchain' section and 'techniques'
     if "killchain" in data and "techniques" in data:

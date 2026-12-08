@@ -62,6 +62,7 @@ from ..helpers import (
     sanitize_filename_for_log,
     save_upload_file,
     update_progress,
+    upload_stem,
     validate_config_file_extension,
     validate_path_component,
 )
@@ -76,6 +77,7 @@ from ..schemas import (
     ChangeType,
     ComponentDiagramStyle,
     ConfigFormat,
+    ControlFlowStyle,
     ConvertResponse,
     CustomDiagramStyle,
     DependencyGraphStyle,
@@ -112,12 +114,6 @@ logger = logging.getLogger("usecvislib.api")
 router = APIRouter()
 
 
-def _upload_stem(filename: Optional[str]) -> str:
-    """The stem of an uploaded file's name, without any directory part (for display names)."""
-    base = os.path.basename((filename or "").replace("\\", "/"))
-    return os.path.splitext(base)[0] or "file"
-
-
 # Config-file modes that batch, export and compare handle through the
 # library's module registry (the same one usecvislib.batch and .diff use).
 # Mode values are the registry keys.
@@ -129,6 +125,16 @@ _CONFIG_MODES = tuple(
 
 # detect_visualization_type() names that differ from the mode value
 _DETECTED_NAMES = {"killchain": "kill_chain", "timeline": "incident_timeline"}
+
+
+def _drift_module_options(mode: VisualizationMode, view: Optional[str], function: Optional[str]) -> Optional[dict]:
+    """The drift routes' module options: the control flow view and function."""
+    if mode != VisualizationMode.CONTROL_FLOW:
+        return None
+    options = {"view": view} if view else {}
+    if function:
+        options["function"] = function
+    return options
 
 
 def _module_class(mode: VisualizationMode) -> type:
@@ -225,6 +231,7 @@ async def get_available_styles(request: Request):
         "maestro": [s.value for s in MaestroStyle],
         "matrix": [s.value for s in MatrixStyle],
         "trend": [s.value for s in TrendStyle],
+        "control_flow": [s.value for s in ControlFlowStyle],
     }
 
 
@@ -310,7 +317,7 @@ def convert_config_format(
         converted_content = utils_convert_format(content, source_format, target_format.value)
 
         # Generate suggested filename
-        base_name = _upload_stem(file.filename)
+        base_name = upload_stem(file.filename)
         suggested_filename = f"{base_name}{FORMAT_EXTENSIONS[target_format.value]}"
 
         logger.info(
@@ -369,7 +376,7 @@ def generate_threat_model_report(
             content = wrapper.generate_html_report()
             ext = ".html"
 
-        base_name = _upload_stem(file.filename)
+        base_name = upload_stem(file.filename)
         suggested_filename = f"{base_name}_report{ext}"
 
         logger.info(f"Generated {format.value} report for {sanitize_filename_for_log(file.filename)}")
@@ -599,7 +606,7 @@ async def batch_visualize(
                         )
                         stats = viz.get_stats() if collect_stats else None
 
-                    output_file = _upload_stem(filename) + output_path[len(output_base) :]
+                    output_file = upload_stem(filename) + output_path[len(output_base) :]
 
                     # Read the generated file and encode as base64 for download
                     image_data = None
@@ -732,7 +739,7 @@ def export_data(
                 export_data_content["stats"] = stats
 
         # Generate filename
-        base_name = _upload_stem(file.filename)
+        base_name = upload_stem(file.filename)
         section_suffix = f"_{section}" if section else ""
 
         # Export based on format
@@ -809,6 +816,7 @@ _EXPORT_SECTIONS = {
     VisualizationMode.INCIDENT_TIMELINE: ["incident", "events", "phases"],
     VisualizationMode.VULN_TREE: ["vulntree", "dependencies"],
     VisualizationMode.MATRIX: ["matrix", "states", "rows"],
+    VisualizationMode.CONTROL_FLOW: ["cfg", "functions", "calls", "analysis"],
     VisualizationMode.MAESTRO: [
         "meta",
         "architecture",
@@ -1079,7 +1087,7 @@ async def render_drift(
     old_file: UploadFile = File(..., description="Earlier version"),
     new_file: UploadFile = File(..., description="Later version"),
     mode: Optional[VisualizationMode] = Query(
-        default=None, description="Visualization mode (auto-detected): attack_graph or privilege_gradient"
+        default=None, description="Visualization mode (auto-detected): attack_graph, privilege_gradient or control_flow"
     ),
     format: OutputFormat = Query(default=OutputFormat.PNG, description="Output format"),
     render_engine: RenderEngine = Query(default=RenderEngine.GRAPHVIZ, description="graphviz (default) or svg"),
@@ -1097,6 +1105,15 @@ async def render_drift(
     ),
     keep_ids: Optional[str] = Query(
         default=None, max_length=4000, description="Privilege gradient: comma-separated component ids kept drawn"
+    ),
+    cf_view: Optional[str] = Query(
+        default=None,
+        alias="view",
+        pattern="^(function|callgraph)$",
+        description="Control flow: function (blocks, default) or callgraph",
+    ),
+    cf_function: Optional[str] = Query(
+        default=None, alias="function", max_length=500, description="Control flow: the function drawn (id)"
     ),
     diff_colors: Optional[str] = Form(
         default=None,
@@ -1144,7 +1161,7 @@ async def render_drift(
 
         output_base = temps.add_prefix(os.path.join(TEMP_DIR, f"drift_{os.urandom(8).hex()}"))
         styleid = style or ""
-        if render_engine == RenderEngine.SVG and styleid.startswith(("ag_", "pg_")):
+        if render_engine == RenderEngine.SVG and styleid.startswith(("ag_", "pg_", "cf_")):
             styleid = ""  # Graphviz preset with the SVG engine: use the engine default
         result = await run_sync_with_timeout(
             lambda: render_diff(
@@ -1163,6 +1180,7 @@ async def render_drift(
                 max_nodes=max_nodes,
                 keep=keep,
                 keep_ids=[p.strip() for p in keep_ids.split(",") if p.strip()] if keep_ids else None,
+                module_options=_drift_module_options(mode, cf_view, cf_function),
             ),
             REQUEST_TIMEOUT_VISUALIZE,
             "drift rendering",
@@ -1417,7 +1435,7 @@ async def interactive_drift_view(
     old_file: UploadFile = File(..., description="Earlier version"),
     new_file: UploadFile = File(..., description="Later version"),
     mode: Optional[VisualizationMode] = Query(
-        default=None, description="Visualization mode (auto-detected): attack_graph or privilege_gradient"
+        default=None, description="Visualization mode (auto-detected): attack_graph, privilege_gradient or control_flow"
     ),
     style: Optional[str] = Query(default=None, max_length=64, description="SVG engine style preset (sv_*)"),
     show_unchanged: bool = Query(default=True, description="False: only changed elements and their neighbours"),
@@ -1427,6 +1445,15 @@ async def interactive_drift_view(
     max_nodes: Optional[int] = Query(default=None, ge=1, le=10000, description="Node target for collapse=auto"),
     keep: Optional[str] = Query(default=None, max_length=32, description="Privilege gradient: inversions"),
     keep_ids: Optional[str] = Query(default=None, max_length=4000, description="Privilege gradient: component ids"),
+    cf_view: Optional[str] = Query(
+        default=None,
+        alias="view",
+        pattern="^(function|callgraph)$",
+        description="Control flow: function (blocks, default) or callgraph",
+    ),
+    cf_function: Optional[str] = Query(
+        default=None, alias="function", max_length=500, description="Control flow: the function drawn (id)"
+    ),
     details: DetailLevel = Query(default=DetailLevel.FULL, description="full, or minimal"),
 ):
     """
@@ -1452,7 +1479,7 @@ async def interactive_drift_view(
                 detail=f"Drift rendering supports {', '.join(SUPPORTED_TYPES)}; got {name}",
             )
         styleid = style or ""
-        if styleid.startswith(("ag_", "pg_")):
+        if styleid.startswith(("ag_", "pg_", "cf_")):
             styleid = ""  # a Graphviz preset: the SVG engine's default
         return await run_sync_with_timeout(
             lambda: interactive_drift(
@@ -1468,6 +1495,7 @@ async def interactive_drift_view(
                 max_nodes=max_nodes,
                 keep=keep,
                 keep_ids=[k.strip() for k in keep_ids.split(",") if k.strip()] if keep_ids else None,
+                module_options=_drift_module_options(mode, cf_view, cf_function),
             ),
             REQUEST_TIMEOUT_VISUALIZE,
             "drift interactive view",

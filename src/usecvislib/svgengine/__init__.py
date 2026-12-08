@@ -53,6 +53,7 @@ _PAINTERS: dict[str, str] = {
     "IncidentTimeline": "usecvislib.svgengine.painters.timeline",
     "MatrixChart": "usecvislib.svgengine.painters.matrix",
     "SectionMap": "usecvislib.svgengine.painters.sectionmap",
+    "ControlFlowGraph": "usecvislib.svgengine.painters.controlflow",
 }
 
 

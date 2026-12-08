@@ -1,6 +1,6 @@
 # MCP Tools Reference
 
-Reference for the 79 tools, 22 resources (19 fixed URIs and 3 URI templates) and 10 prompt templates provided by the `usecvislib-mcp` server (v0.7.0, requires usecvislib 0.7.0).
+Reference for the 84 tools, 23 resources (20 fixed URIs and 3 URI templates) and 10 prompt templates provided by the `usecvislib-mcp` server (unreleased; the control flow tools require usecvislib 0.7.3, the others 0.7.0).
 
 To see what each visualization looks like before picking one, browse the [render gallery](https://vulnex.github.io/usecvislib-gallery/): every bundled template rendered with every engine, view and style preset.
 
@@ -24,6 +24,7 @@ To see what each visualization looks like before picking one, browse the [render
 - [MAESTRO (4)](#maestro)
 - [Matrix / Scorecard (3)](#matrix--scorecard)
 - [Section Map (3)](#section-map)
+- [Control Flow Graph (5)](#control-flow-graph)
 - [Utilities (4)](#utilities)
 - [Batch (1)](#batch)
 - [Export (2)](#export)
@@ -31,7 +32,7 @@ To see what each visualization looks like before picking one, browse the [render
 - [Drift (1)](#drift)
 - [Engagements and Reports (3)](#engagements-and-reports)
 - [Interactive Model (1)](#interactive-model)
-- [Resources Reference (22)](#resources-reference)
+- [Resources Reference (23)](#resources-reference)
 - [Prompt Templates (10)](#prompt-templates)
 
 ---
@@ -792,6 +793,79 @@ Get regions, sections, segments, regions per entropy band, small-sample and too-
 
 ---
 
+## Control Flow Graph
+
+Tools for a binary's control flow: one function's basic blocks and edges, or the call graph. Calls to dangerous APIs (`memcpy`, `strcpy`, `system`, ...) are marked as sinks and input APIs (`recv`, `read`, `fgets`, ...) as sources, from the library's API catalog; fortified `__*_chk` calls are not reported by default. Paths are control-flow reachability, not data flow: a path says the code can get there, not that input does. See the [Control Flow guide](CONTROL_FLOW_GUIDE.md).
+
+### `generate_control_flow`
+
+Generate a control flow graph.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `config` | dict | *(required)* | Config with `cfg` (`name`, `binary`, `arch`, `entry`), `functions` (`id`, `name`, `address`, `external`, `library`; `blocks` with `id`, `address`, `instructions`, `calls`, `indirect`, `tail_call`; `edges` with `from`, `to`, `type` = `true`/`false`/`jump`/`fall`/`switch`/`exception`, `label`), optional `calls` and `analysis` (`sinks`, `sources`, `ignore`, `report_fortified`) |
+| `format` | str | `"png"` | `png`, `pdf`, `svg`, `dot` (Graphviz only) or `html` (SVG engine) |
+| `style` | str | `"cf_default"` | `cf_default`, `cf_dark`, `cf_print`, `cf_minimal`, `cf_ida`; `sv_default`, `sv_dark`, `sv_print`, `sv_corporate`, `sv_minimal` with the SVG engine |
+| `view` | str | `"function"` | `function` (one function's blocks) or `callgraph` |
+| `function` | str | `""` | Function view: the function drawn (default: the entry) |
+| `code` | str | `"auto"` | Instruction lines per block: `auto` (by block count), `full`, `short` (first and last), `none` |
+| `focus` | str | `"all"` | Function view: `all`, `sinks` (the blocks on paths from the entry to dangerous calls), or a block id / address |
+| `radius` | int | `2` | Blocks drawn around a focus block (0 to 20) |
+| `group_by` | str | `""` | Call graph: cluster functions (`library`, `section`, `prefix`; default: imports by library) |
+| `collapse` | str, list or bool | `null` | Call graph: groups as one summary card: `none`, `all`, `auto`, or group names |
+| `max_nodes` | int or null | `null` | Call graph: card target for `collapse="auto"` (default 300) |
+| `render_engine` | str | `"graphviz"` | `graphviz` or `svg` |
+| `details` | str | `"full"` | `format="html"` only: `full` or `minimal` (no instructions, for sharing) |
+
+### `validate_control_flow`
+
+Validate a control flow configuration: duplicate ids, edges to unknown blocks or across functions, unknown edge types, `call` / `return` edges (refused with a hint), an unknown entry; warnings for implicit externals and unreachable blocks.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `config` | dict | *(required)* | Configuration to validate |
+
+**Response:** `{"valid": true/false, "errors": [...]}`
+
+### `get_control_flow_stats`
+
+Get per-function blocks, edges, cyclomatic complexity, loops, irreducible cycles, unreachable blocks, indirect jumps and tail calls; the call graph (fan-in / fan-out, recursion, externals by library); sinks, sources and fortified calls; and the precomputed paths to sinks.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `config` | dict | *(required)* | Configuration to analyze |
+
+### `find_control_flow_paths`
+
+Simple paths, shortest first, between two blocks of one function or between two functions in the call graph. Typical use: from the entry block to a block calling a sink, avoiding the block with the length check.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `config` | dict | *(required)* | Configuration |
+| `source` | str | *(required)* | Start block (id, global id `function::block`, or address), or a function id for the call graph |
+| `target` | str | *(required)* | End block (or function) |
+| `function` | str | `""` | Search this function's blocks; empty: the call graph |
+| `avoid` | list[str] or null | `null` | Blocks (or functions) a path must not pass |
+| `max_paths` | int | `10` | Paths returned (1 to 50) |
+| `max_length` | int | `200` | Longest path in nodes (1 to 1000); the search also stops after 5 seconds |
+
+**Response:** `{"paths": [[...]], "truncated", "kind", "source", "target", "avoid", "function"?}`; `truncated` says a bound was hit.
+
+### `import_control_flow`
+
+Turn radare2 / rizin JSON output into a control flow config. The export is parsed, never run. One recipe works with both tools: `r2 -q -c 'aaa; aflj; afbj @@F; pdfj @@F' ./binary` (or `rizin -q -c ...`); radare2 `agfj` / `agCj` and rizin `agC json` are read too, and rizin's `agf json` text graph (no branch types) is refused. For Ghidra, `scripts/ghidra/ExportControlFlow.py` writes the config directly.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `export` | str | *(required)* | The tool's JSON output as text (one or more JSON documents); up to 4x the config size limit |
+| `tool` | str | `"radare2"` | `radare2` or `rizin` |
+| `functions` | list[str] or null | `null` | Keep only these functions' blocks (id, name or address); their callees stay external |
+| `runtime` | bool | `false` | Keep the C runtime's start-up code (`_init`, `_start`, ...) and PLT stubs, left out by default |
+
+**Response:** `{"config", "entry", "functions", "external"}`.
+
+---
+
 ## MAESTRO
 
 Tools for threat modeling agentic AI systems with the CSA MAESTRO framework. MAESTRO maps agents and assets onto 7 layers (foundation models, data operations, agent frameworks, deployment, observability, security, agent ecosystem); the built-in catalog adds layer and cross-layer threats tagged with ATT&CK, OWASP and NIST AI RMF. See the [MAESTRO guide](MAESTRO_GUIDE.md).
@@ -869,7 +943,7 @@ Detect the visualization type from a configuration dictionary, with usecvislib's
 |-----------|------|---------|-------------|
 | `config` | dict | *(required)* | Configuration to analyze |
 
-**Response:** `{"type": "attack_tree", "confidence": "high"}`. Types: `attack_tree`, `attack_graph`, `threat_model`, `privilege_gradient`, `component_diagram`, `dependency_graph`, `kill_chain`, `incident_timeline`, `vuln_tree`, `maestro`, `matrix`, `cloud_diagram`, `custom_diagram`, `access_graph`, `mermaid`, or `unknown`; confidence `high`, `medium` or `low`.
+**Response:** `{"type": "attack_tree", "confidence": "high"}`. Types: `attack_tree`, `attack_graph`, `threat_model`, `privilege_gradient`, `component_diagram`, `dependency_graph`, `kill_chain`, `incident_timeline`, `vuln_tree`, `maestro`, `matrix`, `control_flow`, `cloud_diagram`, `custom_diagram`, `access_graph`, `mermaid`, or `unknown`; confidence `high`, `medium` or `low`.
 
 ### `list_shapes`
 
@@ -889,7 +963,7 @@ Batch-process multiple visualization configs in parallel.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `module_type` | str | *(required)* | `attack_tree`, `attack_graph`, `threat_model`, `privilege_gradient`, `component_diagram`, `dependency_graph`, `kill_chain`, `incident_timeline`, `vuln_tree`, `maestro`, or `matrix` (always the SVG engine) |
+| `module_type` | str | *(required)* | `attack_tree`, `attack_graph`, `threat_model`, `privilege_gradient`, `component_diagram`, `dependency_graph`, `kill_chain`, `incident_timeline`, `vuln_tree`, `maestro`, `matrix` (always the SVG engine), or `control_flow` |
 | `configs` | list[dict] | *(required)* | Configuration dictionaries (max 100) |
 | `format` | str | `"png"` | Output format |
 | `style` | str | `""` | Style ID (empty for the module's default) |
@@ -920,7 +994,7 @@ Generate a multi-format report from a visualization config.
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `config` | dict | *(required)* | Visualization configuration |
-| `viz_type` | str | *(required)* | `attack_tree`, `attack_graph`, `threat_model`, `privilege_gradient`, `component_diagram`, `dependency_graph`, `kill_chain`, `incident_timeline`, `vuln_tree`, `maestro`, or `matrix` |
+| `viz_type` | str | *(required)* | `attack_tree`, `attack_graph`, `threat_model`, `privilege_gradient`, `component_diagram`, `dependency_graph`, `kill_chain`, `incident_timeline`, `vuln_tree`, `maestro`, `matrix`, or `control_flow` |
 | `formats` | list[str] or null | `null` | Output formats: `json`, `csv`, `yaml`, `md` (defaults to `["json", "csv", "md"]`) |
 
 **Response:** JSON mapping format names to the files written.
@@ -961,7 +1035,7 @@ Compare two visualization configs and return a structural diff.
 |-----------|------|---------|-------------|
 | `old_config` | dict | *(required)* | Previous version |
 | `new_config` | dict | *(required)* | New version |
-| `viz_type` | str | *(required)* | `attack_tree`, `attack_graph`, `threat_model`, `privilege_gradient`, `component_diagram`, `dependency_graph`, `kill_chain`, `incident_timeline`, `vuln_tree`, `maestro`, or `matrix` |
+| `viz_type` | str | *(required)* | `attack_tree`, `attack_graph`, `threat_model`, `privilege_gradient`, `component_diagram`, `dependency_graph`, `kill_chain`, `incident_timeline`, `vuln_tree`, `maestro`, `matrix`, or `control_flow` |
 
 **Response:** JSON with change summary (added, removed, modified counts) and detailed changes list; `old_source` / `new_source` are `old_config` / `new_config`. To see the changes as a picture, use [`render_drift`](#render_drift).
 
@@ -984,13 +1058,13 @@ Compare an ordered series of versions: each consecutive step (v1 → v2, v2 → 
 
 ### `render_drift`
 
-Draw the drift between two versions of an attack graph or privilege gradient as one picture of the merged graph. Added elements are outlined in pink-red with a `+`, removed ones faded and dashed with a `−`, modified ones outlined in violet with a `~`. For privilege gradients the tiering violations are compared too: new ones are labelled `NEW INVERSION`, fixed ones `FIXED INVERSION`, and ones whose severity or trust gap changed `~ INVERSION (old → new)`. Examples: the [Drift section of the gallery](https://vulnex.github.io/usecvislib-gallery/#drift), from the `templates/drift/` pairs.
+Draw the drift between two versions of an attack graph, privilege gradient or control flow graph as one picture of the merged graph. Added elements are outlined in pink-red with a `+`, removed ones faded and dashed with a `−`, modified ones outlined in violet with a `~`. For privilege gradients the tiering violations are compared too: new ones are labelled `NEW INVERSION`, fixed ones `FIXED INVERSION`, and ones whose severity or trust gap changed `~ INVERSION (old → new)`. Examples: the [Drift section of the gallery](https://vulnex.github.io/usecvislib-gallery/#drift), from the `templates/drift/` pairs.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `old_config` | dict | *(required)* | The earlier version |
 | `new_config` | dict | *(required)* | The later version |
-| `viz_type` | str | `"attack_graph"` | `attack_graph` or `privilege_gradient` |
+| `viz_type` | str | `"attack_graph"` | `attack_graph`, `privilege_gradient` or `control_flow` |
 | `format` | str | `"png"` | Output format: `png`, `pdf`, `svg` |
 | `render_engine` | str | `"graphviz"` | `graphviz` or `svg` |
 | `style` | str | `""` | Style preset of the module (`""` for the engine's default) |
@@ -999,6 +1073,7 @@ Draw the drift between two versions of an attack graph or privilege gradient as 
 | `diff_colors` | dict or null | `null` | Override any of `added`, `removed`, `modified` (hex colors) |
 | `group_by`, `collapse`, `max_nodes` | | | Grouping and collapse of the merged graph, as in `generate_attack_graph` / `generate_privilege_gradient`. A collapsed group shows its members' changes (`+N −N ~N`) |
 | `keep`, `keep_ids` | | | Privilege gradients only: components kept drawn next to their collapsed group. `keep="inversions"` also keeps the endpoints of new, fixed and changed inversions |
+| `view`, `function` | str | `"function"`, `""` | Control flow graphs: the view and, for the function view, the function (default: the entry). Blocks are matched by function and address, then id; a block is modified when its instructions, calls or out-edges changed |
 
 **Response:** JSON with `summary` (added/removed/modified/total), `has_changes`, `changes`, for privilege gradients `inversions` (`new`, `fixed`, `changed`), `viz_type`, `format`, and the picture: `output_path` and `size_bytes` (file mode) or `data_base64` (base64 mode).
 
@@ -1032,7 +1107,7 @@ Write a picture as an HTML report: the interactive page with the module's findin
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `module` | str | *(required)* | Any SVG-engine module, including `matrix` and `section_map` |
+| `module` | str | *(required)* | Any SVG-engine module, including `matrix`, `section_map` and `control_flow` (options `view`, `function`, `code`, `focus`, `radius`) |
 | `config` | dict | *(required)* | The module's configuration |
 | `title` | str | `""` | Report title (default: the picture's title) |
 | `classification` | str | `""` | Banner at the top and bottom, e.g. `CONFIDENTIAL` |
@@ -1104,6 +1179,7 @@ Style types: `attack-trees`, `attack-graphs`, `threat-models`, `custom-diagrams`
 | `usecvislib://schemas/matrix` | Matrix / scorecard config schema |
 | `usecvislib://schemas/section-map` | Section map config schema |
 | `usecvislib://schemas/trend` | Trend chart config schema |
+| `usecvislib://schemas/control-flow` | Control flow graph config schema |
 
 Each schema resource returns JSON with description, format, field definitions, and examples.
 

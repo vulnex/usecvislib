@@ -309,6 +309,40 @@ def anchored_text(
     return element
 
 
+XML_SPACE = "{http://www.w3.org/XML/1998/namespace}space"
+
+
+def text_rows(left_x: float, top_y: float, rows: list, color: str, mono_family: str) -> list[ET.Element]:
+    """Left-aligned rows (``scene.TextRow``): one <text> each, top to bottom.
+
+    Monospace rows keep their spaces (``xml:space="preserve"``) and carry
+    the font inline, as it must outrank the painters' ``.usv-* text`` rule.
+    """
+    elements = []
+    y = top_y
+    for row in rows:
+        y += row.gap_before
+        attrs = {
+            "x": fmt(left_x),
+            "y": fmt(y + row.size),
+            "text-anchor": "start",
+            "font-size": fmt(row.size),
+            "fill": row.color or color,
+        }
+        if row.bold:
+            attrs["font-weight"] = "bold"
+        text = ET.Element("text", attrs)
+        if row.mono:
+            text.set(XML_SPACE, "preserve")
+            text.text = row.text
+            text.set("style", f"font-family: {mono_family}; white-space: pre")
+        else:
+            set_text(text, row.text)
+        elements.append(text)
+        y += row.size * LINE_HEIGHT
+    return elements
+
+
 def text_lines(
     cx: float,
     top_y: float,

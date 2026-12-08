@@ -53,6 +53,7 @@ from .routers import (
     attack_trees,
     binary,
     cloud,
+    controlflow,
     custom_diagrams,
     icons,
     images,
@@ -165,7 +166,7 @@ To disable authentication for local development:
 export USECVISLIB_AUTH_ENABLED=false
 ```
     """,
-    version="0.7.2",
+    version="0.7.3",
     lifespan=lifespan,
     root_path=API_ROOT_PATH,
     dependencies=[Depends(verify_api_key)],
@@ -249,6 +250,7 @@ app.include_router(vulntree.router)
 app.include_router(sectionmap.router)
 app.include_router(matrix.router)
 app.include_router(trend.router)
+app.include_router(controlflow.router)
 
 
 # =============================================================================

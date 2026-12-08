@@ -31,6 +31,7 @@ export const TemplateType = {
   TIMELINE: 'timeline',
   VULN_TREE: 'vuln-tree',
   MATRIX: 'matrix',
+  CONTROL_FLOW: 'control-flow',
   TREND: 'trend',
   UNKNOWN: 'unknown'
 }
@@ -50,6 +51,7 @@ export const TemplateTypeNames = {
   [TemplateType.TIMELINE]: 'Incident Timeline',
   [TemplateType.VULN_TREE]: 'Vulnerability Tree',
   [TemplateType.MATRIX]: 'Matrix / Scorecard',
+  [TemplateType.CONTROL_FLOW]: 'Control Flow Graph',
   [TemplateType.TREND]: 'Trend Chart',
   [TemplateType.UNKNOWN]: 'Unknown'
 }
@@ -69,6 +71,7 @@ export const TemplateTypePanels = {
   [TemplateType.TIMELINE]: 'Timeline',
   [TemplateType.VULN_TREE]: 'Vuln Tree',
   [TemplateType.MATRIX]: 'Matrix',
+  [TemplateType.CONTROL_FLOW]: 'Control Flow',
   [TemplateType.TREND]: 'Trend',
   [TemplateType.UNKNOWN]: null
 }
@@ -79,7 +82,7 @@ export const TemplateTypePanels = {
  * @param {string} format - Format: 'toml', 'json', or 'yaml'
  * @returns {object|null} Parsed object or null if parsing fails
  */
-function parseContent(content, format) {
+export function parseContent(content, format) {
   try {
     switch (format) {
       case 'json':
@@ -146,6 +149,11 @@ function isTimeline(obj) {
 function isMatrix(obj) {
   // Matrices have a [matrix] table and a rows list
   return Boolean(obj.matrix && typeof obj.matrix === 'object' && !Array.isArray(obj.matrix) && Array.isArray(obj.rows))
+}
+
+function isControlFlow(obj) {
+  // Control flow graphs have a [cfg] table and a functions list (or table)
+  return Boolean(obj.cfg && typeof obj.cfg === 'object' && !Array.isArray(obj.cfg) && obj.functions && typeof obj.functions === 'object')
 }
 
 function isTrend(obj) {
@@ -354,6 +362,11 @@ export function detectTemplateType(content, format = null) {
   // Matrix is very specific (has a [matrix] table + rows[])
   if (isMatrix(obj)) {
     return { type: TemplateType.MATRIX, confidence: 'high', detectedFormat }
+  }
+
+  // Control flow graph is very specific (has a [cfg] table + functions)
+  if (isControlFlow(obj)) {
+    return { type: TemplateType.CONTROL_FLOW, confidence: 'high', detectedFormat }
   }
 
   // Trend chart is very specific (has a [trend] table + series[] or rows[])

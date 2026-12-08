@@ -1,0 +1,638 @@
+{
+ "functions": [
+  {
+   "address": "0x100000410",
+   "signature": "undefined _handle()",
+   "blocks": [
+    {
+     "instructions": [
+      "sub sp,sp,#0x90",
+      "stp x29,x30,[sp, #0x80]",
+      "add x29,sp,#0x80",
+      "adrp x8,0x100004000",
+      "ldr x8,[x8]",
+      "ldr x8,[x8]",
+      "stur x8,[x29, #-0x8]",
+      "str w0,[sp, #0x30]",
+      "str x1,[sp, #0x28]",
+      "str w2,[sp, #0x24]",
+      "ldr w0,[sp, #0x30]",
+      "add x1,sp,#0x38",
+      "mov x2,#0x40",
+      "mov w3,#0x0",
+      "bl 0x100000634",
+      "str x0,[sp, #0x18]",
+      "ldr x8,[sp, #0x18]",
+      "subs x8,x8,#0x0",
+      "b.gt 0x10000046c"
+     ],
+     "address": "0x100000410",
+     "size": 76,
+     "calls": [
+      "_recv"
+     ],
+     "id": "0x100000410"
+    },
+    {
+     "instructions": [
+      "b 0x100000460"
+     ],
+     "address": "0x10000045c",
+     "size": 4,
+     "id": "0x10000045c"
+    },
+    {
+     "instructions": [
+      "mov w8,#0xffffffff",
+      "str w8,[sp, #0x34]",
+      "b 0x100000554"
+     ],
+     "address": "0x100000460",
+     "size": 12,
+     "id": "0x100000460"
+    },
+    {
+     "instructions": [
+      "str wzr,[sp, #0x14]",
+      "str wzr,[sp, #0x10]",
+      "b 0x100000478"
+     ],
+     "address": "0x10000046c",
+     "size": 12,
+     "id": "0x10000046c"
+    },
+    {
+     "instructions": [
+      "ldrsw x8,[sp, #0x10]",
+      "ldr x9,[sp, #0x18]",
+      "subs x8,x8,x9",
+      "b.ge 0x1000004b8"
+     ],
+     "address": "0x100000478",
+     "size": 16,
+     "id": "0x100000478"
+    },
+    {
+     "instructions": [
+      "b 0x10000048c"
+     ],
+     "address": "0x100000488",
+     "size": 4,
+     "id": "0x100000488"
+    },
+    {
+     "instructions": [
+      "ldrsw x9,[sp, #0x10]",
+      "add x8,sp,#0x38",
+      "ldrsb w9,[x8, x9, LSL ]",
+      "ldr w8,[sp, #0x14]",
+      "add w8,w8,w9",
+      "str w8,[sp, #0x14]",
+      "b 0x1000004a8"
+     ],
+     "address": "0x10000048c",
+     "size": 28,
+     "id": "0x10000048c"
+    },
+    {
+     "instructions": [
+      "ldr w8,[sp, #0x10]",
+      "add w8,w8,#0x1",
+      "str w8,[sp, #0x10]",
+      "b 0x100000478"
+     ],
+     "address": "0x1000004a8",
+     "size": 16,
+     "id": "0x1000004a8"
+    },
+    {
+     "instructions": [
+      "ldr w8,[sp, #0x24]",
+      "str w8,[sp, #0xc]",
+      "cbz w8,0x1000004f8"
+     ],
+     "address": "0x1000004b8",
+     "size": 12,
+     "id": "0x1000004b8"
+    },
+    {
+     "instructions": [
+      "b 0x1000004c8"
+     ],
+     "address": "0x1000004c4",
+     "size": 4,
+     "id": "0x1000004c4"
+    },
+    {
+     "instructions": [
+      "ldr w8,[sp, #0xc]",
+      "subs w8,w8,#0x1",
+      "b.eq 0x100000510"
+     ],
+     "address": "0x1000004c8",
+     "size": 12,
+     "id": "0x1000004c8"
+    },
+    {
+     "instructions": [
+      "b 0x1000004d8"
+     ],
+     "address": "0x1000004d4",
+     "size": 4,
+     "id": "0x1000004d4"
+    },
+    {
+     "instructions": [
+      "ldr w8,[sp, #0xc]",
+      "subs w8,w8,#0x2",
+      "b.eq 0x100000520"
+     ],
+     "address": "0x1000004d8",
+     "size": 12,
+     "id": "0x1000004d8"
+    },
+    {
+     "instructions": [
+      "b 0x1000004e8"
+     ],
+     "address": "0x1000004e4",
+     "size": 4,
+     "id": "0x1000004e4"
+    },
+    {
+     "instructions": [
+      "ldr w8,[sp, #0xc]",
+      "subs w8,w8,#0x3",
+      "b.eq 0x10000052c"
+     ],
+     "address": "0x1000004e8",
+     "size": 12,
+     "id": "0x1000004e8"
+    },
+    {
+     "instructions": [
+      "b 0x10000053c"
+     ],
+     "address": "0x1000004f4",
+     "size": 4,
+     "id": "0x1000004f4"
+    },
+    {
+     "instructions": [
+      "ldr x0,[sp, #0x28]",
+      "ldr x2,[sp, #0x18]",
+      "add x1,sp,#0x38",
+      "mov x3,#-0x1",
+      "bl 0x100000640",
+      "b 0x100000548"
+     ],
+     "address": "0x1000004f8",
+     "size": 24,
+     "calls": [
+      "___memcpy_chk"
+     ],
+     "id": "0x1000004f8"
+    },
+    {
+     "instructions": [
+      "ldr w8,[sp, #0x14]",
+      "ldr x9,[sp, #0x28]",
+      "strb w8,[x9]",
+      "b 0x100000548"
+     ],
+     "address": "0x100000510",
+     "size": 16,
+     "id": "0x100000510"
+    },
+    {
+     "instructions": [
+      "ldr x8,[sp, #0x28]",
+      "strb wzr,[x8]",
+      "b 0x100000548"
+     ],
+     "address": "0x100000520",
+     "size": 12,
+     "id": "0x100000520"
+    },
+    {
+     "instructions": [
+      "ldr x9,[sp, #0x28]",
+      "mov w8,#0x1",
+      "strb w8,[x9]",
+      "b 0x100000548"
+     ],
+     "address": "0x10000052c",
+     "size": 16,
+     "id": "0x10000052c"
+    },
+    {
+     "instructions": [
+      "mov w8,#0xfffffffe",
+      "str w8,[sp, #0x34]",
+      "b 0x100000554"
+     ],
+     "address": "0x10000053c",
+     "size": 12,
+     "id": "0x10000053c"
+    },
+    {
+     "instructions": [
+      "ldr w8,[sp, #0x14]",
+      "str w8,[sp, #0x34]",
+      "b 0x100000554"
+     ],
+     "address": "0x100000548",
+     "size": 12,
+     "id": "0x100000548"
+    },
+    {
+     "instructions": [
+      "ldr w8,[sp, #0x34]",
+      "str w8,[sp, #0x8]",
+      "ldur x9,[x29, #-0x8]",
+      "adrp x8,0x100004000",
+      "ldr x8,[x8]",
+      "ldr x8,[x8]",
+      "subs x8,x8,x9",
+      "b.eq 0x10000057c"
+     ],
+     "address": "0x100000554",
+     "size": 32,
+     "id": "0x100000554"
+    },
+    {
+     "instructions": [
+      "b 0x100000578"
+     ],
+     "address": "0x100000574",
+     "size": 4,
+     "id": "0x100000574"
+    },
+    {
+     "instructions": [
+      "bl 0x10000064c"
+     ],
+     "address": "0x100000578",
+     "size": 4,
+     "calls": [
+      "___stack_chk_fail"
+     ],
+     "id": "0x100000578"
+    },
+    {
+     "instructions": [
+      "ldr w0,[sp, #0x8]",
+      "ldp x29,x30,[sp, #0x80]",
+      "add sp,sp,#0x90",
+      "ret"
+     ],
+     "address": "0x10000057c",
+     "size": 16,
+     "id": "0x10000057c"
+    }
+   ],
+   "edges": [
+    {
+     "type": "true",
+     "from": "0x100000410",
+     "to": "0x10000046c"
+    },
+    {
+     "type": "false",
+     "from": "0x100000410",
+     "to": "0x10000045c"
+    },
+    {
+     "type": "jump",
+     "from": "0x10000045c",
+     "to": "0x100000460"
+    },
+    {
+     "type": "jump",
+     "from": "0x100000460",
+     "to": "0x100000554"
+    },
+    {
+     "type": "jump",
+     "from": "0x10000046c",
+     "to": "0x100000478"
+    },
+    {
+     "type": "true",
+     "from": "0x100000478",
+     "to": "0x1000004b8"
+    },
+    {
+     "type": "false",
+     "from": "0x100000478",
+     "to": "0x100000488"
+    },
+    {
+     "type": "jump",
+     "from": "0x100000488",
+     "to": "0x10000048c"
+    },
+    {
+     "type": "jump",
+     "from": "0x10000048c",
+     "to": "0x1000004a8"
+    },
+    {
+     "type": "jump",
+     "from": "0x1000004a8",
+     "to": "0x100000478"
+    },
+    {
+     "type": "true",
+     "from": "0x1000004b8",
+     "to": "0x1000004f8"
+    },
+    {
+     "type": "false",
+     "from": "0x1000004b8",
+     "to": "0x1000004c4"
+    },
+    {
+     "type": "jump",
+     "from": "0x1000004c4",
+     "to": "0x1000004c8"
+    },
+    {
+     "type": "true",
+     "from": "0x1000004c8",
+     "to": "0x100000510"
+    },
+    {
+     "type": "false",
+     "from": "0x1000004c8",
+     "to": "0x1000004d4"
+    },
+    {
+     "type": "jump",
+     "from": "0x1000004d4",
+     "to": "0x1000004d8"
+    },
+    {
+     "type": "true",
+     "from": "0x1000004d8",
+     "to": "0x100000520"
+    },
+    {
+     "type": "false",
+     "from": "0x1000004d8",
+     "to": "0x1000004e4"
+    },
+    {
+     "type": "jump",
+     "from": "0x1000004e4",
+     "to": "0x1000004e8"
+    },
+    {
+     "type": "true",
+     "from": "0x1000004e8",
+     "to": "0x10000052c"
+    },
+    {
+     "type": "false",
+     "from": "0x1000004e8",
+     "to": "0x1000004f4"
+    },
+    {
+     "type": "jump",
+     "from": "0x1000004f4",
+     "to": "0x10000053c"
+    },
+    {
+     "type": "jump",
+     "from": "0x1000004f8",
+     "to": "0x100000548"
+    },
+    {
+     "type": "jump",
+     "from": "0x100000510",
+     "to": "0x100000548"
+    },
+    {
+     "type": "jump",
+     "from": "0x100000520",
+     "to": "0x100000548"
+    },
+    {
+     "type": "jump",
+     "from": "0x10000052c",
+     "to": "0x100000548"
+    },
+    {
+     "type": "jump",
+     "from": "0x10000053c",
+     "to": "0x100000554"
+    },
+    {
+     "type": "jump",
+     "from": "0x100000548",
+     "to": "0x100000554"
+    },
+    {
+     "type": "true",
+     "from": "0x100000554",
+     "to": "0x10000057c"
+    },
+    {
+     "type": "false",
+     "from": "0x100000554",
+     "to": "0x100000574"
+    },
+    {
+     "type": "jump",
+     "from": "0x100000574",
+     "to": "0x100000578"
+    }
+   ],
+   "entry": "0x100000410",
+   "size": 380,
+   "name": "_handle",
+   "id": "_handle"
+  },
+  {
+   "address": "0x10000058c",
+   "signature": "undefined entry()",
+   "blocks": [
+    {
+     "instructions": [
+      "sub sp,sp,#0x80",
+      "stp x29,x30,[sp, #0x70]",
+      "add x29,sp,#0x70",
+      "adrp x8,0x100004000",
+      "ldr x8,[x8]",
+      "ldr x8,[x8]",
+      "stur x8,[x29, #-0x8]",
+      "str wzr,[sp, #0x24]",
+      "str w0,[sp, #0x20]",
+      "str x1,[sp, #0x18]",
+      "ldr w8,[sp, #0x20]",
+      "str w8,[sp, #0x14]",
+      "ldr w8,[sp, #0x20]",
+      "subs w8,w8,#0x1",
+      "b.le 0x1000005e4"
+     ],
+     "address": "0x10000058c",
+     "size": 60,
+     "id": "0x10000058c"
+    },
+    {
+     "instructions": [
+      "b 0x1000005cc"
+     ],
+     "address": "0x1000005c8",
+     "size": 4,
+     "id": "0x1000005c8"
+    },
+    {
+     "instructions": [
+      "ldr x8,[sp, #0x18]",
+      "ldr x8,[x8, #0x8]",
+      "ldrsb w8,[x8]",
+      "subs w8,w8,#0x30",
+      "str w8,[sp, #0x10]",
+      "b 0x1000005f0"
+     ],
+     "address": "0x1000005cc",
+     "size": 24,
+     "id": "0x1000005cc"
+    },
+    {
+     "instructions": [
+      "mov w8,#0x0",
+      "str w8,[sp, #0x10]",
+      "b 0x1000005f0"
+     ],
+     "address": "0x1000005e4",
+     "size": 12,
+     "id": "0x1000005e4"
+    },
+    {
+     "instructions": [
+      "ldr w0,[sp, #0x14]",
+      "ldr w2,[sp, #0x10]",
+      "add x1,sp,#0x28",
+      "bl 0x100000410",
+      "str w0,[sp, #0xc]",
+      "ldur x9,[x29, #-0x8]",
+      "adrp x8,0x100004000",
+      "ldr x8,[x8]",
+      "ldr x8,[x8]",
+      "subs x8,x8,x9",
+      "b.eq 0x100000624"
+     ],
+     "address": "0x1000005f0",
+     "size": 44,
+     "calls": [
+      "_handle"
+     ],
+     "id": "0x1000005f0"
+    },
+    {
+     "instructions": [
+      "b 0x100000620"
+     ],
+     "address": "0x10000061c",
+     "size": 4,
+     "id": "0x10000061c"
+    },
+    {
+     "instructions": [
+      "bl 0x10000064c"
+     ],
+     "address": "0x100000620",
+     "size": 4,
+     "calls": [
+      "___stack_chk_fail"
+     ],
+     "id": "0x100000620"
+    },
+    {
+     "instructions": [
+      "ldr w0,[sp, #0xc]",
+      "ldp x29,x30,[sp, #0x70]",
+      "add sp,sp,#0x80",
+      "ret"
+     ],
+     "address": "0x100000624",
+     "size": 16,
+     "id": "0x100000624"
+    }
+   ],
+   "edges": [
+    {
+     "type": "true",
+     "from": "0x10000058c",
+     "to": "0x1000005e4"
+    },
+    {
+     "type": "false",
+     "from": "0x10000058c",
+     "to": "0x1000005c8"
+    },
+    {
+     "type": "jump",
+     "from": "0x1000005c8",
+     "to": "0x1000005cc"
+    },
+    {
+     "type": "jump",
+     "from": "0x1000005cc",
+     "to": "0x1000005f0"
+    },
+    {
+     "type": "jump",
+     "from": "0x1000005e4",
+     "to": "0x1000005f0"
+    },
+    {
+     "type": "true",
+     "from": "0x1000005f0",
+     "to": "0x100000624"
+    },
+    {
+     "type": "false",
+     "from": "0x1000005f0",
+     "to": "0x10000061c"
+    },
+    {
+     "type": "jump",
+     "from": "0x10000061c",
+     "to": "0x100000620"
+    }
+   ],
+   "entry": "0x10000058c",
+   "size": 168,
+   "name": "entry",
+   "id": "entry"
+  },
+  {
+   "external": true,
+   "library": "/usr/lib/libSystem.B.dylib",
+   "name": "___memcpy_chk",
+   "id": "___memcpy_chk"
+  },
+  {
+   "external": true,
+   "library": "/usr/lib/libSystem.B.dylib",
+   "name": "___stack_chk_fail",
+   "id": "___stack_chk_fail"
+  },
+  {
+   "external": true,
+   "library": "/usr/lib/libSystem.B.dylib",
+   "name": "_recv",
+   "id": "_recv"
+  }
+ ],
+ "cfg": {
+  "source": "Ghidra",
+  "entry": "entry",
+  "binary": "demo",
+  "name": "demo",
+  "arch": "AARCH64-64"
+ }
+}

@@ -1,6 +1,6 @@
 # USecVisLib Web UI Guide
 
-**Version:** 0.7.2
+**Version:** 0.7.3
 
 This guide covers the web-based user interface for USecVisLib.
 
@@ -59,6 +59,7 @@ The main navigation tabs for visualization modules:
 | **Privilege Gradient** | 🛡️ | Trust zone visualization with inversion detection |
 | **Matrix** | ▦ | Scorecards and coverage grids: rows by columns, each cell in a named state (SVG engine only) |
 | **Trend** | 📈 | Metrics over time across snapshots: hosts, findings by severity, exploitable paths |
+| **Control Flow** | 🔀 | A function's basic blocks or the call graph: loops, complexity, dangerous and input calls, paths, drift between builds |
 | **Binary Analysis** | 📊 | Analyze binary file patterns |
 
 ### Tools Dropdown
@@ -252,8 +253,8 @@ versions (**Series**), to track changes.
 - Summary statistics
 - Downloadable Markdown report
 
-**Drift picture:** for two attack graphs or two privilege gradients, File
-Compare also draws what changed as an interactive picture. Added, removed and
+**Drift picture:** for two attack graphs, two privilege gradients or two
+control flow graphs, File Compare also draws what changed as an interactive picture. Added, removed and
 modified elements are marked, and a **change** filter picks them out. Tick
 **Only changes and their neighbours** to hide the rest. **Export HTML** saves
 the drift picture as an offline page. See
@@ -264,7 +265,9 @@ as the panels (the groups are those of the modified file); **Redraw** applies
 them. For privilege gradients, a **Privilege inversions** table lists the
 inversions the modified file adds (**New**), changes (**Changed**: trust gap
 or severity) and removes (**Fixed**); clicking a row selects that connection
-in the picture.
+in the picture. For control flow graphs, a **View** select (function or
+call graph) replaces the grouping options; blocks match by address, so a
+patch shows as added, removed and modified blocks.
 
 **Series:** add 2 to 20 versions of one configuration (snapshots, weekly
 exports...). They are listed sorted by name; the arrows reorder them, oldest
@@ -357,12 +360,16 @@ what **Download** saves):
 - **Reachability**: **Reaches →** shows everything a node leads to, **←
   Reached from** everything that leads to it, with hop counts.
 - **Overlays**: STRIDE, coverage, impact, critical nodes, inversions, cycles,
-  cross-layer chains, timeline response metrics.
+  cross-layer chains, timeline response metrics, loops, sinks, inputs,
+  unreachable blocks, complexity and exposure (control flow graphs).
 - **Attack paths** (Attack Graphs): pick a source and a target under
   **Paths**; paths are searched in the browser and follow a what-if scenario.
+  Control flow graphs have the same **Paths** picker for blocks or functions
+  (control-flow reachability, not data flow).
 - **What-if**: in the details panel, **Mark patched** (attack-graph
   vulnerabilities and exploits), **Block** (connections), **Remove influence**
-  (privilege gradients) or **Mitigate** (each threat of a threat model). A
+  (privilege gradients), **Mitigate** (each threat of a threat model), or
+  **Remove block** / **Remove function** / **Block edge** (control flow graphs). A
   scenario bar shows the effect before → after: attack paths, targets still
   reachable, inversions left, open threats. **Undo** or **Reset** takes changes
   back. In an exported page, `#whatif=` links restore a scenario. See
@@ -922,6 +929,44 @@ format is described in `usecvislib/trend.py`.
 | **Analyze** | Series, panels, points and time span, and per series its first, last, min, max and change |
 | **Validate** | Check the definition (no series, series without points, repeated names, unknown kinds) |
 
+## Control Flow Panel
+
+The Control Flow tab (🔀) draws a control flow graph you supply, written by
+hand or imported from radare2, rizin or Ghidra (see
+[Importers](CONTROL_FLOW_GUIDE.md#importers-radare2-rizin-and-ghidra); the
+panel takes the resulting config): one function's basic blocks with their
+instructions, or the call graph. Start from `templates/control-flow/`. Full
+guide: [Control Flow Graph Guide](CONTROL_FLOW_GUIDE.md).
+
+| Control | Description |
+|---------|-------------|
+| **Output Format** | PNG, SVG, PDF (and HTML with the SVG engine) |
+| **Engine** | Graphviz, or SVG (modern) for the interactive view |
+| **Style** | `cf_default`, `cf_dark`, `cf_print`, `cf_minimal`, `cf_ida` (Graphviz); `sv_default`, `sv_dark`, `sv_print`, `sv_corporate`, `sv_minimal` (SVG engine) |
+| **View** | **Function (blocks)** or **Call graph** |
+| **Function** | Function view: the function drawn, from the loaded file (default: the entry) |
+| **Code** | Function view: **Auto (by size)**, **Full instructions**, **First / last line** or **None** |
+| **Blocks** | Function view: **All**, or **Paths to dangerous calls** (the shortest path from the entry to each sink call) |
+| **Group functions** | Call graph: imports by library (default), by library, by section or by name prefix |
+| **Groups** | Call graph: *Expanded*, or *Collapsed*: each group drawn as one card (calls into it merged; its details list the members) |
+| **Generate Visualization** | Draw the picture |
+| **Analyze** | Functions, blocks and edges, the highest complexity, loops, dangerous and input calls; functions that read input and reach a dangerous call; a table of dangerous calls (function, block, API, category, CWE) and one of functions (blocks, complexity, loops, dangerous and input calls; complexity above 10 and irreducible loops marked) |
+| **Validate** | Check the definition (unknown blocks, duplicate ids, unreachable blocks, implicit externals...) |
+
+**Find paths** searches on the server between two blocks of the drawn
+function (by id or address), or two functions of the call graph, with
+blocks or functions to **Avoid**. Paths are listed shortest first; a note
+says when the search stopped at a bound. They are control-flow
+reachability, not data flow: a path says the code can get there, not that
+input does.
+
+With the SVG engine the preview is interactive: block details (address,
+kind, loop depth, sinks and inputs with CWE / ATT&CK, calls, instructions),
+**Loops**, **Sinks**, **Inputs**, **Unreachable**, **Complexity** and
+**Exposure** overlays, a **Paths** picker with the precomputed paths to each
+dangerous call and a search in the browser, and what-if (**Remove block**,
+**Remove function**, **Block edge**).
+
 ## Privilege Gradient Panel
 
 The Privilege Gradient panel visualizes trust zone hierarchies and detects privilege gradient inversions — cases where a lower-trust component has influence over a higher-trust component.
@@ -1201,4 +1246,5 @@ USECVISLIB_AUTH_ENABLED=false python -m uvicorn api.main:app
 
 - [CLI Guide](CLI_GUIDE.md) - Command line interface
 - [Python API](PYTHON_API.md) - Python library usage
+- [Control Flow Graph Guide](CONTROL_FLOW_GUIDE.md) - Control flow graphs, importers and paths
 - API Docs - REST API reference: `http://localhost:8003/docs` with Docker Compose, `http://localhost:8000/docs` with a local uvicorn

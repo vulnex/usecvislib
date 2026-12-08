@@ -56,7 +56,7 @@ Example usage:
     >>> cloud.render("output", format="png")
 """
 
-__version__ = "0.7.2"
+__version__ = "0.7.3"
 __author__ = "VULNEX"
 
 from .async_support import (
@@ -78,6 +78,7 @@ from .builders import (
     AttackGraphBuilder,
     AttackTreeBuilder,
     ComponentDiagramBuilder,
+    ControlFlowBuilder,
     DependencyGraphBuilder,
     KillChainBuilder,
     MatrixBuilder,
@@ -115,6 +116,7 @@ from .constants import (
     ThreatModelEngine,
     VisualizationType,
 )
+from .controlflow import ControlFlowError, ControlFlowGraph
 from .customdiagrams import CustomDiagramError, CustomDiagrams
 from .cvss import (
     CVSSVector,
@@ -329,6 +331,9 @@ __all__ = [
     "ConfigFormat",
     # Configuration
     "ConfigModel",
+    "ControlFlowBuilder",
+    "ControlFlowError",
+    "ControlFlowGraph",
     "CriticalNode",
     "CriticalNodeResult",
     "CrossLayerThreat",

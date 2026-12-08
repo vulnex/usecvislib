@@ -72,6 +72,18 @@
   "sv_corporate",
   "sv_minimal"
  ],
+ "control_flow": [
+  "cf_default",
+  "cf_dark",
+  "cf_print",
+  "cf_minimal",
+  "cf_ida",
+  "sv_default",
+  "sv_dark",
+  "sv_print",
+  "sv_corporate",
+  "sv_minimal"
+ ],
  "custom_diagram": [
   "cd_default",
   "cd_dark",

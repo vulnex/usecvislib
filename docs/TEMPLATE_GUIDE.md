@@ -17,11 +17,12 @@ A comprehensive guide for creating configuration templates for USecVisLib visual
 11. [Incident Timelines](#incident-timelines)
 12. [Matrix / Scorecard](#matrix--scorecard)
 13. [Section Map](#section-map)
-14. [Common Elements](#common-elements)
-15. [CVSS Integration](#cvss-integration)
-16. [Icons and Images](#icons-and-images)
-17. [Available Styles](#available-styles)
-18. [Best Practices](#best-practices)
+14. [Control Flow Graphs](#control-flow-graphs)
+15. [Common Elements](#common-elements)
+16. [CVSS Integration](#cvss-integration)
+17. [Icons and Images](#icons-and-images)
+18. [Available Styles](#available-styles)
+19. [Best Practices](#best-practices)
 
 ---
 
@@ -44,6 +45,7 @@ USecVisLib supports multiple configuration formats for defining security visuali
 | Incident Timelines | `-m 10` | `incident` + `events` | Incident chronology and response phases |
 | Matrix / Scorecard | `-m 13` | `matrix` + `rows` | Rows by columns of named states |
 | Section Map | N/A (library, API) | `sections` + `regions` | A binary's sections with their entropy |
+| Control Flow Graphs | `-m 14` | `cfg` + `functions` | A function's basic blocks, or the call graph |
 
 Every template in `templates/` is rendered with each engine and style preset in the [render gallery](https://vulnex.github.io/usecvislib-gallery/), so you can see what a config produces before you edit it.
 
@@ -2616,6 +2618,76 @@ Without `[states]` the hardening-scorecard states apply: present, partial, absen
 
 A binary's sections and segments with the entropy you measured (library and API only; no CLI mode). Templates: `templates/section-maps/`; the schema is under SectionMap in the [Python API](PYTHON_API.md#sectionmap).
 
+## Control Flow Graphs
+
+A function's basic blocks and edges, or the call graph (mode 14). The module draws and analyzes the graph you give it; it does not disassemble. Write it by hand, or import it from radare2 / rizin (`usecvis --import radare2`) or Ghidra (`scripts/ghidra/ExportControlFlow.py`). Templates: `templates/control-flow/`. Full guide: [Control Flow Graph Guide](CONTROL_FLOW_GUIDE.md).
+
+```toml
+[cfg]
+name = "parse_packet (libnet 2.3)"   # title; [cfg] also holds the template metadata
+binary = "libnet.so.2.3"
+arch = "x86_64"
+entry = "parse_packet"               # function drawn first (default: the first non-external one)
+
+[[functions]]
+id = "parse_packet"                  # required, global
+address = "0x401000"                 # hex string or integer
+signature = "int parse_packet(const uint8_t *pkt, size_t len)"
+section = ".text"                    # shown only
+tags = { cwe = ["CWE-120"] }         # cwe / attack lists for engagement links
+
+  [[functions.blocks]]
+  id = "b0"                          # default: the address
+  address = "0x401000"
+  instructions = ["cmp dword [rdi+4], 0x40", "ja 0x401040"]   # display text, never parsed
+
+  [[functions.blocks]]
+  id = "b1"
+  address = "0x401018"
+  calls = ["memcpy"]                 # callees, in order (undeclared ones become externals)
+  instructions = ["call memcpy"]
+
+  [[functions.blocks]]
+  id = "b2"
+  address = "0x401040"
+  instructions = ["mov eax, -1", "ret"]
+  # kind = "entry" | "exit" | "normal"   (inferred)
+  # indirect = true                      (ends in a computed jump, targets unknown)
+  # tail_call = "other_function"         (ends by jumping to another function)
+
+  [[functions.edges]]
+  from = "b0"                        # blocks of the same function, by id or address
+  to = "b2"
+  type = "true"                      # true | false | jump (default) | fall | switch | exception
+  [[functions.edges]]
+  from = "b0"
+  to = "b1"
+  type = "false"
+  # label = "case 3"                 (switch edges)
+
+[[functions]]
+id = "memcpy"
+external = true                      # an import: a call-graph node, no blocks
+library = "libc.so.6"
+
+[[calls]]                            # optional: calls no block names
+from = "main"
+to = "parse_packet"
+
+[analysis]                           # optional
+sinks = ["custom_copy"]              # added to the API catalog's sinks
+sources = ["recv_frame"]             # added to its sources
+ignore = ["memset"]                  # catalog entries not to report ("argv": the program arguments)
+report_fortified = false             # true: report __*_chk calls as sinks
+```
+
+- **Ids.** Block ids are unique within their function; wherever a block needs a global id (SVG, interactive model, drift, paths) it is `<function>::<block>`. Addresses are kept as lower-case hex strings.
+- **Edges** join blocks of one function. There are no `call` / `return` edges (refused with a hint): calls are a block's `calls` or `tail_call`, or a `[[calls]]` entry. `true` / `false` are a conditional branch taken / not taken.
+- **Kinds** are inferred when left out: the entry is the block at the function's address, else the first block; blocks without successors are exits.
+- **Catalog.** Calls are matched, after name normalization (`sym.imp.`, `__imp_`, `j_`, `@plt`, `@@GLIBC_*`, a leading `_`, Windows `A` / `W`), against `usecvislib/models/controlflow_apis.json`: memory copy, unbounded string, format string, command execution, memory / code injection, dynamic loading and weak crypto sinks (with CWE / ATT&CK ids), and input sources. `__memcpy_chk` is the fortified `memcpy`, not reported unless `report_fortified = true`.
+- **Validation** reports duplicate ids, edges to unknown blocks, unknown edge types, an unknown `cfg.entry`, and as warnings undeclared callees (implicit externals) and blocks unreachable from the entry.
+- `functions` may also be a table keyed by function id. Paths found on this data are control-flow reachability, not data flow (not taint).
+
 ## Common Elements
 
 ### Metadata Fields
@@ -2829,6 +2901,17 @@ To compare presets visually, see the `_styles (all presets)` section of each mod
 | `dg_dark` | Dark theme |
 | `dg_minimal` | Minimalist grayscale |
 | `dg_coupling` | Coupling-focused visualization |
+
+### Control Flow Graph Styles
+
+| Style | Description |
+|-------|-------------|
+| `cf_default` | Clean light board |
+| `cf_dark` | Slate reversing board |
+| `cf_print` | Black on white, for reports and paper |
+| `cf_minimal` | Flat, hairline borders, short code |
+| `cf_ida` | Disassembler graph: green taken, red not taken, blue unconditional edges on white |
+| `sv_default`, `sv_dark`, `sv_print`, `sv_corporate`, `sv_minimal` | SVG engine (`--render-engine svg`) |
 
 ---
 

@@ -57,6 +57,8 @@ def Usage() -> None:
     print("                            swimlane (default), gantt, vertical, compact")
     print("                          Vulnerability Tree mode (mode 11):")
     print("                            tree (default), vulnerable_only, critical_path")
+    print("                          Control Flow Graph mode (mode 14):")
+    print("                            function (default), callgraph")
     print("  -C, --config <file>     Configuration file for binary visualization parameters")
     print("                          (TOML format, controls entropy/distribution/windrose/heatmap/digraph settings)")
     print("  -r, --report            Generate STRIDE report (threat modeling only)")
@@ -88,21 +90,33 @@ def Usage() -> None:
     print("                          or by network with ip/N (IPv4) or ip6/N (IPv6), e.g. ip/24")
     print("                          Privilege gradients (mode 6): group components within their zone")
     print("                          by a component field (e.g. role); group ids are <zone>/<value>")
-    print("  --collapse <which>      Modes 3 and 6: draw groups as one summary node:")
+    print("                          Control flow (mode 14, -v callgraph): library, section or prefix")
+    print("  --collapse <which>      Modes 3, 6 and 14 (call graph): draw groups as one summary node:")
     print("                          none, all, auto (largest first until --max-nodes), or group ids a,b")
-    print("  --max-nodes <n>         Modes 3 and 6: node target for --collapse auto (default 300)")
+    print("  --max-nodes <n>         Modes 3, 6 and 14: node target for --collapse auto (default 300)")
     print("  --keep inversions       Mode 6: components taking part in an inversion stay drawn")
     print("                          next to their collapsed group's card")
     print("  --keep-ids <a,b>        Mode 6: these components stay drawn the same way")
-    print("  --diff <old file>       Attack graphs (3), privilege gradients (6): draw the drift from <old file>")
+    print("  --diff <old file>       Modes 3, 6 and 14: draw the drift from <old file>")
     print("                          to -i (added, removed, modified elements and, mode 6, new / fixed")
     print("                          inversions highlighted)")
     print("  --changes-only          With --diff: draw only changed elements and their neighbours")
     print("  --diff-colors <spec>    With --diff: e.g. added=#e8590c,modified=#0ea5e9")
     print("")
+    print("  --function <name>       Control flow (mode 14): the function to draw (default: the entry)")
+    print("  --code <level>          Mode 14: instruction lines per block: auto (default, by block count),")
+    print("                          full, short (first and last), none")
+    print("  --focus <what>          Mode 14: all (default), sinks (the shortest path to each dangerous")
+    print("                          call), or a block id / address with --radius <n> blocks around it")
+    print("")
     print("  --convert <format>      Convert input file to format: toml, json, yaml, mermaid")
     print("                          Output will be saved to <output>.<format_ext>")
     print("                          Mermaid output auto-detects visualization type")
+    print("  --import <tool>         radare2 or rizin: turn the tool's JSON export (-i) into a control")
+    print("                          flow config (-o; .toml by default, or --convert json / yaml).")
+    print("                          Export with: r2 -q -c 'aaa; aflj; afbj @@F; pdfj @@F' <binary>")
+    print("                          --function a,b keeps those functions' blocks only;")
+    print("                          --keep-runtime keeps the C runtime's start-up code (_init, _start, ...)")
     print("")
     print("Examples:")
     print("  usecvis -i attack.toml -o output -m 0")
@@ -119,6 +133,7 @@ def Usage() -> None:
     print("  usecvis -i attack.toml -o attack --convert json")
     print("  usecvis -i threat.yaml -o threat --convert toml")
     print("  usecvis -i attack.toml -o diagram --convert mermaid")
+    print("  usecvis -i export.json -o binary_cfg --import radare2")
     print("")
 
 
@@ -303,6 +318,12 @@ class _Options:
     changes_only: bool = False  # Drift: draw only changed elements and their neighbours
     diff_colors: Optional[str] = None  # Drift: added=#..,removed=#..,modified=#..
     convert_format: str = ""  # Format to convert to: toml, json, yaml, mermaid
+    import_tool: str = ""  # --import: radare2 / rizin JSON export to a control flow config
+    keep_runtime: bool = False  # --import: keep the C runtime's start-up functions
+    function: Optional[str] = None  # Mode 14: the function to draw (default: the config's entry)
+    code: str = "auto"  # Mode 14: instruction detail: auto, full, short, none
+    focus: str = "all"  # Mode 14: all, sinks, or a block id / address
+    radius: int = 2  # Mode 14: blocks drawn around --focus <block>
 
 
 def _parse_options(argv: list[str]) -> Optional[_Options]:
@@ -326,6 +347,8 @@ def _parse_options(argv: list[str]) -> Optional[_Options]:
                 "paths=",
                 "critical",
                 "convert=",
+                "import=",
+                "keep-runtime",
                 "theme=",
                 "direction=",
                 "shine",
@@ -346,6 +369,10 @@ def _parse_options(argv: list[str]) -> Optional[_Options]:
                 "diff=",
                 "changes-only",
                 "diff-colors=",
+                "function=",
+                "code=",
+                "focus=",
+                "radius=",
             ],
         )
     except getopt.GetoptError as e:
@@ -423,6 +450,21 @@ def _parse_options(argv: list[str]) -> Optional[_Options]:
                 error_exit(f"--max-nodes must be a number, got '{arg}'")
         elif opt == "--convert":
             o.convert_format = arg.lower()
+        elif opt == "--import":
+            o.import_tool = arg.lower()
+        elif opt == "--keep-runtime":
+            o.keep_runtime = True
+        elif opt == "--function":
+            o.function = arg
+        elif opt == "--code":
+            o.code = arg.lower()
+        elif opt == "--focus":
+            o.focus = arg
+        elif opt == "--radius":
+            try:
+                o.radius = int(arg)
+            except ValueError:
+                error_exit(f"--radius must be a number, got '{arg}'")
     return o
 
 
@@ -487,6 +529,51 @@ def _convert(o: _Options) -> int:
 
     except Exception as e:
         error_exit(f"Conversion failed: {e}", show_usage=False)
+
+
+_IMPORT_TOOLS = ("radare2", "r2", "rizin")
+
+
+def _import(o: _Options) -> int:
+    """--import radare2|rizin: a tool's JSON export to a control flow config (mode 14)."""
+    if o.import_tool not in _IMPORT_TOOLS:
+        error_exit(f"Invalid import tool: {o.import_tool}. Must be one of: radare2, rizin")
+    if not o.inputfile:
+        error_exit("Input file is required for import. Use -i <export.json>")
+    if not o.outputfile:
+        error_exit("Output file is required for import. Use -o <file>")
+    if not os.path.isfile(o.inputfile):
+        error_exit(f"Input file not found: {o.inputfile}", show_usage=False)
+
+    from .importers.radare2 import import_exports
+    from .utils import serialize_content
+
+    ext_formats = {".toml": "toml", ".json": "json", ".yaml": "yaml", ".yml": "yaml"}
+    base, ext = os.path.splitext(o.outputfile)
+    out_format = o.convert_format or ext_formats.get(ext.lower(), "toml")
+    if out_format not in ("toml", "json", "yaml"):
+        error_exit(f"Invalid output format for import: {out_format}. Must be one of: toml, json, yaml")
+    if ext_formats.get(ext.lower()) == out_format:
+        output_path = o.outputfile  # -o already names the format (.yml stays .yml)
+    else:
+        output_path = f"{base if ext.lower() in ext_formats else o.outputfile}.{out_format}"
+    try:
+        with open(o.inputfile, encoding="utf-8") as f:
+            only = o.function.split(",") if o.function else None
+            config = import_exports(f.read(), only=only, runtime=o.keep_runtime)
+        with open(output_path, "w", encoding="utf-8") as f:
+            f.write(serialize_content(config, out_format))
+    except (OSError, ValueError) as e:
+        error_exit(f"Import failed: {e}", show_usage=False)
+
+    functions = [fn for fn in config["functions"] if not fn.get("external")]
+    print(f"Imported {o.import_tool} export {o.inputfile} to {output_path}")
+    print(
+        f"  Functions: {len(functions)} with blocks, {len(config['functions']) - len(functions)} external;"
+        f" entry: {config['cfg'].get('entry', '-')}"
+    )
+    print(f"  Draw it: usecvis -i {output_path} -o <output> -m 14")
+    return 0
 
 
 def _engagement(o: _Options) -> int:
@@ -636,7 +723,7 @@ def _binary(o: _Options) -> None:
 
 
 def _drift(o: _Options) -> None:
-    """Modes 3 and 6 with --diff: the drift from an earlier version."""
+    """Modes 3, 6 and 14 with --diff: the drift from an earlier version."""
     from .diffrender import parse_diff_colors, render_diff
 
     try:
@@ -646,7 +733,7 @@ def _drift(o: _Options) -> None:
     result = render_diff(
         o.diff_old,
         o.inputfile,
-        visualization_type="attack_graph" if o.mode == 3 else "privilege_gradient",
+        visualization_type={3: "attack_graph", 6: "privilege_gradient", 14: "control_flow"}[o.mode],
         output=o.outputfile,
         format=o.format,
         render_engine=o.render_engine,
@@ -658,6 +745,15 @@ def _drift(o: _Options) -> None:
         max_nodes=o.max_nodes,
         keep=o.keep,
         keep_ids=o.keep_ids,
+        module_options=(
+            {
+                "view": _pick_view(o.visualization, ("function", "callgraph"), "function"),
+                "function": o.function,
+                "code": o.code,
+            }
+            if o.mode == 14
+            else None
+        ),
     )
     summary = result.summary
     print(f"Drift generated: {o.outputfile}.{o.format}")
@@ -1010,6 +1106,58 @@ def _maestro(o: _Options) -> None:
             print(f"  - {w}")
 
 
+def _control_flow(o: _Options) -> None:
+    """Mode 14: control flow graph (a function's blocks, or the call graph)."""
+    from . import controlflow
+
+    view = _pick_view(o.visualization, controlflow.SUPPORTED_VIEWS, "function")
+    group_by = o.group_by if view == "callgraph" else None
+    cf = controlflow.ControlFlowGraph(
+        o.inputfile,
+        o.outputfile,
+        o.format,
+        o.styleid,
+        view=view,
+        function=o.function,
+        code=o.code,
+        focus=o.focus,
+        radius=o.radius,
+        group_by=group_by,
+        render_engine=o.render_engine,
+        collapse=o.collapse if view == "callgraph" else None,
+        **({"max_nodes": o.max_nodes} if o.max_nodes is not None else {}),
+    )
+    cf.BuildControlFlowGraph()
+    print(f"Control flow graph generated: {o.outputfile}.{o.format}")
+
+    stats = cf.get_stats()
+    print("\nControl Flow Statistics:")
+    print(f"  Name: {stats['name']}")
+    print(
+        f"  Functions: {stats['internal_functions']} (+{stats['external_functions']} external), "
+        f"blocks: {stats['total_blocks']}, edges: {stats['total_edges']}"
+    )
+    shown = cf.function or stats["entry"]
+    if shown in stats["functions"]:
+        f = stats["functions"][shown]
+        print(
+            f"  {f['name']}: complexity {f['complexity']}, {f['loops']} loop(s)"
+            + (", irreducible control flow" if f["irreducible"] else "")
+            + (f", {len(f['unreachable'])} unreachable block(s)" if f["unreachable"] else "")
+        )
+    if stats["sinks"]:
+        print("  Sink calls (a call is not a bug; paths are control-flow reachability, not data flow):")
+        for hit in stats["sinks"][:10]:
+            cwe = ", ".join(hit["cwe"] + hit["attack"])
+            print(
+                f"    {hit['function']} {hit['address'] or hit['block']}: {hit['api']} ({hit['label']}{', ' + cwe if cwe else ''})"
+            )
+    if stats["exposure"]["reach_both"]:
+        print("  Reach an input and a sink: " + ", ".join(stats["exposure"]["reach_both"][:10]))
+    for w in cf.validate():
+        print(f"  - {w}")
+
+
 def _matrix(o: _Options) -> None:
     """Mode 13: matrix / scorecard chart (always drawn by the SVG engine)."""
     from . import matrix
@@ -1045,6 +1193,7 @@ _MODE_RUNNERS = {
     11: _vuln_tree,
     12: _maestro,
     13: _matrix,
+    14: _control_flow,
 }
 
 
@@ -1055,6 +1204,9 @@ def _main(argv: Optional[list[str]]) -> int:
     o = _parse_options(argv)
     if o is None:  # -h
         return 0
+
+    if o.import_tool:
+        return _import(o)
 
     # Handle format conversion mode
     if o.convert_format:
@@ -1073,7 +1225,7 @@ def _main(argv: Optional[list[str]]) -> int:
     _check_options(o)
 
     # Execute based on mode
-    run = _drift if o.mode in (3, 6) and o.diff_old else _MODE_RUNNERS[o.mode]
+    run = _drift if o.mode in (3, 6, 14) and o.diff_old else _MODE_RUNNERS[o.mode]
     try:
         run(o)
 

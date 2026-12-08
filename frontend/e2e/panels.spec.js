@@ -61,7 +61,8 @@ const PANELS = [
   ['Kill Chain', null, 'kill-chains/apt_intrusion.tml', 'Generate Visualization', true, true],
   ['Timeline', null, 'timelines/ransomware_incident.tml', 'Generate Visualization', true, true],
   ['Vuln Tree', null, 'vuln-trees/java_log4shell.tml', 'Generate Visualization', true, true],
-  ['Matrix', null, 'matrices/control_coverage.toml', 'Generate Visualization', true, false]
+  ['Matrix', null, 'matrices/control_coverage.toml', 'Generate Visualization', true, false],
+  ['Control Flow', null, 'control-flow/parse_packet_overflow.toml', 'Generate Visualization', true, true]
 ]
 
 for (const [tab, subTab, template, generate, validates, graphviz] of PANELS) {

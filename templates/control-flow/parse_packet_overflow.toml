@@ -1,0 +1,166 @@
+#
+# VULNEX -Universal Security Visualization Library-
+#
+# Control Flow Graph template: a packet parser that copies a length-prefixed
+# payload into a fixed 64-byte buffer. The length check (b0) is on the
+# header length, but the copy (b3) uses the payload length read later, so
+# a path reaches memcpy without the bound that matters. Illustrative code.
+#
+# Try: find_paths from b0 to b3: one path, through the header check in b1.
+# Avoid b1 and none is left; but the check bounds the header length, not the
+# payload length memcpy uses, which is what a reviewer has to see.
+#
+
+[cfg]
+name = "parse_packet: length check before the wrong copy"
+binary = "libpktparse.so.1.4 (illustrative)"
+arch = "x86_64"
+entry = "parse_packet"
+
+[[functions]]
+id = "parse_packet"
+address = "0x401000"
+signature = "int parse_packet(const uint8_t *pkt, size_t len, struct msg *out)"
+section = ".text"
+
+  [[functions.blocks]]
+  id = "b0"
+  address = "0x401000"
+  instructions = [
+    "push rbp",
+    "mov rbp, rsp",
+    "sub rsp, 0x60",
+    "cmp rsi, 0x8",
+    "jb 0x401090",
+  ]
+
+  [[functions.blocks]]
+  id = "b1"
+  address = "0x401014"
+  calls = ["recv_header"]
+  instructions = [
+    "mov rbx, rdi",
+    "movzx eax, word [rbx+2]",
+    "call recv_header",
+    "cmp eax, 0x40",
+    "ja 0x401090",
+  ]
+
+  [[functions.blocks]]
+  id = "b2"
+  address = "0x40102c"
+  instructions = [
+    "movzx ecx, byte [rbx+4]",
+    "test ecx, ecx",
+    "je 0x401080",
+  ]
+
+  [[functions.blocks]]
+  id = "b3"
+  address = "0x401038"
+  calls = ["memcpy"]
+  instructions = [
+    "movzx edx, word [rbx+6]",
+    "lea rsi, [rbx+8]",
+    "lea rdi, [rbp-0x50]",
+    "call memcpy",
+    "mov [r12], rdi",
+  ]
+
+  [[functions.blocks]]
+  id = "b4"
+  address = "0x401054"
+  instructions = [
+    "mov eax, 0",
+    "leave",
+    "ret",
+  ]
+
+  [[functions.blocks]]
+  id = "b5"
+  address = "0x401080"
+  calls = ["log_empty"]
+  instructions = [
+    "lea rdi, [rip+0x2f00]",
+    "call log_empty",
+    "jmp 0x401054",
+  ]
+
+  [[functions.blocks]]
+  id = "b6"
+  address = "0x401090"
+  instructions = [
+    "mov eax, 0xffffffff",
+    "leave",
+    "ret",
+  ]
+
+  [[functions.edges]]
+  from = "b0"
+  to = "b6"
+  type = "true"
+  [[functions.edges]]
+  from = "b0"
+  to = "b1"
+  type = "false"
+  [[functions.edges]]
+  from = "b1"
+  to = "b6"
+  type = "true"
+  [[functions.edges]]
+  from = "b1"
+  to = "b2"
+  type = "false"
+  [[functions.edges]]
+  from = "b2"
+  to = "b5"
+  type = "true"
+  [[functions.edges]]
+  from = "b2"
+  to = "b3"
+  type = "false"
+  [[functions.edges]]
+  from = "b3"
+  to = "b4"
+  type = "fall"
+  [[functions.edges]]
+  from = "b5"
+  to = "b4"
+  type = "jump"
+
+[[functions]]
+id = "recv_header"
+address = "0x401200"
+section = ".text"
+
+  [[functions.blocks]]
+  id = "r0"
+  address = "0x401200"
+  calls = ["recv"]
+  instructions = ["mov edx, 8", "call recv", "ret"]
+
+[[functions]]
+id = "log_empty"
+address = "0x401300"
+section = ".text"
+
+  [[functions.blocks]]
+  id = "l0"
+  address = "0x401300"
+  calls = ["fprintf"]
+  instructions = ["mov rsi, rdi", "mov rdi, [rip+stderr]", "call fprintf", "ret"]
+
+[[functions]]
+id = "memcpy"
+external = true
+library = "libc.so.6"
+
+[[functions]]
+id = "recv"
+external = true
+library = "libc.so.6"
+
+[[functions]]
+id = "fprintf"
+external = true
+library = "libc.so.6"

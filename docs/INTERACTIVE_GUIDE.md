@@ -241,6 +241,7 @@ it in the picture. The findings are plain HTML, so the report prints.
 | Vuln Dependency Tree | Vulnerabilities and remediation, critical path |
 | Matrix | Cells in the worst state (column, row, detail) |
 | Section Map | Regions in the top entropy band |
+| Control Flow | Sink calls with their paths from the entry, input calls, loops, unreachable blocks, indirect jumps; call graph: functions by complexity, functions reaching an input and a sink |
 | MAESTRO | Threats by element, cross-layer chains |
 
 **Redaction** leaves out the field and list labels you name (any case;
@@ -289,6 +290,7 @@ out. In the web UI: **Report ▾** next to **Export HTML**.
 | Vuln Dependency Tree | – | Impact (exploited / critical path) |
 | Matrix | State, column | States |
 | Section Map | Band | Entropy bands |
+| Control Flow | Loop, calls (sink / input), sink category; call graph: role, library | Loops, sinks, inputs, unreachable (function view); complexity, exposure (call graph); paths (control-flow reachability, not data flow); what-if (remove block or function, block edge) |
 | MAESTRO | Layer | Cross-layer chains |
 
 ## Keyboard

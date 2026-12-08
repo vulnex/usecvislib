@@ -126,7 +126,8 @@ const MODULE_LABELS = {
   incident_timeline: 'Timeline',
   vuln_tree: 'Vulnerability tree',
   maestro: 'MAESTRO',
-  matrix: 'Matrix'
+  matrix: 'Matrix',
+  control_flow: 'Control flow'
 }
 
 const fileInput = ref(null)

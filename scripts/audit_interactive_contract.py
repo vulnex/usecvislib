@@ -69,6 +69,7 @@ MODULES = {
     "vuln_tree": ("vuln-trees/*", [{"mode": m} for m in ("tree", "vulnerable_only", "critical_path")]),
     "matrix": ("matrices/*", [{}]),
     "maestro": ("maestro/*", [{"view": "graph"}]),
+    "control_flow": ("control-flow/*", [{"view": "function"}, {"view": "callgraph"}]),
 }
 
 # Drift renders (diff marks): type, earlier, later, extra render_diff options
@@ -76,6 +77,7 @@ DRIFT = [
     ("attack_graph", "drift/attack_graph_week1.tml", "drift/attack_graph_week2.tml", {}),
     ("attack_graph", "drift/attack_graph_week1.tml", "drift/attack_graph_week2.tml", {"group_by": "zone"}),
     ("privilege_gradient", "drift/privilege_gradient_q1.tml", "drift/privilege_gradient_q2.tml", {}),
+    ("control_flow", "control-flow/auth_check_v1.toml", "control-flow/auth_check_v2.toml", {}),
 ]
 
 NODE_ATTRS = ("data-node-id", "data-label", "data-kind")

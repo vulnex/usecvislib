@@ -219,6 +219,7 @@ const modes = [
   { value: 'vuln_tree', label: 'Vulnerability Tree', stylesKey: 'vuln_tree', prefix: 'vt_' },
   { value: 'maestro', label: 'MAESTRO', stylesKey: 'maestro', prefix: 'ma_' },
   { value: 'matrix', label: 'Matrix / Scorecard', stylesKey: 'matrix', prefix: 'sv_' },
+  { value: 'control_flow', label: 'Control Flow Graph', stylesKey: 'control_flow', prefix: 'cf_' },
   { value: 'custom_diagram', label: 'Custom Diagram', stylesKey: 'custom_diagram', prefix: 'cd_' },
   { value: 'binary', label: 'Binary Analysis', stylesKey: 'binary_visualization', prefix: 'bv_' }
 ]

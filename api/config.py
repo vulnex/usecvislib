@@ -40,6 +40,8 @@ logger = logging.getLogger("usecvislib.api")
 MAX_CONFIG_FILE_SIZE = 1024 * 1024  # 1 MB max for config files (TOML, JSON, YAML)
 MAX_TOML_FILE_SIZE = MAX_CONFIG_FILE_SIZE  # Alias for backwards compatibility
 MAX_BINARY_FILE_SIZE = 50 * 1024 * 1024  # 50 MB max for binary files
+# radare2 / rizin JSON exports for /control-flow/import (disassembly of every function)
+MAX_IMPORT_FILE_SIZE = int(os.getenv("MAX_IMPORT_FILE_SIZE", str(20 * 1024 * 1024)))
 
 # SECURITY: Cap on a whole request body, enforced while it streams in (before
 # Starlette spools uploads to disk). Defaults to the largest single upload

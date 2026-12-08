@@ -146,7 +146,15 @@
             Only changes and their neighbours
           </label>
         </div>
+        <div v-if="driftMode === 'control_flow'" class="drift-option-row">
+          <label for="drift-cf-view">View</label>
+          <select id="drift-cf-view" v-model="cfView" @change="loadDrift">
+            <option value="function">Function (blocks)</option>
+            <option value="callgraph">Call graph</option>
+          </select>
+        </div>
         <GroupingControls
+          v-else
           v-model="grouping"
           :groups="groups"
           :loading="groupsLoading"
@@ -286,6 +294,8 @@ const drift = ref(null)
 const driftLoading = ref(false)
 const driftError = ref(null)
 const onlyChanges = ref(false)
+// Control flow drift: the function view (entry function) or the call graph
+const cfView = ref('function')
 const isDraggingOld = ref(false)
 const isDraggingNew = ref(false)
 const oldFileInput = ref(null)
@@ -448,12 +458,17 @@ function resetPanel() {
   drift.value = null
   driftFocus.value = null
   resetGrouping()
+  cfView.value = 'function'
   compareMode.value = 'pair'
   if (series.value) series.value.clear()
 }
 
-// The drift picture exists for attack graphs and privilege gradients
-const DRIFT_MODES = { [TemplateType.ATTACK_GRAPH]: 'attack_graph', [TemplateType.PRIVILEGE_GRADIENT]: 'privilege_gradient' }
+// The drift picture exists for attack graphs, privilege gradients and control flow graphs
+const DRIFT_MODES = {
+  [TemplateType.ATTACK_GRAPH]: 'attack_graph',
+  [TemplateType.PRIVILEGE_GRADIENT]: 'privilege_gradient',
+  [TemplateType.CONTROL_FLOW]: 'control_flow'
+}
 const driftMode = computed(() => {
   if (!oldContent.value) return null
   return DRIFT_MODES[detectTemplateType(oldContent.value, oldFormat.value).type] || null
@@ -486,7 +501,8 @@ function expandAndRedraw(groupId) {
 }
 
 function driftParams() {
-  return { mode: driftMode.value, show_unchanged: !onlyChanges.value, ...groupingParams() }
+  const base = { mode: driftMode.value, show_unchanged: !onlyChanges.value }
+  return driftMode.value === 'control_flow' ? { ...base, view: cfView.value } : { ...base, ...groupingParams() }
 }
 
 async function loadDrift() {
@@ -825,6 +841,15 @@ function downloadReport() {
 
 .drift-header h3 {
   margin: 0;
+}
+
+.drift-option-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
 }
 
 .drift-option {

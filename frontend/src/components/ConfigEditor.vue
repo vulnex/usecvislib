@@ -90,7 +90,7 @@ const props = defineProps({
     validator: (v) =>
       [
         'syntax', 'attack-tree', 'threat-model', 'attack-graph', 'privilege-gradient', 'component-diagram',
-        'dependency-graph', 'kill-chain', 'timeline', 'vuln-tree', 'matrix', 'custom-diagram'
+        'dependency-graph', 'kill-chain', 'timeline', 'vuln-tree', 'matrix', 'control-flow', 'custom-diagram'
       ].includes(v)
   },
   readOnly: { type: Boolean, default: false },

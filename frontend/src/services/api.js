@@ -738,6 +738,54 @@ export async function validateVulnTreeFromContent(content, configFormat = 'toml'
   return validateVulnTree(file)
 }
 
+// ============================================================================
+// Control Flow Graph (mode 14)
+// ============================================================================
+
+function _postConfig(path, content, configFormat, params = {}, responseType) {
+  const formData = new FormData()
+  formData.append('file', createFileFromContent(content, 'control_flow', configFormat))
+  const query = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== null && v !== undefined && v !== ''))
+  return api.post(path, formData, {
+    params: query,
+    headers: { 'Content-Type': 'multipart/form-data' },
+    ...(responseType ? { responseType } : {})
+  })
+}
+
+/**
+ * Draw a control flow graph from text content
+ * @param {object} params - format, style, render_engine, view, function, code, group_by, collapse, max_nodes, focus, radius
+ * @returns {Promise<Blob>}
+ */
+export async function visualizeControlFlowFromContent(content, configFormat = 'toml', params = {}) {
+  const response = await _postConfig('/visualize/control-flow', content, configFormat, params, 'blob')
+  return response.data
+}
+
+/**
+ * Analyze a control flow graph (complexity, loops, dangerous and input calls, exposure, paths)
+ */
+export async function analyzeControlFlowFromContent(content, configFormat = 'toml') {
+  return (await _postConfig('/analyze/control-flow', content, configFormat)).data
+}
+
+/**
+ * Validate a control flow graph definition
+ */
+export async function validateControlFlowFromContent(content, configFormat = 'toml') {
+  return (await _postConfig('/validate/control-flow', content, configFormat)).data
+}
+
+/**
+ * Control flow paths, shortest first: between blocks of `function`, or between functions (no function)
+ * @param {object} params - source, target, function, avoid (comma-separated), max_paths, max_length
+ * @returns {Promise<{paths: string[][], truncated: boolean, kind: string, source, target, avoid, function}>}
+ */
+export async function controlFlowPathsFromContent(content, configFormat = 'toml', params = {}) {
+  return (await _postConfig('/control-flow/paths', content, configFormat, params)).data
+}
+
 /**
  * Generate threat model visualization from text content
  * @param {string} content - Configuration content

@@ -45,7 +45,7 @@
         :state="viewState"
         :cursor="cursor"
         :has-view="overlayList.length > 0 || canFold || !!(model && model.views && model.views.metrics)"
-        :has-paths="!!(model && (model.views?.attack_paths || pathProvider))"
+        :has-paths="!!(model && (model.views?.attack_paths || model.views?.paths || pathProvider))"
         :open="openPanel"
         @toggle="(name) => (openPanel = openPanel === name ? null : name)"
         @search="onSearch"
@@ -91,7 +91,7 @@
       @fold="onFold"
     />
     <PathPicker
-      v-if="model && (model.views?.attack_paths || pathProvider)"
+      v-if="model && (model.views?.attack_paths || model.views?.paths || pathProvider)"
       v-show="openPanel === 'paths'"
       ref="pathPicker"
       :model="model"
@@ -353,7 +353,8 @@ const whatIfInfo = computed(() => {
 // Attack paths are searched in the browser, so they follow the what-if scenario
 const localSearch = computed(() => {
   const c = controllerRef.value
-  return c && props.model && props.model.module === 'attackgraph' ? (s, t) => c.findPaths(s, t) : null
+  const searchable = props.model && (props.model.module === 'attackgraph' || props.model.views?.path_search)
+  return c && searchable ? (s, t) => c.findPaths(s, t) : null
 })
 const scenarioKey = computed(() => {
   const w = viewState.value && viewState.value.whatIf

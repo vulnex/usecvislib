@@ -29,7 +29,12 @@ from .scene import StyleEngineMismatchError
 DEFAULTS: dict[str, Any] = {
     "meta": {"engine": "svg"},
     "page": {"background": "#f8fafc", "padding": 44, "text": "#111827"},
-    "font": {"family": "Helvetica Neue, Helvetica, Arial, sans-serif", "size": 13, "root_size": 16},
+    "font": {
+        "family": "Helvetica Neue, Helvetica, Arial, sans-serif",
+        "size": 13,
+        "root_size": 16,
+        "mono": "DejaVu Sans Mono, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace",
+    },
     "card": {
         "radius": 10,
         "padding_x": 16,

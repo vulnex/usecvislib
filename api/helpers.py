@@ -558,6 +558,12 @@ def write_config_file(filepath: str, data: dict, ext: str) -> None:
             toml.dump(data, f)
 
 
+def upload_stem(filename: Optional[str]) -> str:
+    """The stem of an uploaded file's name, without any directory part (for display names)."""
+    base = os.path.basename((filename or "").replace("\\", "/"))
+    return os.path.splitext(base)[0] or "file"
+
+
 def save_upload_file(upload_file: UploadFile, suffix: str | None = None, max_size: int = MAX_CONFIG_FILE_SIZE) -> str:
     """Save uploaded file to temp directory and return path.
 

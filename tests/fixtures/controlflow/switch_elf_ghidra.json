@@ -1,0 +1,225 @@
+{
+ "functions": [
+  {
+   "address": "0x101070",
+   "signature": "undefined main()",
+   "blocks": [
+    {
+     "instructions": [
+      "ENDBR64",
+      "MOV ESI,0x3",
+      "JMP 0x00101170"
+     ],
+     "address": "0x101070",
+     "size": 14,
+     "tail_call": "dispatch",
+     "id": "0x101070"
+    }
+   ],
+   "edges": [],
+   "entry": "0x101070",
+   "size": 14,
+   "name": "main",
+   "id": "main"
+  },
+  {
+   "address": "0x101170",
+   "signature": "undefined dispatch()",
+   "blocks": [
+    {
+     "instructions": [
+      "MOV EAX,0xffffffff",
+      "JMP 0x0010119f"
+     ],
+     "address": "0x101060",
+     "size": 10,
+     "id": "0x101060"
+    },
+    {
+     "instructions": [
+      "ENDBR64",
+      "PUSH RBX",
+      "CMP EDI,0x5",
+      "JA 0x00101060"
+     ],
+     "address": "0x101170",
+     "size": 14,
+     "id": "0x101170"
+    },
+    {
+     "instructions": [
+      "LEA RAX,[0x10200c]",
+      "MOV EDX,EDI",
+      "MOVSXD RDX,dword ptr [RAX + RDX*0x4]",
+      "ADD RDX,RAX"
+     ],
+     "address": "0x10117e",
+     "size": 16,
+     "id": "0x10117e"
+    },
+    {
+     "instructions": [
+      "JMP RDX"
+     ],
+     "address": "0x10118e",
+     "indirect": true,
+     "size": 3,
+     "id": "0x10118e"
+    },
+    {
+     "instructions": [
+      "LEA EAX,[RSI*0x4]"
+     ],
+     "address": "0x101198",
+     "size": 7,
+     "id": "0x101198"
+    },
+    {
+     "instructions": [
+      "POP RBX",
+      "RET"
+     ],
+     "address": "0x10119f",
+     "size": 2,
+     "id": "0x10119f"
+    },
+    {
+     "instructions": [
+      "MOV EBX,EDI",
+      "LEA RDI,[0x102004]",
+      "CALL 0x00101050",
+      "MOV EAX,EBX",
+      "POP RBX",
+      "RET"
+     ],
+     "address": "0x1011a8",
+     "size": 18,
+     "calls": [
+      "puts"
+     ],
+     "id": "0x1011a8"
+    },
+    {
+     "instructions": [
+      "LEA EAX,[RSI + 0x1]",
+      "POP RBX",
+      "RET"
+     ],
+     "address": "0x1011c0",
+     "size": 5,
+     "id": "0x1011c0"
+    },
+    {
+     "instructions": [
+      "LEA EAX,[RSI + RSI*0x2]",
+      "POP RBX",
+      "RET"
+     ],
+     "address": "0x1011c8",
+     "size": 5,
+     "id": "0x1011c8"
+    },
+    {
+     "instructions": [
+      "LEA EAX,[RSI + -0x7]",
+      "POP RBX",
+      "RET"
+     ],
+     "address": "0x1011d0",
+     "size": 5,
+     "id": "0x1011d0"
+    },
+    {
+     "instructions": [
+      "MOV EAX,ESI",
+      "POP RBX",
+      "XOR EAX,0x5",
+      "RET"
+     ],
+     "address": "0x1011d8",
+     "size": 7,
+     "id": "0x1011d8"
+    }
+   ],
+   "edges": [
+    {
+     "type": "jump",
+     "from": "0x101060",
+     "to": "0x10119f"
+    },
+    {
+     "type": "true",
+     "from": "0x101170",
+     "to": "0x101060"
+    },
+    {
+     "type": "false",
+     "from": "0x101170",
+     "to": "0x10117e"
+    },
+    {
+     "type": "fall",
+     "from": "0x10117e",
+     "to": "0x10118e"
+    },
+    {
+     "label": "case 0",
+     "type": "switch",
+     "from": "0x10118e",
+     "to": "0x1011c0"
+    },
+    {
+     "label": "case 1",
+     "type": "switch",
+     "from": "0x10118e",
+     "to": "0x1011c8"
+    },
+    {
+     "label": "case 2",
+     "type": "switch",
+     "from": "0x10118e",
+     "to": "0x1011d0"
+    },
+    {
+     "label": "case 3",
+     "type": "switch",
+     "from": "0x10118e",
+     "to": "0x1011d8"
+    },
+    {
+     "label": "case 4",
+     "type": "switch",
+     "from": "0x10118e",
+     "to": "0x101198"
+    },
+    {
+     "label": "case 5",
+     "type": "switch",
+     "from": "0x10118e",
+     "to": "0x1011a8"
+    },
+    {
+     "type": "fall",
+     "from": "0x101198",
+     "to": "0x10119f"
+    }
+   ],
+   "entry": "0x101170",
+   "size": 92,
+   "name": "dispatch",
+   "id": "dispatch"
+  },
+  {
+   "external": true,
+   "name": "puts",
+   "id": "puts"
+  }
+ ],
+ "cfg": {
+  "source": "Ghidra",
+  "entry": "main",
+  "binary": "switch",
+  "name": "switch",
+  "arch": "x86-64"
+ }
+}

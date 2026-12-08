@@ -1,0 +1,183 @@
+{
+ "arch": "x86_64",
+ "binary": "libpktparse.so.1.4 (illustrative)",
+ "call_graph": {
+  "call_pairs": 5,
+  "calls": 5,
+  "externals_by_library": {
+   "libc.so.6": [
+    "memcpy",
+    "recv",
+    "fprintf"
+   ]
+  },
+  "fan_in": {
+   "fprintf": 1,
+   "log_empty": 1,
+   "memcpy": 1,
+   "parse_packet": 0,
+   "recv": 1,
+   "recv_header": 1
+  },
+  "fan_out": {
+   "fprintf": 0,
+   "log_empty": 1,
+   "memcpy": 0,
+   "parse_packet": 3,
+   "recv": 0,
+   "recv_header": 1
+  },
+  "recursive": []
+ },
+ "catalog_version": "2026.12.1",
+ "entry": "parse_packet",
+ "exposure": {
+  "reach_both": [
+   "parse_packet"
+  ],
+  "reach_sink": [
+   "parse_packet",
+   "log_empty"
+  ],
+  "reach_source": [
+   "parse_packet",
+   "recv_header"
+  ]
+ },
+ "external_functions": 3,
+ "fortified": [],
+ "functions": {
+  "log_empty": {
+   "address": "0x401300",
+   "blocks": 1,
+   "complexity": 1,
+   "edges": 0,
+   "indirect_jumps": [],
+   "instructions": 4,
+   "irreducible": false,
+   "loops": 0,
+   "max_loop_depth": 0,
+   "name": "log_empty",
+   "sinks": 1,
+   "sources": 0,
+   "tail_calls": [],
+   "unreachable": []
+  },
+  "parse_packet": {
+   "address": "0x401000",
+   "blocks": 7,
+   "complexity": 4,
+   "edges": 8,
+   "indirect_jumps": [],
+   "instructions": 27,
+   "irreducible": false,
+   "loops": 0,
+   "max_loop_depth": 0,
+   "name": "parse_packet",
+   "sinks": 1,
+   "sources": 0,
+   "tail_calls": [],
+   "unreachable": []
+  },
+  "recv_header": {
+   "address": "0x401200",
+   "blocks": 1,
+   "complexity": 1,
+   "edges": 0,
+   "indirect_jumps": [],
+   "instructions": 3,
+   "irreducible": false,
+   "loops": 0,
+   "max_loop_depth": 0,
+   "name": "recv_header",
+   "sinks": 0,
+   "sources": 1,
+   "tail_calls": [],
+   "unreachable": []
+  }
+ },
+ "internal_functions": 3,
+ "loops": [],
+ "max_complexity": 4,
+ "metadata": {
+  "author": "",
+  "date": "",
+  "description": "",
+  "email": "",
+  "engineversion": "",
+  "last_modified": "",
+  "name": "parse_packet: length check before the wrong copy",
+  "type": "",
+  "url": "",
+  "version": ""
+ },
+ "name": "parse_packet: length check before the wrong copy",
+ "paths": {
+  "entry_to_sink": [
+   [
+    "parse_packet"
+   ],
+   [
+    "parse_packet",
+    "log_empty"
+   ]
+  ],
+  "kind": "control-flow reachability (not data flow)",
+  "sink_paths": 2
+ },
+ "sinks": [
+  {
+   "address": "0x401038",
+   "api": "memcpy",
+   "attack": [],
+   "block": "b3",
+   "called_as": "memcpy",
+   "category": "memory_copy",
+   "cwe": [
+    "CWE-120"
+   ],
+   "fortified": false,
+   "function": "parse_packet",
+   "gid": "parse_packet::b3",
+   "kind": "sink",
+   "label": "Memory copy"
+  },
+  {
+   "address": "0x401300",
+   "api": "fprintf",
+   "attack": [],
+   "block": "l0",
+   "called_as": "fprintf",
+   "category": "format_string",
+   "cwe": [
+    "CWE-134"
+   ],
+   "fortified": false,
+   "function": "log_empty",
+   "gid": "log_empty::l0",
+   "kind": "sink",
+   "label": "Format string"
+  }
+ ],
+ "sources": [
+  {
+   "address": "0x401200",
+   "api": "recv",
+   "attack": [],
+   "block": "r0",
+   "called_as": "recv",
+   "category": "input",
+   "cwe": [],
+   "fortified": false,
+   "function": "recv_header",
+   "gid": "recv_header::r0",
+   "kind": "source",
+   "label": "Input"
+  }
+ ],
+ "total_blocks": 9,
+ "total_edges": 8,
+ "total_functions": 6,
+ "total_instructions": 34,
+ "warnings": []
+}

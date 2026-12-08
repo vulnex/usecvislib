@@ -101,6 +101,27 @@ def wrap_text(text: str, family: str, size: float, max_width: float, bold: bool 
     return lines or [""]
 
 
+# Advance of one character in common monospace fonts (DejaVu Sans Mono, Menlo, Consolas,
+# Courier: 0.60-0.62 em). Monospace text is measured per character, so spaces count
+# (ink-extent measurement drops leading and trailing spaces).
+MONO_ADVANCE = 0.62
+
+
+def measure_mono(text: str, size: float) -> float:
+    """Width of a line of monospace text: characters times the advance (spaces count)."""
+    return len(text) * size * MONO_ADVANCE
+
+
+def measure_rows(rows: list, family: str) -> tuple[float, float]:
+    """Width and height of ``SceneNode.rows`` (``scene.TextRow``) drawn top to bottom."""
+    width = height = 0.0
+    for row in rows:
+        w = measure_mono(row.text, row.size) if row.mono else measure_text(row.text, family, row.size, bold=row.bold)
+        width = max(width, w)
+        height += row.gap_before + row.size * LINE_HEIGHT
+    return width, height
+
+
 def measure_block(lines: list[str], family: str, size: float, bold: bool = False) -> tuple[float, float]:
     """Measure the bounding box of a block of wrapped lines.
 
