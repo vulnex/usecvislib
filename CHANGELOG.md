@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-12-08
+
 A new module: control flow graphs (CLI mode 14), with radare2 / rizin and Ghidra importers. See the [Control Flow Graph Guide](docs/CONTROL_FLOW_GUIDE.md).
 
 ### Added

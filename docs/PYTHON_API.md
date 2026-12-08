@@ -59,7 +59,7 @@ pip install -r requirements.txt
 
 ```python
 import usecvislib
-print(usecvislib.__version__)  # 0.7.2
+print(usecvislib.__version__)  # 0.7.3
 ```
 
 ---
@@ -4371,4 +4371,4 @@ generate_security_report("threat_model.toml", "./reports")
 
 ---
 
-**USecVisLib** v0.7.2 - Universal Security Visualization Library
+**USecVisLib** v0.7.3 - Universal Security Visualization Library

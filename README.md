@@ -915,4 +915,4 @@ Projects and articles that use or mention USecVisLib:
 
 ---
 
-**VULNEX** - Universal Security Visualization Library v0.7.2
+**VULNEX** - Universal Security Visualization Library v0.7.3

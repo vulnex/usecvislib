@@ -56,7 +56,7 @@ Example usage:
     >>> cloud.render("output", format="png")
 """
 
-__version__ = "0.7.2"
+__version__ = "0.7.3"
 __author__ = "VULNEX"
 
 from .async_support import (
